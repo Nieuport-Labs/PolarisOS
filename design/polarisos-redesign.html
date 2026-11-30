@@ -26,9 +26,9 @@ h1{font:600 18px "Inter Tight",system-ui,sans-serif;margin:0}
 @media (prefers-reduced-motion:reduce){[data-f],#side,#page{transition:none!important}}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 
-#back{position:absolute;left:32px;right:32px;top:84px;height:316px;border-radius:28px;overflow:hidden;background:#15161a}
+#back{position:absolute;inset:0 0 110px 0}
 #back canvas,#back img{width:100%;height:100%;object-fit:cover;display:block}
-#back:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,14,17,.97) 8%,rgba(13,14,17,.75) 38%,rgba(13,14,17,0) 70%)}
+#back:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0c0e 3%,rgba(11,12,14,.78) 33%,rgba(11,12,14,0) 68%),linear-gradient(0deg,#0b0c0e 1%,rgba(11,12,14,.55) 24%,rgba(11,12,14,0) 52%),linear-gradient(180deg,rgba(11,12,14,.62),rgba(11,12,14,0) 20%)}
 
 header{position:absolute;top:22px;left:44px;right:44px;display:flex;align-items:center;gap:6px;z-index:2}
 .icon{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center}
@@ -38,7 +38,7 @@ header .status{display:flex;align-items:center;gap:14px;color:var(--dim);margin-
 header .status b{font-weight:500;color:#f2f3f5;font-size:17px}
 .icon.on,.home.on{background:#f2f3f5;color:#0b0c0e}
 
-#hero{position:absolute;left:68px;top:96px;width:540px;height:280px;display:flex;flex-direction:column;justify-content:flex-end}
+#hero{position:absolute;left:56px;top:96px;width:540px;height:280px;display:flex;flex-direction:column;justify-content:flex-end}
 .src{font-size:13px;color:var(--dim);font-weight:500;margin-bottom:10px}
 #hero h2{font:600 40px/1.08 "Inter Tight",sans-serif;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
 .meta{display:flex;gap:16px;font-size:14px;color:#c7cad0;margin-bottom:10px}
@@ -207,8 +207,8 @@ function build(){
 }
 function hero(i){
  st.hero=i;var s=SHOWS[i],h=$('#hero'),act=cur&&h.contains(cur)?cur.dataset.a:null;
- if(st.data){h.innerHTML='<div class="src">Pokračovat · '+s.src+'</div><h2>'+s.t+'</h2><div class="meta"><span>'+s.y+'</span><span>'+s.g+'</span><span>'+s.ep+'</span><span>'+s.left+'</span></div><p>'+s.d+'</p><div class="prog"><i style="width:'+s.p+'%"></i></div><div class="cta">'+btn('b','play',I.play+'Pokračovat')+btn('b','detail','Podrobnosti')+'</div>';picture($('#back'),i,1280,570)}
- else{h.innerHTML='<div class="src">Naposledy použité · před 2 h</div><h2>Netflix</h2><p>Rozkoukané filmy a seriály se tu objeví po připojení serveru Jellyfin, Emby nebo Plex.</p><div class="cta">'+btn('b','play',I.play+'Otevřít')+btn('b','detail','Připojit server')+'</div>';var b=$('#back');b.textContent='';var c=document.createElement('canvas');c.width=1280;c.height=570;still(c,222,91);b.appendChild(c)}
+ if(st.data){h.innerHTML='<div class="src">Pokračovat · '+s.src+'</div><h2>'+s.t+'</h2><div class="meta"><span>'+s.y+'</span><span>'+s.g+'</span><span>'+s.ep+'</span><span>'+s.left+'</span></div><p>'+s.d+'</p><div class="prog"><i style="width:'+s.p+'%"></i></div><div class="cta">'+btn('b','play',I.play+'Pokračovat')+btn('b','detail','Podrobnosti')+'</div>';picture($('#back'),i,1280,610)}
+ else{h.innerHTML='<div class="src">Naposledy použité · před 2 h</div><h2>Netflix</h2><p>Rozkoukané filmy a seriály se tu objeví po připojení serveru Jellyfin, Emby nebo Plex.</p><div class="cta">'+btn('b','play',I.play+'Otevřít')+btn('b','detail','Připojit server')+'</div>';var b=$('#back');b.textContent='';var c=document.createElement('canvas');c.width=1280;c.height=610;still(c,222,91);b.appendChild(c)}
  if(act)focus(h.querySelector('[data-a="'+act+'"]'),true);
 }
 function login(pick){
