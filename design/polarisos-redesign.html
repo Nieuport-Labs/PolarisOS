@@ -21,6 +21,15 @@ h1{font:600 18px "Inter Tight",system-ui,sans-serif;margin:0}
 #tv:focus-visible{box-shadow:0 0 0 2px #5b8cff}
 #stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;background:#0b0c0e;color:#f2f3f5;overflow:hidden;--accent:#5b8cff;--s1:#17181b;--s2:#222429;--dim:#9a9ea7}
 #stage [hidden]{display:none!important}
+/* výchozí stav: hrdina přes celou obrazovku, dole jen vršky aplikací */
+#hero,#rows,#back{transition:top .32s ease,bottom .32s ease}
+#stage:not(.down) #hero{top:354px}
+#stage:not(.down) #rows{top:668px}
+#stage:not(.down) #back{bottom:0}
+#stage:not(.down) #hero h2{font-size:56px}
+#pages{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;z-index:3}
+#pages i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.32);transition:height .2s,background-color .2s}
+#pages i.now{height:26px;background:#fff}
 #stage{user-select:none;-webkit-user-select:none}
 .row{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .row.dragging{scroll-behavior:auto!important;cursor:grabbing}
@@ -172,7 +181,7 @@ header .status b{font-weight:500;color:#f2f3f5;font-size:17px}
     </div>
   </div>
   <div id="tv" tabindex="0" aria-label="Náhled televizní obrazovky"><div id="stage"></div></div>
-  <p class="note">Ovládání: šipky, Enter, Esc nebo myš (řady jdou posouvat tažením i kolečkem). Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
+  <p class="note">Ovládání: šipky, Enter, Esc nebo myš (dolů k aplikacím se dostaneš šipkou, kolečkem nebo tažením nahoru; řady jdou táhnout do stran). Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
 </main>
 
 <script>
@@ -229,7 +238,7 @@ function btn(cls,act,inner,label){return '<button data-f class="'+cls+'" data-a=
 function sections(){
  var apps={title:"Aplikace",html:APPS.map(function(a){return btn('app','app:'+a[0],LOGO[a[0]]?'<img alt="" src="'+LOGO[a[0]]+'">':a[0],a[0])}).join('')};
  var cont={title:"Pokračovat ve sledování",html:SHOWS.map(function(s,i){return btn('thumb','show:'+i,'<div class="pic" data-pic="'+i+'"></div><span><b>'+s.t+'</b>'+s.left+'</span>')}).join('')};
- return st.data?[cont,apps]:[apps];
+ return st.data?[apps,cont]:[apps];
 }
 function side(){
  var it=function(i,n,extra,sel){return btn('item'+(sel?' sel':''),'nav:'+n,I[i]+n+(extra?'<small>'+extra+'</small>':''))};
@@ -237,7 +246,7 @@ function side(){
 }
 function build(){
  stage.innerHTML='<div id="back"></div><header>'+btn('icon','menu',I.mark,'Nabídka')+btn('home','nav:Domů','Domů')+'<div class="spacer"></div><div class="status">'+I.wifi+'<b>'+now()+'</b></div>'+btn('icon','settings',I.gear,'Nastavení')+btn('who','account',ava(USERS[st.user],32)+USERS[st.user].n+I.power,'Účet '+USERS[st.user].n+' a napájení')+'</header>'+
- '<div id="hero"></div><div id="rows"><div id="track">'+sections().map(function(s,i){return '<div class="sec" data-s="'+i+'"><h3>'+s.title+'</h3><div class="row">'+s.html+'</div><div class="fade" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'}).join('')+'</div></div>'+side()+
+ '<div id="pages" aria-hidden="true"></div><div id="hero"></div><div id="rows"><div id="track">'+sections().map(function(s,i){return '<div class="sec" data-s="'+i+'"><h3>'+s.title+'</h3><div class="row">'+s.html+'</div><div class="fade" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'}).join('')+'</div></div>'+side()+
  '<div id="pop" hidden><div class="me">'+ava(USERS[st.user],42)+'<div><b>'+USERS[st.user].n+'</b><small>'+USERS[st.user].r+'</small></div></div>'+btn('item','switch',I.swap+'Přepnout účet')+btn('item','logout',I.out+'Odhlásit se')+btn('item','keyboard',I.kbd+'Klávesnice na obrazovce')+'<div class="line"></div>'+btn('item','do:Uspávám',I.moon+'Uspat')+btn('item','do:Restartuji',I.redo+'Restartovat')+btn('item','do:Vypínám',I.power+'Vypnout')+'</div><div id="page" hidden></div><div id="login" hidden></div><div id="setup" hidden></div><div id="app" hidden></div><div id="over" hidden></div><div id="kb" hidden></div><div id="ring"></div><div id="hot" aria-hidden="true"></div><div id="toast" hidden></div>';
  stage.querySelectorAll('[data-pic]').forEach(function(e){picture(e,+e.dataset.pic,472,208)});
  hero(st.hero);
@@ -322,10 +331,17 @@ function scope(){
  if(st.kb)return $('#kb'); if(st.over)return $('#over'); if(st.view==='login')return $('#login'); if(st.view==='setup')return $('#setup'); if(st.view==='app')return $('#app'); if(st.side)return $('#side'); if(st.pop)return $('#pop'); if(st.view==='settings')return $('#page'); return stage;
 }
 function items(){var s=scope();return Array.prototype.slice.call(s.querySelectorAll('[data-f]')).filter(function(e){return s!==stage||!e.closest('#side,#pop,#page,#login,#setup,#app,#over,#kb')})}
+/* kde na stránce jsme: 0 = hlavní obrazovka, dál jednotlivé řady */
+function page(n){
+ stage.classList.toggle('down',n>0);var d=$('#pages');if(!d)return;var count=stage.querySelectorAll('.sec').length+1;
+ d.innerHTML=new Array(count+1).join('<i></i>');d.children[n].classList.add('now');
+ if(n===0){$('#track').style.transform='';st.sec=0}
+}
 function focus(el,quiet){
  if(!el)return;if(cur)cur.classList.remove('on');cur=el;el.classList.add('on');
  var row=el.closest('.row');
- if(row){var x=el.offsetLeft-row.offsetLeft;var left=Math.max(0,x-340);row.scrollLeft=left;row.parentNode.classList.toggle('scrolled',left>0);mem[el.closest('.sec').dataset.s]=el;st.sec=+el.closest('.sec').dataset.s;var sec=el.closest('.sec');$('#track').style.transform='translateY('+(-Math.max(0,sec.offsetTop+sec.offsetHeight-$('#rows').clientHeight))+'px)';
+ if(el.closest('#hero')||el.closest('header'))page(0);
+ if(row){page(+el.closest('.sec').dataset.s+1);var x=el.offsetLeft-row.offsetLeft;var left=Math.max(0,x-340);row.scrollLeft=left;row.parentNode.classList.toggle('scrolled',left>0);mem[el.closest('.sec').dataset.s]=el;st.sec=+el.closest('.sec').dataset.s;var sec=el.closest('.sec');$('#track').style.transform='translateY('+(-Math.max(0,sec.offsetTop+sec.offsetHeight-$('#rows').clientHeight))+'px)';
   var a=el.dataset.a;if(a.indexOf('show:')===0&&!quiet)hero(+a.slice(5))}
 }
 function byAct(a){return stage.querySelector('[data-a="'+a+'"]')}
@@ -407,17 +423,28 @@ stage.addEventListener('mouseout',function(e){if(e.target.id==='hot')hotOff()});
 var drag=null,dragged=false;
 function faded(row){row.parentNode.classList.toggle('scrolled',row.scrollLeft>0)}
 stage.addEventListener('pointerdown',function(e){
- dragged=false;var row=e.target.closest('.row');if(!row||e.button!==0)return;
- drag={row:row,x:e.clientX,from:row.scrollLeft,k:stage.getBoundingClientRect().width/1280};
+ dragged=false;if(e.button!==0||st.view!=='home'||st.side||st.pop||st.over||st.kb)return;var row=e.target.closest('.row');
+ drag={row:row,x:e.clientX,y:e.clientY,from:row?row.scrollLeft:0,axis:'',k:stage.getBoundingClientRect().width/1280};
 });
 window.addEventListener('pointermove',function(e){
- if(!drag)return;var d=(e.clientX-drag.x)/drag.k;
- if(!dragged&&Math.abs(d)<8)return;dragged=true;drag.row.classList.add('dragging');drag.row.scrollLeft=drag.from-d;faded(drag.row);
+ if(!drag)return;var d=(e.clientX-drag.x)/drag.k,v=(e.clientY-drag.y)/drag.k;
+ if(!drag.axis){if(Math.max(Math.abs(d),Math.abs(v))<8)return;drag.axis=Math.abs(d)>Math.abs(v)?'x':'y'}
+ dragged=true;
+ if(drag.axis==='x'){if(!drag.row)return;drag.row.classList.add('dragging');drag.row.scrollLeft=drag.from-d;faded(drag.row)}
+ else if(Math.abs(v)>50){var step=v<0?1:-1;drag=null;vertical(step)}
 });
-function drop(){if(drag){drag.row.classList.remove('dragging');drag=null}}
+function drop(){if(drag){if(drag.row)drag.row.classList.remove('dragging');drag=null}}
 window.addEventListener('pointerup',drop);window.addEventListener('pointercancel',drop);
+function vertical(step){
+ if(st.view!=='home'||st.side||st.pop||st.over||st.kb)return;
+ var now=stage.classList.contains('down')?st.sec+1:0,secs=stage.querySelectorAll('.sec'),n=Math.max(0,Math.min(secs.length,now+step));
+ if(n===now)return;if(n===0)return focus(byAct('play'));focus(mem[n-1]||secs[n-1].querySelector('[data-f]'));
+}
+var wheelAt=0;
 stage.addEventListener('wheel',function(e){
- var row=e.target.closest('.row');if(!row)return;e.preventDefault();row.classList.add('dragging');row.scrollLeft+=e.deltaX||e.deltaY;row.classList.remove('dragging');faded(row);
+ if(st.view!=='home')return;e.preventDefault();var row=e.target.closest('.row');
+ if(row&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){row.classList.add('dragging');row.scrollLeft+=e.deltaX||e.deltaY;row.classList.remove('dragging');faded(row);return}
+ if(Date.now()-wheelAt<350||Math.abs(e.deltaY)<4)return;wheelAt=Date.now();vertical(e.deltaY>0?1:-1);
 },{passive:false});
 stage.addEventListener('click',function(e){
  if(dragged){dragged=false;return}

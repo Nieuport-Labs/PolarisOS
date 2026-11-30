@@ -38,6 +38,7 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 - Přihlašovací obrazovka nabízí volbu prostředí z `/usr/share/wayland-sessions` (ořez funguje jen v PolarisOS).
 - Průvodce prvním nastavením: jazyk a klávesnice, ořez, síť, účet, aplikace, prohlížeč a adblock, ovládání, vlastní media server.
 - Řady (aplikace, rozkoukané) jdou posouvat tažením myší nebo prstem a kolečkem; tažení nesmí položku spustit.
+- Hlavní obrazovka je ve výchozím stavu celá pro hrdinu (náhled přes pozadí); dole vykukují jen vršky aplikací a vpravo je ukazatel pozice. Šipkou dolů, kolečkem nebo tažením se sjede na řady: nejdřív Aplikace, pod nimi Pokračovat ve sledování.
 
 ## Známá bezpečnostní omezení
 - Mobilní ovladač běží po HTTP v LAN (výchozí vypnutý, PIN).
