@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+"""polaris-media: "continue watching" backend of PolarisOS."""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+_here = os.path.dirname(os.path.realpath(__file__))
+# Source tree first, then the installed layout (/usr/bin + /usr/share/polaris/media).
+for _lib in (os.path.join(_here, "..", "lib"),
+             os.path.join(_here, "..", "share", "polaris", "media", "lib")):
+    if os.path.isdir(os.path.join(_lib, "polaris_media")):
+        sys.path.insert(0, os.path.abspath(_lib))
+        break
+
+from polaris_media.cli import main  # noqa: E402
+
+sys.exit(main())
