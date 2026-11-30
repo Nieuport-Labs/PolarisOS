@@ -1,0 +1,263 @@
+<title>PolarisOS redesign</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&display=swap">
+<style>
+/* Layout: televize 16:9 (plátno 1280x720); lišta nahoře, hrdina s rozkoukaným obsahem, pod ním dvě řady */
+:root{--page:#e8e9eb;--ink:#17181a;--muted:#5d6067;--line:#c9cbd0;--chip:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#101113;--ink:#eceef0;--muted:#95989f;--line:#2b2d31;--chip:#191a1d;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#101113;--ink:#eceef0;--muted:#95989f;--line:#2b2d31;--chip:#191a1d;color-scheme:dark}
+body{background:var(--page);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+main{max-width:1320px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 18px "Inter Tight",system-ui,sans-serif;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:500 13px Inter,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:8px 13px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.note{color:var(--muted);font-size:13px;line-height:1.6;max-width:80ch;margin:12px 2px 0}
+
+/* ---------- televize: jeden tmavý vzhled ---------- */
+#tv{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:6px;outline:none}
+#tv:focus-visible{box-shadow:0 0 0 2px #5b8cff}
+#stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;background:#0b0c0e;color:#f2f3f5;overflow:hidden;--accent:#5b8cff;--s1:#17181b;--s2:#222429;--dim:#9a9ea7}
+[data-f]{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;position:relative;flex:0 0 auto;transition:box-shadow .14s,transform .14s,background-color .14s,color .14s}
+[data-f]:focus{outline:none}
+@media (prefers-reduced-motion:reduce){[data-f],#side,#page{transition:none!important}}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+#back{position:absolute;inset:0 0 150px 0}
+#back canvas,#back img{width:100%;height:100%;object-fit:cover;display:block}
+#back:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0c0e 4%,rgba(11,12,14,.78) 34%,rgba(11,12,14,0) 68%),linear-gradient(0deg,#0b0c0e 1%,rgba(11,12,14,0) 52%),linear-gradient(180deg,rgba(11,12,14,.6),rgba(11,12,14,0) 20%)}
+
+header{position:absolute;top:22px;left:44px;right:44px;display:flex;align-items:center;gap:6px;z-index:2}
+.icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.home{height:40px;border-radius:8px;padding:0 14px;font-weight:600;font-size:15px;display:flex;align-items:center}
+header .spacer{flex:1}
+header .status{display:flex;align-items:center;gap:14px;color:var(--dim);margin-right:10px;font-size:15px;font-variant-numeric:tabular-nums}
+header .status b{font-weight:500;color:#f2f3f5;font-size:17px}
+.icon.on,.home.on{background:#f2f3f5;color:#0b0c0e}
+
+#hero{position:absolute;left:56px;top:112px;width:540px;height:270px;display:flex;flex-direction:column;justify-content:flex-end}
+.src{font-size:13px;color:var(--dim);font-weight:500;margin-bottom:10px}
+#hero h2{font:600 44px/1.08 "Inter Tight",sans-serif;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+.meta{display:flex;gap:16px;font-size:14px;color:#c7cad0;margin-bottom:10px}
+#hero p{margin:0 0 14px;font-size:14.5px;line-height:1.55;color:#b6b9c0;max-width:460px}
+.prog{width:280px;height:3px;background:rgba(255,255,255,.18);margin-bottom:18px}
+.prog i{display:block;height:100%;background:var(--accent)}
+.cta{display:flex;gap:10px}
+.b{height:42px;padding:0 20px;border-radius:6px;background:rgba(255,255,255,.1);font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:9px}
+.b.on{background:#f2f3f5;color:#0b0c0e}
+
+#rows{position:absolute;left:0;right:0;top:404px;height:316px;overflow:hidden}
+#track{position:absolute;left:0;right:0;top:0;transition:transform .22s}
+.sec{padding-bottom:6px}
+.sec h3{margin:0 56px 4px;font-size:14px;font-weight:600;color:#d6d8dd}
+.row{display:flex;gap:14px;padding:8px 56px;overflow:hidden;scroll-behavior:smooth}
+.app{width:172px;height:84px;border-radius:8px;background:var(--s1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:13px;color:#c9ccd2;font-weight:500}
+.app em{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 16px "Inter Tight",sans-serif;font-style:normal;color:#fff;background:var(--c)}
+.app.on{background:var(--s2);color:#fff;box-shadow:0 0 0 2px #f2f3f5,0 12px 28px rgba(0,0,0,.6);transform:scale(1.045)}
+.thumb{width:236px}
+.thumb .pic{width:236px;height:98px;border-radius:8px;overflow:hidden;position:relative}
+.thumb canvas,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .pic u{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
+.thumb span{display:block;margin-top:7px;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb span b{color:#e6e8eb;font-weight:500;margin-right:8px}
+.thumb.on{z-index:2}
+.thumb.on .pic{box-shadow:0 0 0 2px #f2f3f5,0 12px 28px rgba(0,0,0,.6)}
+
+/* výsuvný panel */
+#veil{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5}
+#side{position:absolute;top:0;bottom:0;left:0;width:296px;background:#131417;border-right:1px solid #25272c;z-index:6;padding:22px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+#side.open{transform:none;visibility:visible}
+.brand{display:flex;align-items:center;gap:12px;margin:0 0 24px 6px;font:600 19px "Inter Tight",sans-serif}
+.brand svg{width:28px;height:28px;color:var(--accent)}
+.item{height:46px;border-radius:8px;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:15.5px;font-weight:500;color:#bfc2c9}
+.item.sel{color:#fff;background:var(--s2)}
+.item.on{background:#f2f3f5;color:#0b0c0e}
+.item small{margin-left:auto;font-size:13px;opacity:.65}
+.foot{margin-top:auto;color:#6d7078;font-size:11.5px;margin-left:6px}
+
+/* nabídka napájení */
+#pop{position:absolute;top:70px;right:44px;width:230px;background:#1a1c20;border:1px solid #2c2f35;border-radius:10px;padding:6px;z-index:7;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#pop .item{width:100%}
+
+/* nastavení */
+#page{position:absolute;inset:0;background:#0b0c0e;z-index:4}
+#page header{position:static;padding:26px 56px 0}
+#page h2{font:600 26px "Inter Tight",sans-serif;margin:0 0 0 12px}
+.cols{display:flex;gap:40px;padding:26px 56px}
+.cats{width:300px;display:flex;flex-direction:column;gap:2px}
+.detail{flex:1;display:flex;flex-direction:column;gap:2px}
+.detail h4{margin:4px 0 12px;font:600 19px "Inter Tight",sans-serif}
+.set{height:52px;border-radius:8px;background:var(--s1);display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:15px;margin-bottom:4px}
+.set output{color:var(--dim);font-variant-numeric:tabular-nums}
+.set.on{background:#f2f3f5;color:#0b0c0e}.set.on output{color:#0b0c0e}
+.hint{font-size:13px;color:var(--dim);margin-top:10px;max-width:520px;line-height:1.55}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#f2f3f5;color:#0b0c0e;border-radius:6px;padding:10px 18px;font:600 14px Inter,sans-serif;white-space:nowrap;z-index:9}
+.credit{position:absolute;right:56px;bottom:20px;font-size:11.5px;color:#6d7078}
+</style>
+
+<main>
+  <div class="bar">
+    <h1>PolarisOS – nový vzhled</h1>
+    <div class="seg">
+      <button class="btn" id="bData" aria-pressed="true">Mám rozkoukaný obsah</button>
+      <label class="btn" for="file">Vložit vlastní obrázky</label>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <button class="btn" id="bFull">Celá obrazovka</button>
+    </div>
+  </div>
+  <div id="tv" tabindex="0" aria-label="Náhled televizní obrazovky"><div id="stage"></div></div>
+  <p class="note">Ovládání: šipky, Enter, Esc. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Ikony aplikací jsou zástupné, v systému by se načítaly skutečné.</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var I={
+ mark:'<svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path fill="currentColor" stroke="none" d="M12 5.5c.7 3.8 1.6 5.4 4.5 6.5-2.9 1.100-3.8 2.700-4.5 6.5-.7-3.8-1.600-5.400-4.5-6.5 2.900-1.100 3.800-2.700 4.5-6.500z"/></svg>',
+ home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
+ grid:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+ pad:'<svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 5 5c0 3-1 6-3 6-1.500 0-2.500-2-4-2H9c-1.500 0-2.500 2-4 2-2 0-3-3-3-6a5 5 0 0 1 5-5zM7 10v4M5 12h4M16 11h.01M18 13h.01"/></svg>',
+ bag:'<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+ win:'<svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg>',
+ gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>',
+ power:'<svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.500a8 8 0 1 0 10 0"/></svg>',
+ moon:'<svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>',
+ redo:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.300-5.600M20 3v5h-5"/></svg>',
+ wifi:'<svg viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0M12 20h.01"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5l11 7-11 7z"/></svg>'};
+var APPS=[["Netflix","N","#8e1218"],["YouTube","Y","#b3141c"],["Disney+","D","#173a8c"],["HBO Max","M","#2b2f9e"],["Prime Video","P","#10658c"],["Apple TV","A","#3a3b40"],["SkyShowtime","S","#4a1d80"],["Jellyfin","J","#4b3a8c"],["Emby","E","#2f6b3b"],["Plex","P","#8a6a12"],["Twitch","T","#5a37b0"],["Spotify","S","#17703a"],["Steam","S","#1d3557"],["GeForce NOW","G","#47661a"]];
+var SHOWS=[
+ {t:"Severní záře",ep:"S1 · E4 Slepé místo",left:"zbývá 24 min",p:46,y:"2025",g:"Thriller",d:"Meteoroložka na polární stanici zachytí signál z místa, kde nikdo být nemá.",src:"Jellyfin",h:208},
+ {t:"Poslední přívoz",ep:"Film",left:"zbývá 41 min",p:62,y:"2024",g:"Drama",d:"Převozník na horské řece musí před zimou dopravit domů poslední cestující.",src:"Emby",h:30},
+ {t:"Hlubina",ep:"S2 · E1 Návrat",left:"zbývá 52 min",p:6,y:"2026",g:"Sci-fi",d:"Posádka výzkumné ponorky se po roce vrací k příkopu, ze kterého se jeden člen nevynořil.",src:"Plex",h:188},
+ {t:"Měsíční pole",ep:"Dokument",left:"zbývá 12 min",p:83,y:"2023",g:"Příroda",d:"Rok na lávových pláních, které slouží jako zkušební terén pro lunární vozítka.",src:"Jellyfin",h:260},
+ {t:"Kód Orion",ep:"S3 · E7 Svědek",left:"zbývá 33 min",p:28,y:"2025",g:"Krimi",d:"Analytička najde v archivu zprávu podepsanou vlastním jménem.",src:"Emby",h:350}];
+var st={data:true,view:"home",side:false,pop:false,sec:0,hero:0,margin:0,own:[]};
+var tv=$('#tv'),stage=$('#stage'),cur=null,mem={},toastT;
+var now=function(){var d=new Date();return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+
+/* tlumená „filmová“ výplň místo plakátů */
+function still(cv,hue,seed){
+ var g=cv.getContext('2d'),w=cv.width,h=cv.height;
+ function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+ var bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'hsl('+hue+',22%,9%)');bg.addColorStop(1,'hsl('+(hue+25)+',26%,22%)');g.fillStyle=bg;g.fillRect(0,0,w,h);
+ for(var i=0;i<7;i++){var x=w*(.45+r()*.6),y=h*r(),R=h*(.2+r()*.7);var l=g.createRadialGradient(x,y,0,x,y,R);
+  l.addColorStop(0,'hsla('+(hue+(i%2?160:10))+','+(30+r()*25)+'%,'+(38+r()*28)+'%,'+(.16+r()*.2)+')');l.addColorStop(1,'transparent');g.fillStyle=l;g.fillRect(0,0,w,h)}
+ var im=g.getImageData(0,0,w,h),d=im.data;for(var k=0;k<d.length;k+=4){var n=(r()-.5)*16;d[k]+=n;d[k+1]+=n;d[k+2]+=n}g.putImageData(im,0,0);
+}
+function picture(el,i,w,h){
+ el.textContent='';
+ if(st.own.length){var im=document.createElement('img');im.alt='';im.src=st.own[i%st.own.length];el.appendChild(im)}
+ else{var c=document.createElement('canvas');c.width=w;c.height=h;still(c,SHOWS[i].h,SHOWS[i].h*13+i+5);el.appendChild(c)}
+}
+function btn(cls,act,inner,label){return '<button data-f class="'+cls+'" data-a="'+act+'"'+(label?' aria-label="'+label+'"':'')+'>'+inner+'</button>'}
+function sections(){
+ var apps={title:"Aplikace",html:APPS.map(function(a){return btn('app','app:'+a[0],'<em style="--c:'+a[2]+'">'+a[1]+'</em>'+a[0])}).join('')};
+ var cont={title:"Pokračovat ve sledování",html:SHOWS.map(function(s,i){return btn('thumb','show:'+i,'<div class="pic" data-pic="'+i+'"></div><span><b>'+s.t+'</b>'+s.left+'</span>')}).join('')};
+ return st.data?[cont,apps]:[apps];
+}
+function side(){
+ var it=function(i,n,extra,sel){return btn('item'+(sel?' sel':''),'nav:'+n,I[i]+n+(extra?'<small>'+extra+'</small>':''))};
+ return '<div id="veil" hidden></div><nav id="side"><div class="brand">'+I.mark+'PolarisOS</div>'+it('home','Domů','',true)+it('grid','Aplikace')+it('pad','Hry')+it('bag','Store')+it('win','Spuštěné','2')+'<div class="foot">Built with &lt;3 by Nieuport Labs</div></nav>';
+}
+function build(){
+ stage.innerHTML='<div id="back"></div><header>'+btn('icon','menu',I.mark,'Nabídka')+btn('home','nav:Domů','Domů')+'<div class="spacer"></div><div class="status">'+I.wifi+'<b>'+now()+'</b></div>'+btn('icon','settings',I.gear,'Nastavení')+btn('icon','power',I.power,'Napájení')+'</header>'+
+ '<div id="hero"></div><div id="rows"><div id="track">'+sections().map(function(s,i){return '<div class="sec" data-s="'+i+'"><h3>'+s.title+'</h3><div class="row">'+s.html+'</div></div>'}).join('')+'</div></div>'+side()+
+ '<div id="pop" hidden>'+btn('item','do:Uspávám',I.moon+'Uspat')+btn('item','do:Restartuji',I.redo+'Restartovat')+btn('item','do:Vypínám',I.power+'Vypnout')+'</div><div id="page" hidden></div><div id="toast" hidden></div>';
+ stage.querySelectorAll('[data-pic]').forEach(function(e){picture(e,+e.dataset.pic,472,208)});
+ hero(st.hero);
+}
+function hero(i){
+ st.hero=i;var s=SHOWS[i],h=$('#hero'),act=cur&&h.contains(cur)?cur.dataset.a:null;
+ if(st.data){h.innerHTML='<div class="src">Pokračovat · '+s.src+'</div><h2>'+s.t+'</h2><div class="meta"><span>'+s.y+'</span><span>'+s.g+'</span><span>'+s.ep+'</span><span>'+s.left+'</span></div><p>'+s.d+'</p><div class="prog"><i style="width:'+s.p+'%"></i></div><div class="cta">'+btn('b','play',I.play+'Pokračovat')+btn('b','detail','Podrobnosti')+'</div>';picture($('#back'),i,1280,570)}
+ else{h.innerHTML='<div class="src">Naposledy použité · před 2 h</div><h2>Netflix</h2><p>Rozkoukané filmy a seriály se tu objeví po připojení serveru Jellyfin, Emby nebo Plex.</p><div class="cta">'+btn('b','play',I.play+'Otevřít')+btn('b','detail','Připojit server')+'</div>';var b=$('#back');b.textContent='';var c=document.createElement('canvas');c.width=1280;c.height=570;still(c,222,91);b.appendChild(c)}
+ if(act)focus(h.querySelector('[data-a="'+act+'"]'),true);
+}
+var CATS=["Obraz a ořez","Síť","Bluetooth","Zvuk","Aplikace a prohlížeč","Ovladače","Vzhled","Systém"];
+function settings(){
+ var p=$('#page');p.hidden=false;
+ var sets=[["m","Okraje obrazu","← "+st.margin+" px →"],["x","Okolí obrazu","Černé"],["x","Průvodce nastavením obrazu",""],["x","Kalibrační obrazec","Vypnuto"]];
+ p.innerHTML='<header>'+btn('icon','close','<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>','Zpět')+'<h2>Nastavení</h2></header><div class="cols"><div class="cats">'+CATS.map(function(c,i){return btn('item'+(i===0?' sel':''),'cat:'+c,c)}).join('')+'</div><div class="detail"><h4>Obraz a ořez</h4>'+sets.map(function(s){return btn('set',s[0]==='m'?'margin':'noop',s[1]+'<output>'+s[2]+'</output>')}).join('')+'<div class="hint">Když televize ukrojí kraje obrazu, zvětši okraje. Celý systém včetně videa se zmenší dovnitř.</div></div></div><div class="credit">Built with &lt;3 by Nieuport Labs</div>';
+}
+function scope(){
+ if(st.side)return $('#side'); if(st.pop)return $('#pop'); if(st.view==='settings')return $('#page'); return stage;
+}
+function items(){var s=scope();return Array.prototype.slice.call(s.querySelectorAll('[data-f]')).filter(function(e){return s!==stage||!e.closest('#side,#pop,#page')})}
+function focus(el,quiet){
+ if(!el)return;if(cur)cur.classList.remove('on');cur=el;el.classList.add('on');
+ var row=el.closest('.row');
+ if(row){var x=el.offsetLeft-row.offsetLeft;row.scrollLeft=Math.max(0,x-340);mem[el.closest('.sec').dataset.s]=el;st.sec=+el.closest('.sec').dataset.s;$('#track').style.transform='translateY('+(-el.closest('.sec').offsetTop)+'px)';
+  var a=el.dataset.a;if(a.indexOf('show:')===0&&!quiet)hero(+a.slice(5))}
+}
+function byAct(a){return stage.querySelector('[data-a="'+a+'"]')}
+function openSide(){st.side=true;$('#side').classList.add('open');$('#veil').hidden=false;focus($('#side .item.sel'))}
+function closeSide(to){st.side=false;$('#side').classList.remove('open');$('#veil').hidden=true;focus(to||$('header .home'))}
+function move(dx,dy){
+ if(!cur||!cur.isConnected){focus(items()[0]);return}
+ if(st.side){var l=items(),i=l.indexOf(cur);if(dy)focus(l[Math.max(0,Math.min(l.length-1,i+dy))]);if(dx>0)closeSide();return}
+ if(st.pop){var q=items(),j=q.indexOf(cur);if(dy<0&&j===0)return closePop();if(dy)focus(q[Math.max(0,Math.min(q.length-1,j+dy))]);return}
+ var row=cur.closest('.row');
+ if(row){var sib=Array.prototype.slice.call(row.children),k=sib.indexOf(cur),s=st.sec;
+  if(dx){focus(sib[k+dx]);return}
+  var n=s+dy;if(n<0){focus(byAct('play'));return}
+  var sec=stage.querySelector('.sec[data-s="'+n+'"]');if(sec)focus(mem[n]||sec.querySelector('[data-f]'));return}
+ if(st.view==='home'){
+  var head=cur.closest('header'),inHero=cur.closest('#hero');
+  if(inHero){if(dx){focus(dx>0?cur.nextElementSibling:cur.previousElementSibling);return}
+   if(dy<0)return focus($('header .home'));var f=stage.querySelector('.sec[data-s="'+st.sec+'"]');return focus(mem[st.sec]||f.querySelector('[data-f]'))}
+  if(head){var h=Array.prototype.slice.call(head.querySelectorAll('[data-f]')),m=h.indexOf(cur);
+   if(dy>0)return focus(byAct('play'));if(dx){var t=h[m+dx];if(t){focus(t);if(t.dataset.a==='menu')openSide()}}return}
+ }
+ var a=cur.getBoundingClientRect(),best=null,bs=1e12;
+ items().forEach(function(el){if(el===cur)return;var b=el.getBoundingClientRect(),px=(b.left+b.right-a.left-a.right)/2,py=(b.top+b.bottom-a.top-a.bottom)/2;
+  if(dx&&(px*dx<=4||Math.abs(py)>a.height))return;if(dy&&py*dy<=4)return;var s2=dx?Math.abs(px)+Math.abs(py)*3:Math.abs(py)*3+Math.abs(px);if(s2<bs){bs=s2;best=el}});
+ focus(best);
+}
+function closePop(){st.pop=false;$('#pop').hidden=true;focus(byAct('power'))}
+function toast(t){var e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},1500)}
+function activate(el){
+ var a=el.dataset.a;
+ if(a==='menu')return st.side?closeSide():openSide();
+ if(a==='settings'){st.view='settings';settings();return focus($('#page .set'))}
+ if(a==='close')return back();
+ if(a==='power'){if(st.pop)return closePop();st.pop=true;$('#pop').hidden=false;return focus($('#pop .item'))}
+ if(a==='margin'){st.margin=(st.margin+10)%160;$('output',el).textContent='← '+st.margin+' px →';return}
+ if(a.indexOf('do:')===0){closePop();return toast(a.slice(3)+'… (maketa)')}
+ if(a.indexOf('nav:')===0){if(st.side)closeSide();if(a!=='nav:Domů')toast('Otevírám: '+a.slice(4));return}
+ if(a.indexOf('app:')===0)return toast('Spouštím: '+a.slice(4));
+ if(a.indexOf('show:')===0||a==='play')return toast('Spouštím: '+(st.data?SHOWS[st.hero].t:'Netflix'));
+ if(a.indexOf('cat:')===0)return toast(a.slice(4)+': v maketě je jen Obraz a ořez');
+ if(a==='detail')return toast('Maketa: tahle obrazovka přijde později');
+}
+function back(){
+ if(st.side)return closeSide();if(st.pop)return closePop();
+ if(st.view==='settings'){st.view='home';$('#page').hidden=true;return focus(byAct('settings'))}
+ st.sec=0;mem={};$('#track').style.transform='';stage.querySelectorAll('.row').forEach(function(r){r.scrollLeft=0});focus(byAct('play'));
+}
+function restart(){st.view='home';st.side=st.pop=false;st.sec=0;st.hero=0;mem={};cur=null;build();focus(byAct('play'))}
+stage.addEventListener('click',function(e){
+ var el=e.target.closest('[data-f]');
+ if(el){focus(el);activate(el)}else if(st.side)closeSide();else if(st.pop)closePop();
+ tv.focus({preventScroll:true});
+});
+document.addEventListener('keydown',function(e){
+ var map={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+ if(map[e.key]){e.preventDefault();move(map[e.key][0],map[e.key][1])}
+ else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('.bar'))&&cur){e.preventDefault();activate(cur)}
+ else if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back()}
+});
+$('#bData').onclick=function(){st.data=!st.data;this.setAttribute('aria-pressed',st.data);restart();tv.focus({preventScroll:true})};
+$('#file').addEventListener('change',function(){
+ st.own.forEach(function(u){URL.revokeObjectURL(u)});
+ st.own=Array.prototype.slice.call(this.files).map(function(f){return URL.createObjectURL(f)});restart();tv.focus({preventScroll:true});
+});
+$('#bFull').onclick=function(){if(tv.requestFullscreen)tv.requestFullscreen().catch(function(){});tv.focus({preventScroll:true})};
+function fit(){var s=Math.min(tv.clientWidth/1280,tv.clientHeight/720);stage.style.transform='translate('+(tv.clientWidth-1280*s)/2+'px,'+(tv.clientHeight-720*s)/2+'px) scale('+s+')'}
+new ResizeObserver(fit).observe(tv);
+setInterval(function(){var b=$('header .status b');if(b)b.textContent=now()},15000);
+fit();restart();
+})();
+</script>
