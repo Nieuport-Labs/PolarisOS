@@ -378,6 +378,17 @@ void Apps::install(const QString &id) { act("install", id, {"install", id}, 0); 
 void Apps::uninstall(const QString &id) { act("uninstall", id, {"uninstall", id}, 0); }
 void Apps::remove(const QString &id) { act("remove", id, {"remove", id}, 30000); }
 
+void Apps::setServerUrl(const QString &id, const QString &url)
+{
+    // An empty input clears the address; anything else must be a web address.
+    const QString u = url.trimmed().isEmpty() ? QString() : normaliseUrl(url);
+    if (u.isEmpty() && !url.trimmed().isEmpty()) {
+        emit actionFinished("set-url", id, false, tr("Enter a valid web address."));
+        return;
+    }
+    act("set-url", id, {"set-url", id, "--url", u}, 30000);
+}
+
 void Apps::addCustom(const QString &name, const QString &url, const QString &color)
 {
     QString n = name.trimmed();

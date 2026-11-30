@@ -1,13 +1,10 @@
-"""Application manifests: merge, validation, user settings."""
+"""Installed application packages: merge, user settings, install state."""
 import os
 import shutil
 from pathlib import Path
 
-from .util import (FLATPAK_RE, config_dir, data_dir, data_home, read_json, share_dir, valid_id,
-                   valid_url, write_json)
-
-KINDS = ("web", "flatpak", "native")
-
+from . import package
+from .util import config_dir, data_dir, data_home, read_json, share_dir, valid_url, write_json
 
 def user_dir():
     return data_dir() / "apps"
@@ -17,65 +14,40 @@ def system_dirs():
     override = os.environ.get("POLARIS_CATALOG_DIRS")
     if override:
         return [Path(p) for p in override.split(":") if p]
-    # Source tree: webapps/catalog; installed: /usr/share/polaris/catalog.
-    tree = share_dir() / "catalog"
-    return [tree if tree.is_dir() else share_dir().parent / "catalog"]
-
-
-def _normalise(m):
-    """Return the manifest with defaults filled in, or None if unusable."""
-    if not valid_id(m.get("id")) or m.get("kind") not in KINDS:
-        return None
-    if not isinstance(m.get("name"), str) or not m["name"].strip():
-        return None
-    kind = m["kind"]
-    section = m.get(kind)
-    if not isinstance(section, dict):
-        return None
-    section = dict(section)
-    if kind == "web":
-        url = section.get("url", "")
-        if url != "" or section.get("configurableUrl") is not True:
-            if not valid_url(url):
-                return None
-        if not isinstance(section.get("userAgent", ""), str):
-            return None
-        section.setdefault("userAgent", "")
-        if section.get("inputMode") not in ("dpad", "pointer", "native"):
-            section["inputMode"] = "pointer"
-    elif kind == "flatpak":
-        app_id = section.get("appId")
-        if not isinstance(app_id, str) or not FLATPAK_RE.fullmatch(app_id):
-            return None
-    else:
-        command = section.get("command")
-        if not (isinstance(command, list) and command
-                and all(isinstance(c, str) and c and "\0" not in c for c in command)):
-            return None
-    out = {"category": "custom", "color": "#2a2f3b", "textColor": "#ffffff", "icon": "",
-           "default": False}
-    out.update(m)
-    out[kind] = section
-    return out
+    # Source tree: webapps/apps; installed: /usr/share/polaris/apps.
+    tree = share_dir() / "apps"
+    return [tree if tree.is_dir() else share_dir().parent / "apps"]
 
 
 def _read_dir(directory):
+    """(folder, manifest) of every usable package in `directory`."""
     try:
-        files = sorted(directory.glob("*.json"))
+        folders = sorted(p for p in directory.iterdir()
+                         if p.is_dir() and not p.name.startswith("."))
     except OSError:
         return
-    for path in files:
-        raw = read_json(path)
-        manifest = _normalise(raw) if raw is not None else None
-        if manifest:
-            yield path, manifest
+    for folder in folders:
+        manifest, _ = package.check(folder)
+        if manifest and manifest["id"] == folder.name:
+            if manifest["icon"]:
+                manifest["icon"] = str(folder / manifest["icon"])
+            yield folder, manifest
+
+
+def delete_user_package(folder):
+    """Remove a package from the user's folder; a linked folder is only unlinked."""
+    if folder.is_symlink() or folder.is_file():
+        folder.unlink(missing_ok=True)
+    else:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 class App:
-    def __init__(self, manifest, system, user_file):
+    def __init__(self, manifest, system, folder, user):
         self.manifest = manifest
-        self.system = system  # a manifest with this id ships with the system
-        self.user_file = user_file  # path of the user's manifest, if any
+        self.system = system  # a package with this id ships with the system
+        self.folder = folder  # where the effective package lives
+        self.user = user  # the effective package is the user's own
 
     @property
     def id(self):
@@ -123,11 +95,11 @@ def load():
     user = user_dir()
     for directory in system_dirs():
         if directory != user:
-            for _, m in _read_dir(directory):
-                apps[m["id"]] = App(m, True, None)
-    for path, m in _read_dir(user):
+            for folder, m in _read_dir(directory):
+                apps[m["id"]] = App(m, True, folder, False)
+    for folder, m in _read_dir(user):
         previous = apps.get(m["id"])
-        apps[m["id"]] = App(m, bool(previous and previous.system), path)
+        apps[m["id"]] = App(m, bool(previous and previous.system), folder, True)
     urls = server_urls()
     for app in apps.values():
         if app.kind == "web" and app.manifest["web"].get("configurableUrl") is True:

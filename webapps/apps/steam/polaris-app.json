@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "steam",
+  "version": "1.0.0",
+  "name": "Steam",
+  "kind": "native",
+  "category": "games",
+  "color": "#132235",
+  "textColor": "#bcdcff",
+  "icon": "",
+  "default": true,
+  "order": 160,
+  "native": {
+    "command": [
+      "steam",
+      "steam://open/bigpicture"
+    ],
+    "package": "steam",
+    "appIds": [
+      "steam",
+      "steamwebhelper"
+    ]
+  }
+}

@@ -622,6 +622,21 @@ private slots:
         QCOMPARE(screen(), "store");
     }
 
+    void selfHostedAppAsksForItsServer()
+    {
+        start();
+        js("launch(Catalog.app('owncloud-tv'))");
+        QCOMPARE(screen(), "details");
+        QCOMPARE(focus(), "detail:url");
+        QVERIFY(!navIds().contains("detail:open"));
+        key(Qt::Key_Return);
+        type("192.168.1.20:8096");
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!m_context->apps.app("owncloud-tv")["needsSetup"].toBool());
+        QVERIFY(m_context->apps.app("owncloud-tv")["web"].toMap()["url"].toString().endsWith("192.168.1.20:8096"));
+        QTRY_VERIFY(navIds().contains("detail:open"));
+    }
+
     void languageSwitchesLive()
     {
         start();

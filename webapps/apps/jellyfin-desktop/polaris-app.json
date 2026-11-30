@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "jellyfin-desktop",
+  "version": "1.0.0",
+  "name": "Jellyfin",
+  "kind": "flatpak",
+  "category": "video",
+  "color": "#241a45",
+  "textColor": "#b79bff",
+  "icon": "",
+  "default": false,
+  "order": 130,
+  "flatpak": {
+    "appId": "org.jellyfin.JellyfinDesktop"
+  }
+}

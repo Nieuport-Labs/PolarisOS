@@ -5,7 +5,7 @@ import subprocess
 import time
 
 from . import browser, catalog, ipc, process
-from .util import LaunchError, locked, read_json, state_dir, write_json
+from .util import LaunchError, locked, read_json, state_dir, tr, write_json
 
 STARTUP_GRACE = 30.0
 
@@ -37,7 +37,7 @@ def update_recent(app_id, used):
 def _app_ids(app):
     """Wayland app_id / X11 class values which identify the application."""
     if app.kind == "web":
-        return set()  # web windows are recognised by their process only
+        return {f"polaris-{app.id}"}  # set by browser.command through --class
     ids = [app.manifest["flatpak"]["appId"]] if app.kind == "flatpak" else []
     extra = app.manifest[app.kind].get("appIds")
     if isinstance(extra, list):
@@ -63,17 +63,18 @@ def _command(app, running):
         return browser.command(app, running)
     if app.kind == "flatpak":
         if not catalog.installed(app):
-            raise LaunchError("Aplikace není nainstalovaná, spusťte nejprve "
-                              f"polaris-launch install {app.id}.")
+            raise LaunchError(tr(
+                f"Aplikace není nainstalovaná, spusťte nejprve polaris-launch install {app.id}.",
+                f"The app is not installed, run polaris-launch install {app.id} first."))
         flatpak = shutil.which("flatpak")
         if not flatpak:
-            raise LaunchError("Flatpak není v systému nainstalovaný.")
+            raise LaunchError(tr("Flatpak není v systému nainstalovaný.", "Flatpak is not installed."))
         return [flatpak, "run", app.manifest["flatpak"]["appId"]], {}
     native = app.manifest["native"]
     binary = shutil.which(native["command"][0])
     if not binary:
         package = native.get("package") or native["command"][0]
-        raise LaunchError(f"Aplikace není nainstalovaná (chybí balíček {package}).")
+        raise LaunchError(tr(f"Aplikace není nainstalovaná (chybí balíček {package}).", f"The app is not installed (package {package} is missing)."))
     return [binary, *native["command"][1:]], {}
 
 
@@ -85,7 +86,8 @@ def _spawn(app_id, argv, environment):
             child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                      env={**os.environ, **environment}, start_new_session=True)
     except OSError as e:
-        raise LaunchError(f"Aplikaci se nepodařilo spustit: {e.strerror}.") from None
+        raise LaunchError(tr(f"Aplikaci se nepodařilo spustit: {e.strerror}.",
+                             f"The app could not be started: {e.strerror}.")) from None
     return child.pid
 
 
@@ -98,8 +100,11 @@ def _grace():
 
 def launch(app):
     if app.needs_setup:
-        raise LaunchError("Nejprve nastavte adresu serveru příkazem "
-                          f"polaris-launch set-url {app.id} --url http://server:port.")
+        raise LaunchError(tr(
+            f"Nejprve nastavte adresu serveru příkazem polaris-launch set-url {app.id} "
+            "--url http://server:port.",
+            f"Set the server address first: polaris-launch set-url {app.id} "
+            "--url http://server:port."))
     with locked(app.id):
         rec = process.running(app.id)
         windows = ipc.windows()

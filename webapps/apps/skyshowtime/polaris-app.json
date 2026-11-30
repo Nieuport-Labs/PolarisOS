@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "skyshowtime",
+  "version": "1.0.0",
+  "name": "SkyShowtime",
+  "kind": "web",
+  "category": "video",
+  "color": "#31105c",
+  "textColor": "#ffffff",
+  "icon": "",
+  "default": true,
+  "order": 70,
+  "web": {
+    "url": "https://www.skyshowtime.com",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

@@ -30,16 +30,21 @@ def test_catalog_dirs_are_colon_separated(env):
 
 def test_broken_and_hostile_manifests_are_skipped(env):
     env.manifest("good")
-    (env.catalog / "junk.json").write_text("{not json")
-    (env.catalog / "list.json").write_text("[1]")
-    (env.catalog / "evil.json").write_text(json.dumps(
-        {"id": "../../etc", "name": "x", "kind": "web", "web": {"url": "https://x.example"}}))
-    (env.catalog / "badurl.json").write_text(json.dumps(
-        {"id": "badurl", "name": "x", "kind": "web", "web": {"url": "file:///etc/passwd"}}))
-    (env.catalog / "flag.json").write_text(json.dumps(
-        {"id": "flag", "name": "x", "kind": "flatpak", "flatpak": {"appId": "--system"}}))
-    (env.catalog / "types.json").write_text(json.dumps(
-        {"id": "types", "name": "x", "kind": "web", "web": {"url": 5}}))
+
+    def broken(folder, content):
+        (env.catalog / folder).mkdir()
+        text = content if isinstance(content, str) else json.dumps({"schema": 1, "version": "1", **content})
+        (env.catalog / folder / "polaris-app.json").write_text(text)
+
+    web = {"url": "https://x.example"}
+    broken("junk", "{not json")
+    broken("list", "[1]")
+    broken("evil", {"id": "../../etc", "name": "x", "kind": "web", "web": web})
+    broken("badurl", {"id": "badurl", "name": "x", "kind": "web", "web": {"url": "file:///etc/passwd"}})
+    broken("flag", {"id": "flag", "name": "x", "kind": "flatpak", "flatpak": {"appId": "--system"}})
+    broken("types", {"id": "types", "name": "x", "kind": "web", "web": {"url": 5}})
+    (env.catalog / "empty").mkdir()
+    (env.catalog / "stray.json").write_text("{}")
     assert set(listing(env)) == {"good"}
 
 
@@ -82,12 +87,13 @@ def test_set_url_refused_for_fixed_apps(env):
 
 
 def test_shipped_catalog_is_valid(env):
-    out = env.ok("list", "--json", POLARIS_CATALOG_DIRS=str(ROOT / "catalog"))
+    out = env.ok("list", "--json", POLARIS_CATALOG_DIRS=str(ROOT / "apps"))
     apps = {a["id"]: a for a in json.loads(out)}
-    files = list((ROOT / "catalog").glob("*.json"))
-    assert len(apps) == len(files)
-    for f in files:
-        assert json.loads(f.read_text())["id"] == f.stem
+    folders = [f for f in (ROOT / "apps").iterdir() if f.is_dir()]
+    assert len(apps) == len(folders)
+    for f in folders:
+        env.ok("plugin", "validate", str(f))
+        assert json.loads((f / "polaris-app.json").read_text())["id"] == f.name
     wanted = {"netflix", "youtube", "disneyplus", "max", "primevideo", "appletv", "skyshowtime",
               "twitch", "spotify", "geforcenow", "emby", "jellyfin", "plex", "steam",
               "moonlight", "steamlink", "bazaar", "browser"}

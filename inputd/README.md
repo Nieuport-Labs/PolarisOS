@@ -138,7 +138,7 @@ to je vlastnost uinput.
 
 - Compositor: `$POLARIS_SOCKET`, jinak `$XDG_RUNTIME_DIR/polaris-compositor.sock`.
 - Wayland pro `wtype`: `$WAYLAND_DISPLAY`, jinak nejnovější `wayland-*` v `$XDG_RUNTIME_DIR`.
-- Katalog: `$POLARIS_CATALOG_DIRS`, jinak `/usr/share/polaris/catalog` a `$XDG_DATA_HOME/polaris/apps`.
+- Katalog: `$POLARIS_CATALOG_DIRS`, jinak `/usr/share/polaris/apps` a `$XDG_DATA_HOME/polaris/apps`.
 
 ## Vývoj a testy
 

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "spotify",
+  "version": "1.0.0",
+  "name": "Spotify",
+  "kind": "web",
+  "category": "music",
+  "color": "#103b22",
+  "textColor": "#3ee07a",
+  "icon": "",
+  "default": true,
+  "order": 90,
+  "web": {
+    "url": "https://open.spotify.com",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

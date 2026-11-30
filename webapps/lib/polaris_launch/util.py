@@ -16,6 +16,12 @@ class LaunchError(Exception):
     """An error shown to the user as one sentence."""
 
 
+def tr(czech, english):
+    """The message in the interface language (config ui.language, Czech by default)."""
+    ui = (read_json(config_dir() / "config.json") or {}).get("ui")
+    return english if isinstance(ui, dict) and ui.get("language") == "en" else czech
+
+
 def valid_id(value):
     return isinstance(value, str) and ID_RE.fullmatch(value) is not None
 

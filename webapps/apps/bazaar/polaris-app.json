@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "bazaar",
+  "version": "1.0.0",
+  "name": "Bazaar",
+  "kind": "native",
+  "category": "tools",
+  "color": "#573018",
+  "textColor": "#ffd7b0",
+  "icon": "",
+  "default": true,
+  "order": 200,
+  "native": {
+    "command": [
+      "bazaar-daemon"
+    ],
+    "package": "bazaar",
+    "appIds": [
+      "io.github.kolunmi.Bazaar"
+    ]
+  }
+}

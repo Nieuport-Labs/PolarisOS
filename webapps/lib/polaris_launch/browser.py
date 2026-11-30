@@ -1,4 +1,5 @@
 """Brave/Chromium command lines, profiles and the per-launch extension."""
+import ipaddress
 import json
 import os
 import re
@@ -6,9 +7,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import settings
-from .util import LaunchError, data_dir, read_json, share_dir, write_atomic, write_json
+from .util import LaunchError, data_dir, read_json, share_dir, tr, write_atomic, write_json
 
 BINARIES = {"brave": ("brave", "brave-browser"), "chromium": ("chromium", "chromium-browser")}
 
@@ -51,9 +53,9 @@ def find_engine(preference):
             path = shutil.which(name)
             if path:
                 if preference not in ("auto", engine):
-                    warn(f"prohlížeč {preference} není nainstalovaný, používám {engine}.")
+                    warn(tr(f"prohlížeč {preference} není nainstalovaný, používám {engine}.", f"the browser {preference} is not installed, using {engine}."))
                 return engine, path
-    raise LaunchError("Není nainstalovaný žádný podporovaný prohlížeč (Brave ani Chromium).")
+    raise LaunchError(tr("Není nainstalovaný žádný podporovaný prohlížeč (Brave ani Chromium).", "No supported browser is installed (Brave or Chromium)."))
 
 
 def gpu_vendors():
@@ -159,12 +161,13 @@ def prepare_extension(app, blocked):
     }
     source = share_dir() / "extension"
     if not (source / "manifest.json").is_file():
-        raise LaunchError(f"Chybí rozšíření PolarisOS v adresáři {source}.")
+        raise LaunchError(tr(f"Chybí rozšíření PolarisOS v adresáři {source}.", f"The PolarisOS extension is missing in {source}."))
     target = extension_dir(app.id)
     target.mkdir(parents=True, exist_ok=True)
     for item in source.iterdir():
         if item.is_file():
             write_atomic(target / item.name, item.read_bytes())
+    _add_package_code(app, target)
     # One file per JavaScript world: Chromium injects a file which two content
     # script entries list only once.
     # The page's own world learns nothing but the codec list.
@@ -172,6 +175,36 @@ def prepare_extension(app, blocked):
         write_atomic(target / name,
                      f"globalThis.__polarisConfig = {json.dumps(content)};\n".encode())
     return target
+
+
+def _match_patterns(url):
+    """The pages a package's own scripts may touch: its site and subdomains."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return [f"{parts.scheme}://{host}/*", f"{parts.scheme}://*.{host}/*"]
+    return [f"{parts.scheme}://{f'[{host}]' if address.version == 6 else host}/*"]
+
+
+def _add_package_code(app, target):
+    """Inject the package's scripts and styles into its own site, nowhere else."""
+    for old in target.glob("plugin-*"):
+        old.unlink(missing_ok=True)
+    web = app.manifest["web"]
+    entry = {}
+    for key, field in (("scripts", "js"), ("styles", "css")):
+        for number, name in enumerate(web.get(key, [])):
+            copy = f"plugin-{number}.{field}"
+            write_atomic(target / copy, (app.folder / name).read_bytes())
+            entry.setdefault(field, []).append(copy)
+    if not entry:
+        return
+    manifest = read_json(target / "manifest.json")
+    manifest["content_scripts"].append(
+        {"matches": _match_patterns(web["url"]), "run_at": "document_idle", **entry})
+    write_json(target / "manifest.json", manifest)
 
 
 def prepare_ubol(source, app_id):
@@ -222,9 +255,11 @@ def command(app, running):
         if ubol:
             extensions.append(prepare_ubol(ubol, app.id))
         else:
-            warn("blokování reklam není dostupné, protože chybí rozšíření uBlock Origin Lite.")
+            warn(tr("blokování reklam není dostupné, protože chybí rozšíření uBlock Origin Lite.", "ad blocking is unavailable because uBlock Origin Lite is missing."))
 
-    argv = [binary, *FLAGS, f"--user-data-dir={profile_dir(engine, app.id)}"]
+    # --class becomes the window's app_id: the shell and the input daemon rely on it.
+    argv = [binary, *FLAGS, f"--user-data-dir={profile_dir(engine, app.id)}",
+            f"--class=polaris-{app.id}"]
     if os.environ.get("WAYLAND_DISPLAY"):
         argv.append("--ozone-platform=wayland")
     argv.append("--enable-features=" + ",".join(enable))

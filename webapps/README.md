@@ -15,7 +15,7 @@ make install DESTDIR="$pkgdir" UBOL=/cesta/k/rozbalenemu/uBOL   # včetně bloko
 |---|---|
 | `/usr/bin/polaris-launch` | spouštěč |
 | `/usr/share/polaris/webapps/{lib,extension,ubol}` | knihovna, rozšíření, volitelně uBlock Origin Lite |
-| `/usr/share/polaris/catalog/` | manifesty |
+| `/usr/share/polaris/apps/` | balíčky aplikací (formát `docs/PLUGINS.md`) |
 | `/etc/chromium/policies/managed/polaris.json` | politiky Chromia |
 | `/etc/brave/policies/managed/polaris.json` | politiky Brave |
 

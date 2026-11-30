@@ -14,7 +14,8 @@ def rule(tmp_path, manifests=()):
     cat = tmp_path / "catalog"
     cat.mkdir(exist_ok=True)
     for i, m in enumerate(manifests):
-        (cat / f"{i}.json").write_text(m if isinstance(m, str) else json.dumps(m))
+        (cat / str(i)).mkdir(exist_ok=True)
+        (cat / str(i) / "polaris-app.json").write_text(m if isinstance(m, str) else json.dumps(m))
     return gamerule.GameRule(catalog_dirs=[cat], proc_root=tmp_path / "proc")
 
 
@@ -23,7 +24,7 @@ def test_builtin_game_app_ids(tmp_path):
     for app_id in ["steam", "Steam", "steam_app_440", "com.moonlight_stream.Moonlight", "moonlight",
                    "gamescope", "org.libretro.RetroArch"]:
         assert r.active_game([win(app_id)]), app_id
-    for app_id in ["polaris-shell", "chromium", "brave-www.netflix.com__-Default", "mpv", "", "steamer"]:
+    for app_id in ["polaris-shell", "chromium", "polaris-netflix", "mpv", "", "steamer"]:
         assert not r.active_game([win(app_id)]), app_id
 
 
@@ -50,9 +51,8 @@ def test_catalog_games_and_native_input_web_apps(tmp_path):
     ])
     assert r.active_game([win("org.example.Game")])
     assert r.active_game([win("supertux2")])
-    assert r.active_game([win("chrome-play.geforcenow.com__mall-Default")])
-    assert r.active_game([win("brave-play.geforcenow.com__mall-Default")])
-    assert not r.active_game([win("chrome-www.netflix.com__-Default")])
+    assert r.active_game([win("polaris-c")])
+    assert not r.active_game([win("polaris-d")])
     assert not r.active_game([win("foot")])
 
 
@@ -78,7 +78,7 @@ def test_default_catalog_dirs(monkeypatch, tmp_path):
     monkeypatch.delenv("POLARIS_CATALOG_DIRS")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     assert [str(p) for p in gamerule.default_catalog_dirs()] == \
-        ["/usr/share/polaris/catalog", f"{tmp_path}/polaris/apps"]
+        ["/usr/share/polaris/apps", f"{tmp_path}/polaris/apps"]
 
 
 def test_socket_path(monkeypatch):

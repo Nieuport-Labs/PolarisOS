@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "jellyfin",
+  "version": "1.0.0",
+  "name": "Jellyfin (web)",
+  "kind": "web",
+  "category": "video",
+  "color": "#241a45",
+  "textColor": "#b79bff",
+  "icon": "",
+  "default": false,
+  "order": 120,
+  "web": {
+    "url": "",
+    "userAgent": "",
+    "inputMode": "pointer",
+    "configurableUrl": true
+  }
+}

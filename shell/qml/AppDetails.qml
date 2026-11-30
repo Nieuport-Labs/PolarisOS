@@ -8,7 +8,8 @@ Dialog {
     readonly property bool busy: Catalog.busy.indexOf(appId) >= 0
     property bool onHome: false
     cardWidth: 480
-    defaultItem: openButton.visible ? openButton : installButton.visible ? installButton : homeButton
+    readonly property bool needsUrl: app.needsSetup === true
+    defaultItem: needsUrl ? urlButton : openButton.visible ? openButton : installButton.visible ? installButton : homeButton
 
     function update() {
         var next = Catalog.app(appId)
@@ -90,7 +91,7 @@ Dialog {
     Pill {
         id: openButton
         navId: "detail:open"
-        visible: dialog.app.installed === true
+        visible: dialog.app.installed === true && !dialog.needsUrl
         width: parent.width
         radius: Theme.px(12)
         primary: true
@@ -99,6 +100,21 @@ Dialog {
             var a = dialog.app
             Ui.shell.close(dialog)
             Ui.shell.launch(a)
+        }
+    }
+    Pill {
+        id: urlButton
+        navId: "detail:url"
+        visible: dialog.app.web !== undefined && dialog.app.web.configurableUrl === true
+        navEnabled: !dialog.busy
+        width: parent.width
+        radius: Theme.px(12)
+        primary: dialog.needsUrl
+        text: dialog.needsUrl ? qsTr("Set server address") : qsTr("Change server address")
+        onActivated: {
+            var id = dialog.appId
+            Ui.shell.input(qsTr("Server address"), dialog.app.web.url, {},
+                           function (v) { Catalog.setServerUrl(id, v) })
         }
     }
     Pill {

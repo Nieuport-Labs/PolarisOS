@@ -14,6 +14,9 @@ Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovn
 - Streamovací služby jako lehké webové aplikace s vypínatelným blokováním reklam, vlastní TV Store a Bazaar.
 - Ovládání klávesnicí, air mouse, gamepadem a mobilem; TV ovladač přes CEC jako experimentální funkce (výchozí vypnuto).
 
+## Vlastní aplikace
+Vestavěné i vlastní aplikace jsou balíčky ve stejném formátu, viz [docs/PLUGINS.md](docs/PLUGINS.md).
+
 ## Struktura
 | Adresář | Obsah |
 |---|---|
@@ -24,6 +27,6 @@ Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovn
 | `iso/` | instalační obraz |
 | `branding/` | logo a grafika |
 | `design/` | klikatelný návrh rozhraní |
-| `docs/` | rozhraní mezi komponentami |
+| `docs/` | rozhraní mezi komponentami, [balíčky aplikací](docs/PLUGINS.md) |
 
 <sub>Built with &lt;3 by Nieuport Labs</sub>

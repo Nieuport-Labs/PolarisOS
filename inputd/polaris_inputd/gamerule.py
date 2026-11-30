@@ -12,7 +12,6 @@ import json
 import os
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
 
 APP_ID_PATTERNS = (
     "steam", "steam_app_*", "com.valvesoftware.steam", "steamwebhelper",
@@ -32,7 +31,7 @@ def default_catalog_dirs():
     if explicit:
         return [Path(p) for p in explicit.split(":") if p]
     data = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return [Path("/usr/share/polaris/catalog"), Path(data) / "polaris" / "apps"]
+    return [Path("/usr/share/polaris/apps"), Path(data) / "polaris" / "apps"]
 
 
 def _text(value) -> str:
@@ -56,13 +55,8 @@ def _manifest_patterns(manifest):
             if name not in ("flatpak", "sh", "bash", "env"):
                 found.append(name)
     elif kind == "web":
-        try:
-            host = urlsplit(_text(web.get("url"))).hostname
-        except ValueError:
-            host = None
-        if host:
-            # Chromium/Brave app windows: "<browser>-<host>__<path>-<profile>"
-            return [f"*-{glob_escape(host.lower())}__*"]
+        # polaris-launch gives every web app window this app_id.
+        found.append(f"polaris-{_text(manifest.get('id'))}")
     return [glob_escape(f.lower()) for f in found if f]
 
 
@@ -84,7 +78,7 @@ class GameRule:
             manifests = {}
             for directory in self.catalog_dirs or default_catalog_dirs():
                 try:
-                    files = sorted(Path(directory).glob("*.json"))
+                    files = sorted(Path(directory).glob("*/polaris-app.json"))
                 except OSError:
                     continue
                 for path in files:

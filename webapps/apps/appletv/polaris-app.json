@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "appletv",
+  "version": "1.0.0",
+  "name": "Apple TV",
+  "kind": "web",
+  "category": "video",
+  "color": "#1c1c1e",
+  "textColor": "#ffffff",
+  "icon": "",
+  "default": true,
+  "order": 60,
+  "web": {
+    "url": "https://tv.apple.com",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

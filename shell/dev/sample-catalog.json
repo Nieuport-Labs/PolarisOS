@@ -1,19 +1,223 @@
 [
- {"id":"netflix","name":"Netflix","kind":"web","category":"video","color":"#0b0b0d","textColor":"#e5383b","default":true,"web":{"url":"https://www.netflix.com"}},
- {"id":"youtube","name":"YouTube","kind":"web","category":"video","color":"#f4f4f4","textColor":"#c4122f","default":true,"web":{"url":"https://www.youtube.com/tv"}},
- {"id":"disneyplus","name":"Disney+","kind":"web","category":"video","color":"#0f2a6b","textColor":"#ffffff","default":true,"web":{"url":"https://www.disneyplus.com"}},
- {"id":"max","name":"Max","kind":"web","category":"video","color":"#1b2cc1","textColor":"#ffffff","default":true,"web":{"url":"https://play.max.com"}},
- {"id":"primevideo","name":"Prime Video","kind":"web","category":"video","color":"#0e3a52","textColor":"#7fd8ff","default":true,"web":{"url":"https://www.primevideo.com"}},
- {"id":"appletv","name":"Apple TV+","kind":"web","category":"video","color":"#1c1c1e","textColor":"#ffffff","default":true,"web":{"url":"https://tv.apple.com"}},
- {"id":"skyshowtime","name":"SkyShowtime","kind":"web","category":"video","color":"#31105c","textColor":"#ffffff","default":true,"web":{"url":"https://www.skyshowtime.com"}},
- {"id":"twitch","name":"Twitch","kind":"web","category":"video","color":"#6a3fd6","textColor":"#ffffff","default":true,"web":{"url":"https://www.twitch.tv"}},
- {"id":"spotify","name":"Spotify","kind":"web","category":"music","color":"#103b22","textColor":"#3ee07a","default":true,"web":{"url":"https://open.spotify.com"}},
- {"id":"jellyfin","name":"Jellyfin","kind":"flatpak","category":"video","color":"#241a45","textColor":"#b79bff","default":true,"flatpak":{"appId":"com.github.iwalton3.jellyfin-media-player"}},
- {"id":"plex","name":"Plex","kind":"web","category":"video","color":"#23211c","textColor":"#ffc233","default":false,"web":{"url":"https://app.plex.tv"}},
- {"id":"emby","name":"Emby","kind":"web","category":"video","color":"#1f4d2b","textColor":"#9fe08a","default":false,"web":{"url":"https://app.emby.media"}},
- {"id":"steam","name":"Steam","kind":"flatpak","category":"games","color":"#132235","textColor":"#bcdcff","default":false,"flatpak":{"appId":"com.valvesoftware.Steam"}},
- {"id":"geforcenow","name":"GeForce Now","kind":"web","category":"games","color":"#16210c","textColor":"#a4e23a","default":true,"web":{"url":"https://play.geforcenow.com"}},
- {"id":"moonlight","name":"Moonlight","kind":"flatpak","category":"games","color":"#20242c","textColor":"#e8ecf4","default":false,"flatpak":{"appId":"com.moonlight_stream.Moonlight"}},
- {"id":"retroarch","name":"RetroArch","kind":"native","category":"games","color":"#2b2b2b","textColor":"#ffffff","default":false,"native":{"command":["retroarch"],"package":"retroarch"}},
- {"id":"bazaar","name":"Bazaar","kind":"flatpak","category":"tools","color":"#573018","textColor":"#ffd7b0","default":false,"flatpak":{"appId":"io.github.kolunmi.Bazaar"}}
+  {
+    "id": "netflix",
+    "name": "Netflix",
+    "kind": "web",
+    "category": "video",
+    "color": "#0b0b0d",
+    "textColor": "#e5383b",
+    "default": true,
+    "web": {
+      "url": "https://www.netflix.com"
+    }
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "kind": "web",
+    "category": "video",
+    "color": "#f4f4f4",
+    "textColor": "#c4122f",
+    "default": true,
+    "web": {
+      "url": "https://www.youtube.com/tv"
+    }
+  },
+  {
+    "id": "disneyplus",
+    "name": "Disney+",
+    "kind": "web",
+    "category": "video",
+    "color": "#0f2a6b",
+    "textColor": "#ffffff",
+    "default": true,
+    "web": {
+      "url": "https://www.disneyplus.com"
+    }
+  },
+  {
+    "id": "max",
+    "name": "Max",
+    "kind": "web",
+    "category": "video",
+    "color": "#1b2cc1",
+    "textColor": "#ffffff",
+    "default": true,
+    "web": {
+      "url": "https://play.max.com"
+    }
+  },
+  {
+    "id": "primevideo",
+    "name": "Prime Video",
+    "kind": "web",
+    "category": "video",
+    "color": "#0e3a52",
+    "textColor": "#7fd8ff",
+    "default": true,
+    "web": {
+      "url": "https://www.primevideo.com"
+    }
+  },
+  {
+    "id": "appletv",
+    "name": "Apple TV+",
+    "kind": "web",
+    "category": "video",
+    "color": "#1c1c1e",
+    "textColor": "#ffffff",
+    "default": true,
+    "web": {
+      "url": "https://tv.apple.com"
+    }
+  },
+  {
+    "id": "skyshowtime",
+    "name": "SkyShowtime",
+    "kind": "web",
+    "category": "video",
+    "color": "#31105c",
+    "textColor": "#ffffff",
+    "default": true,
+    "web": {
+      "url": "https://www.skyshowtime.com"
+    }
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "kind": "web",
+    "category": "video",
+    "color": "#6a3fd6",
+    "textColor": "#ffffff",
+    "default": true,
+    "web": {
+      "url": "https://www.twitch.tv"
+    }
+  },
+  {
+    "id": "spotify",
+    "name": "Spotify",
+    "kind": "web",
+    "category": "music",
+    "color": "#103b22",
+    "textColor": "#3ee07a",
+    "default": true,
+    "web": {
+      "url": "https://open.spotify.com"
+    }
+  },
+  {
+    "id": "jellyfin",
+    "name": "Jellyfin",
+    "kind": "flatpak",
+    "category": "video",
+    "color": "#241a45",
+    "textColor": "#b79bff",
+    "default": true,
+    "flatpak": {
+      "appId": "com.github.iwalton3.jellyfin-media-player"
+    }
+  },
+  {
+    "id": "plex",
+    "name": "Plex",
+    "kind": "web",
+    "category": "video",
+    "color": "#23211c",
+    "textColor": "#ffc233",
+    "default": false,
+    "web": {
+      "url": "https://app.plex.tv"
+    }
+  },
+  {
+    "id": "emby",
+    "name": "Emby",
+    "kind": "web",
+    "category": "video",
+    "color": "#1f4d2b",
+    "textColor": "#9fe08a",
+    "default": false,
+    "web": {
+      "url": "https://app.emby.media"
+    }
+  },
+  {
+    "id": "steam",
+    "name": "Steam",
+    "kind": "flatpak",
+    "category": "games",
+    "color": "#132235",
+    "textColor": "#bcdcff",
+    "default": false,
+    "flatpak": {
+      "appId": "com.valvesoftware.Steam"
+    }
+  },
+  {
+    "id": "geforcenow",
+    "name": "GeForce Now",
+    "kind": "web",
+    "category": "games",
+    "color": "#16210c",
+    "textColor": "#a4e23a",
+    "default": true,
+    "web": {
+      "url": "https://play.geforcenow.com"
+    }
+  },
+  {
+    "id": "moonlight",
+    "name": "Moonlight",
+    "kind": "flatpak",
+    "category": "games",
+    "color": "#20242c",
+    "textColor": "#e8ecf4",
+    "default": false,
+    "flatpak": {
+      "appId": "com.moonlight_stream.Moonlight"
+    }
+  },
+  {
+    "id": "retroarch",
+    "name": "RetroArch",
+    "kind": "native",
+    "category": "games",
+    "color": "#2b2b2b",
+    "textColor": "#ffffff",
+    "default": false,
+    "native": {
+      "command": [
+        "retroarch"
+      ],
+      "package": "retroarch"
+    }
+  },
+  {
+    "id": "bazaar",
+    "name": "Bazaar",
+    "kind": "flatpak",
+    "category": "tools",
+    "color": "#573018",
+    "textColor": "#ffd7b0",
+    "default": false,
+    "flatpak": {
+      "appId": "io.github.kolunmi.Bazaar"
+    }
+  },
+  {
+    "id": "owncloud-tv",
+    "name": "Moje média",
+    "kind": "web",
+    "category": "video",
+    "color": "#1f4d2b",
+    "textColor": "#9fe08a",
+    "icon": "",
+    "default": false,
+    "web": {
+      "url": "",
+      "configurableUrl": true
+    }
+  }
 ]

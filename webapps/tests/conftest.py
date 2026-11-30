@@ -56,12 +56,13 @@ class Env:
         return p
 
     def manifest(self, id, directory=None, **kw):
-        m = {"id": id, "name": id.title(), "kind": "web", "category": "video",
+        m = {"schema": 1, "id": id, "version": "1.0.0", "name": id.title(), "kind": "web",
+             "category": "video",
              "web": {"url": f"https://{id}.example/", "userAgent": "", "inputMode": "pointer"}}
         m.update(kw)
-        d = directory or self.catalog
+        d = (directory or self.catalog) / id
         d.mkdir(parents=True, exist_ok=True)
-        (d / f"{id}.json").write_text(json.dumps(m))
+        (d / "polaris-app.json").write_text(json.dumps(m))
         return m
 
     def user_config(self, obj):

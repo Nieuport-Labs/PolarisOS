@@ -6,7 +6,7 @@ UBOL ?=
 
 BIN = $(DESTDIR)$(PREFIX)/bin
 SHARE = $(DESTDIR)$(PREFIX)/share/polaris/webapps
-CATALOG = $(DESTDIR)$(PREFIX)/share/polaris/catalog
+APPS = $(DESTDIR)$(PREFIX)/share/polaris/apps
 ETC = $(DESTDIR)$(SYSCONFDIR)
 
 .PHONY: all install check
@@ -15,10 +15,10 @@ all:
 
 install:
 	install -Dm755 bin/polaris-launch "$(BIN)/polaris-launch"
-	install -d "$(SHARE)/lib/polaris_launch" "$(SHARE)/extension" "$(CATALOG)"
+	install -d "$(SHARE)/lib/polaris_launch" "$(SHARE)/extension" "$(APPS)"
 	install -m644 lib/polaris_launch/*.py "$(SHARE)/lib/polaris_launch/"
 	install -m644 extension/*.js extension/*.json "$(SHARE)/extension/"
-	install -m644 catalog/*.json "$(CATALOG)/"
+	cp -r --no-preserve=mode,ownership apps/. "$(APPS)/"
 	install -Dm644 policies/chromium.json "$(ETC)/chromium/policies/managed/polaris.json"
 	install -Dm644 policies/brave.json "$(ETC)/brave/policies/managed/polaris.json"
 ifneq ($(UBOL),)

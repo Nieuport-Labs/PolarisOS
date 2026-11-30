@@ -136,7 +136,7 @@ Item {
     function launch(app) {
         if (!app || !app.id)
             return
-        if (app.installed === false) {
+        if (app.installed === false || app.needsSetup === true) {
             open("details", { appId: app.id })
             return
         }

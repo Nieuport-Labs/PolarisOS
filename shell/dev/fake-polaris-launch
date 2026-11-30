@@ -45,6 +45,10 @@ def manifests(state):
     for app in apps:
         app["installed"] = app["kind"] == "web" or app["id"] in state["installed"]
         app["custom"] = False
+        web = app.get("web", {})
+        if web.get("configurableUrl"):
+            web["url"] = state.get("urls", {}).get(app["id"], "")
+            app["needsSetup"] = not web["url"]
     return apps + state["custom"]
 
 
@@ -77,6 +81,12 @@ def main(argv):
             "id": ident, "name": name, "kind": "web", "category": "custom",
             "color": options.get("--color", "#2a2f3b"), "textColor": "#ffffff",
             "default": False, "installed": True, "custom": True, "web": {"url": url}})
+        save(state)
+    elif command == "set-url":
+        options = dict(zip(argv[2::2], argv[3::2]))
+        if len(argv) < 2 or argv[1] not in apps:
+            fail("Unknown application.")
+        state.setdefault("urls", {})[argv[1]] = options.get("--url", "")
         save(state)
     else:
         ident = argv[1] if command in ("remove", "install", "uninstall") and len(argv) > 1 else command

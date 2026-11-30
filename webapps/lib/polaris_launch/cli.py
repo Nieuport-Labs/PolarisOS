@@ -3,29 +3,29 @@ import argparse
 import json
 import sys
 
-from . import catalog, launcher, manage
-from .util import LaunchError, valid_id
+from . import catalog, launcher, manage, plugins
+from .util import LaunchError, tr, valid_id
 
-USAGE = "polaris-launch <id> | list --json | recent --json | add | remove | set-url | install | uninstall"
-COMMANDS = ("list", "recent", "add", "remove", "set-url", "install", "uninstall")
+USAGE = "polaris-launch <id> | list --json | recent --json | add | remove | set-url | install | uninstall | plugin"
+COMMANDS = ("list", "recent", "add", "remove", "set-url", "install", "uninstall", "plugin")
 
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise LaunchError(f"Chybné použití ({message}).")
+        raise LaunchError(tr(f"Chybné použití ({message}).", f"Wrong usage ({message})."))
 
 
 def find(app_id):
     app = catalog.load().get(app_id) if valid_id(app_id) else None
     if app is None:
-        raise LaunchError(f"Neznámá aplikace {app_id!r}.")
+        raise LaunchError(tr(f"Neznámá aplikace {app_id!r}.", f"Unknown app {app_id!r}."))
     return app
 
 
 def run(argv):
     if argv and argv[0] not in COMMANDS and argv[0] not in ("-h", "--help"):
         if len(argv) != 1:
-            raise LaunchError(f"Chybné použití ({USAGE}).")
+            raise LaunchError(tr(f"Chybné použití ({USAGE}).", f"Wrong usage ({USAGE})."))
         launcher.launch(find(argv[0]))
         return
     parser = Parser(prog="polaris-launch", usage=USAGE, allow_abbrev=False)
@@ -41,6 +41,22 @@ def run(argv):
     set_url.add_argument("--url", required=True)
     for name in ("remove", "install", "uninstall"):
         sub.add_parser(name).add_argument("id")
+    plugin = sub.add_parser("plugin").add_subparsers(dest="action", required=True,
+                                                     parser_class=Parser)
+    new = plugin.add_parser("new")
+    new.add_argument("id")
+    new.add_argument("--name", required=True)
+    new.add_argument("--url")
+    new.add_argument("--flatpak")
+    new.add_argument("--dir", default=".")
+    plugin.add_parser("validate").add_argument("path")
+    pack = plugin.add_parser("pack")
+    pack.add_argument("path")
+    pack.add_argument("--output")
+    inst = plugin.add_parser("install")
+    inst.add_argument("path")
+    inst.add_argument("--trust", action="store_true")
+    inst.add_argument("--replace", action="store_true")
     args = parser.parse_args(argv)
 
     if args.command == "list":
@@ -57,6 +73,16 @@ def run(argv):
         else:
             for e in entries:
                 print(f"{e['id']}\t{e['lastUsed']}")
+    elif args.command == "plugin":
+        if args.action == "new":
+            print(plugins.new(args.id, args.name, args.url, args.flatpak, args.dir))
+        elif args.action == "validate":
+            manifest = plugins.validate(args.path)
+            print(f"OK: {manifest['id']} {manifest['version']} ({manifest['kind']})")
+        elif args.action == "pack":
+            print(plugins.pack(args.path, args.output))
+        else:
+            print(plugins.install(args.path, args.trust, args.replace))
     elif args.command == "add":
         print(manage.add(args.name, args.url, args.color))
     elif args.command == "set-url":
@@ -76,6 +102,6 @@ def main(argv=None):
     except KeyboardInterrupt:
         return 130
     except Exception as e:  # one sentence for the shell, never a traceback
-        print(" ".join(f"Neočekávaná chyba: {e}.".split()), file=sys.stderr)
+        print(" ".join(tr(f"Neočekávaná chyba: {e}.", f"Unexpected error: {e}.").split()), file=sys.stderr)
         return 1
     return 0

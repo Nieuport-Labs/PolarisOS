@@ -23,7 +23,7 @@ Chybějící soubor, klíč nebo vadný JSON = výchozí hodnota, nikdy pád. Za
   "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0},
   "surround": {"mode": "black", "color": "#2a1d14", "image": ""},
   "ui": {"layout": "kino", "accent": "#4f8cff", "wallpaper": "midnight", "language": "cs",
-         "favorites": [], "tileSize": "medium"},
+         "favorites": [], "tileSize": "medium", "wallpaperImage": ""},
   "browser": {"engine": "auto", "adblock": true, "adblockProvider": "builtin"},
   "remote": {"phone": false, "port": 8787},
   "experimental": {"cec": false, "cecPowerSync": false}
@@ -31,6 +31,7 @@ Chybějící soubor, klíč nebo vadný JSON = výchozí hodnota, nikdy pád. Za
 ```
 - `overscan`: fyzické pixely výstupu. **Žádný umělý horní limit**; jediné omezení: vnitřní plocha zůstane aspoň 640×360.
 - `surround.mode`: `black` | `color` | `blur` (`image` = cesta k PNG; prázdné nebo nečitelné = černá).
+- `ui.wallpaperImage`: vlastní obrázek, má přednost před `ui.wallpaper`. Prázdné `ui.favorites` = výchozí nainstalované aplikace.
 - `ui.layout`: `kino` (koncept A) | `panel` (koncept C). `wallpaper`: `midnight` | `lagoon` | `graphite`. `tileSize`: `small|medium|large`.
 - `browser.engine`: `auto` (Brave, jinak Chromium) | `brave` | `chromium`. `adblockProvider`: `builtin` (Brave Shields) | `ublock` (uBlock Origin Lite).
 - `experimental.*` je vždy **výchozí vypnuté**. `cec` = ovládání TV ovladačem; `cecPowerSync` = probouzení/uspávání spolu s TV.
@@ -56,30 +57,27 @@ Události: `windows` (s polem `windows`), `home`, `menu`, `state` (po změně o�
 
 Spuštění: `polaris-compositor [--config PATH] -- <příkaz shellu...>`. Compositor ukládání konfigurace neřeší (jen čte při startu). Domovské okno = `app_id` `polaris-shell`.
 
-Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (fullscreen). Globální klávesy: `XF86HomePage` a samostatný stisk `Super` → domů; `Super+Q` → zavřít aktivní; `XF86Menu`/`Menu` → aktivuje domů a pošle `menu`; `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
+Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (jako maximalizované; „fullscreen“ jen když si o něj řekne). `get_state` vrací `output` (fyzický) i `inner`. Událost `state` nese `output`, `inner`, `overscan`, `surround`, `calibration`. Globální klávesy: `XF86HomePage` a samostatný stisk `Super` → domů; `Super+Q` → zavřít aktivní; `XF86Menu`/`Menu` → aktivuje domů a pošle `menu`; `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
 
 `polarisctl <cmd> [klíč=hodnota ...]` vypíše JSON odpověď.
 
 ## Katalog aplikací
-Manifesty `*.json` (jeden objekt na soubor) z `/usr/share/polaris/catalog/` a `$XDG_DATA_HOME/polaris/apps/` (uživatel přebíjí podle `id`). Pro vývoj `POLARIS_CATALOG_DIRS` (oddělené `:`).
+Každá aplikace je balíček `<id>/polaris-app.json` (formát: `PLUGINS.md`). Systémové jsou v `/usr/share/polaris/apps/`, uživatelské v `$XDG_DATA_HOME/polaris/apps/` (uživatel přebíjí podle `id`). Pro vývoj `POLARIS_CATALOG_DIRS` (oddělené `:`). Adresy vlastních serverů: `$XDG_CONFIG_HOME/polaris/webapps.json`.
 
-```json
-{"id": "netflix", "name": "Netflix", "kind": "web", "category": "video",
- "color": "#0b0b0d", "textColor": "#e5383b", "icon": "", "default": true,
- "web": {"url": "https://www.netflix.com", "userAgent": "", "inputMode": "pointer"}}
-```
-`kind`: `web` | `flatpak` (`"flatpak": {"appId": "..."}`) | `native` (`"native": {"command": ["..."], "package": "..."}`). `category`: `video|music|games|tools|custom`. `inputMode`: `dpad|pointer|native`. `default`: je na domovské obrazovce po instalaci.
+Okna webových aplikací mají `app_id` `polaris-<id>`.
 
 ## `polaris-launch`
-- `polaris-launch <id>` – spustí (nebo aktivuje už běžící); proces prohlížeče vzniká přes exec nebo jako dítě; vrací se hned.
-- `polaris-launch list --json` → `[{...manifest, "installed": bool, "custom": bool}]`
-- `polaris-launch recent --json` → `[{"id": "...", "lastUsed": <unix>}]` (stav v `$XDG_STATE_HOME/polaris/recent.json`)
-- `polaris-launch add --name N --url U [--color C]`, `remove <id>`, `install <id>`, `uninstall <id>`
-- Chyby: nenulový exit kód a jedna srozumitelná věta na stderr.
-- Nastavení `browser.*` čte při každém spuštění.
+- `polaris-launch <id>` – spustí (nebo aktivuje už běžící); vrací se hned.
+- `list --json` → `[{...manifest, "installed", "custom", "needsSetup"}]`; `icon` je absolutní cesta nebo prázdný.
+- `recent --json` → `[{"id", "lastUsed"}]` (stav v `$XDG_STATE_HOME/polaris/recent.json`)
+- `add --name N --url U [--color C]`, `remove <id>`, `set-url <id> --url U` (prázdná adresa ji smaže), `install <id>`, `uninstall <id>` (jen Flatpak; `install` čeká na dokončení)
+- `plugin new|validate|pack|install` – viz `PLUGINS.md`
+- Chyby: nenulový exit kód a jedna věta na stderr v jazyce `ui.language`.
+- Nastavení `browser.*` čte při každém spuštění; u běžící aplikace se projeví po restartu.
+- Instaluje také politiky prohlížečů do `/etc/{chromium,brave}/policies/managed/polaris.json`. `adblockProvider: builtin` na Chromiu znamená uBlock Origin Lite.
 
 ## `polaris-inputd`
-Uživatelská služba. Vstupy mapuje přes uinput na: šipky, `KEY_ENTER`, `KEY_ESC` (zpět), `KEY_HOMEPAGE`, `KEY_COMPOSE` (menu), média a hlasitost; psaní textu z telefonu; režim kurzoru (šipky hýbou myší, Enter kliká).
+Uživatelská služba. Posílá samostatný stisk a puštění (podržený Enter přepíná virtuální kurzor ve webech, stejně F2). Dokud je aktivní hra nebo web s `inputMode: native` (nebo kategorie `games`), gamepad nemapuje; podržení Guide nebo Select+Start vede domů. Vstupy mapuje přes uinput na: šipky, `KEY_ENTER`, `KEY_ESC` (zpět), `KEY_HOMEPAGE`, `KEY_COMPOSE` (menu), média a hlasitost; psaní textu z telefonu; režim kurzoru (šipky hýbou myší, Enter kliká).
 Telefonní ovladač: HTTP+WebSocket na `remote.port`, jen když `remote.phone`; párování PINem; stav zapisuje do `$XDG_RUNTIME_DIR/polaris-remote.json` `{"url": "...", "pin": "..."}` (práva 0600). Konfiguraci sleduje a změny uplatní za běhu.
 
 ## Vývoj a testy
