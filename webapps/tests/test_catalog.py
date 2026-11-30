@@ -1,0 +1,98 @@
+import json
+
+from conftest import ROOT
+
+
+def listing(env):
+    return {a["id"]: a for a in json.loads(env.ok("list", "--json"))}
+
+
+def test_user_manifest_overrides_system_by_id(env):
+    env.manifest("netflix", name="System")
+    env.manifest("netflix", directory=env.data / "polaris" / "apps", name="Mine")
+    apps = listing(env)
+    assert apps["netflix"]["name"] == "Mine"
+    assert apps["netflix"]["custom"] is False
+
+
+def test_user_only_manifest_is_custom(env):
+    env.manifest("mine", directory=env.data / "polaris" / "apps")
+    assert listing(env)["mine"]["custom"] is True
+
+
+def test_catalog_dirs_are_colon_separated(env):
+    other = env.tmp / "other"
+    env.manifest("a")
+    env.manifest("b", directory=other)
+    out = env.ok("list", "--json", POLARIS_CATALOG_DIRS=f"{env.catalog}:{other}")
+    assert {a["id"] for a in json.loads(out)} == {"a", "b"}
+
+
+def test_broken_and_hostile_manifests_are_skipped(env):
+    env.manifest("good")
+    (env.catalog / "junk.json").write_text("{not json")
+    (env.catalog / "list.json").write_text("[1]")
+    (env.catalog / "evil.json").write_text(json.dumps(
+        {"id": "../../etc", "name": "x", "kind": "web", "web": {"url": "https://x.example"}}))
+    (env.catalog / "badurl.json").write_text(json.dumps(
+        {"id": "badurl", "name": "x", "kind": "web", "web": {"url": "file:///etc/passwd"}}))
+    (env.catalog / "flag.json").write_text(json.dumps(
+        {"id": "flag", "name": "x", "kind": "flatpak", "flatpak": {"appId": "--system"}}))
+    (env.catalog / "types.json").write_text(json.dumps(
+        {"id": "types", "name": "x", "kind": "web", "web": {"url": 5}}))
+    assert set(listing(env)) == {"good"}
+
+
+def test_ordering_uses_order_then_name(env):
+    env.manifest("b", order=1)
+    env.manifest("a", order=2)
+    assert [a["id"] for a in json.loads(env.ok("list", "--json"))] == ["b", "a"]
+
+
+def test_installed_flags(env):
+    env.fake("present")
+    env.manifest("nat", kind="native", native={"command": ["present"], "package": "p"})
+    env.manifest("gone", kind="native", native={"command": ["absent"], "package": "p"})
+    env.manifest("flat", kind="flatpak", flatpak={"appId": "org.example.App"})
+    env.manifest("web")
+    apps = listing(env)
+    assert apps["nat"]["installed"] and apps["web"]["installed"]
+    assert not apps["gone"]["installed"] and not apps["flat"]["installed"]
+    (env.data / "flatpak" / "app" / "org.example.App" / "current").mkdir(parents=True)
+    assert listing(env)["flat"]["installed"]
+
+
+def test_configurable_server_url(env):
+    env.fake("chromium")
+    env.manifest("jf", web={"url": "", "inputMode": "pointer", "configurableUrl": True})
+    assert listing(env)["jf"]["needsSetup"] is True
+    r = env.run("jf")
+    assert r.returncode != 0 and "set-url" in r.stderr
+    assert env.run("set-url", "jf", "--url", "javascript:alert(1)").returncode != 0
+    env.ok("set-url", "jf", "--url", "http://192.168.1.10:8096")
+    app = listing(env)["jf"]
+    assert app["needsSetup"] is False and app["web"]["url"] == "http://192.168.1.10:8096"
+    env.ok("jf")
+    assert env.spawns()[0]["argv"][-1] == "http://192.168.1.10:8096"
+
+
+def test_set_url_refused_for_fixed_apps(env):
+    env.manifest("netflix")
+    assert env.run("set-url", "netflix", "--url", "https://evil.example").returncode != 0
+
+
+def test_shipped_catalog_is_valid(env):
+    out = env.ok("list", "--json", POLARIS_CATALOG_DIRS=str(ROOT / "catalog"))
+    apps = {a["id"]: a for a in json.loads(out)}
+    files = list((ROOT / "catalog").glob("*.json"))
+    assert len(apps) == len(files)
+    for f in files:
+        assert json.loads(f.read_text())["id"] == f.stem
+    wanted = {"netflix", "youtube", "disneyplus", "max", "primevideo", "appletv", "skyshowtime",
+              "twitch", "spotify", "geforcenow", "emby", "jellyfin", "plex", "steam",
+              "moonlight", "steamlink", "bazaar", "browser"}
+    assert wanted <= set(apps)
+    yt = apps["youtube"]["web"]
+    assert yt["url"] == "https://www.youtube.com/tv" and "SMART-TV" in yt["userAgent"]
+    assert yt["spatialNav"] is False
+    assert all(a["icon"] == "" for a in apps.values())

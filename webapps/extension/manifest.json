@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "PolarisOS",
+  "version": "1.0.0",
+  "description": "Ovládání webových aplikací dálkovým ovladačem v systému PolarisOS.",
+  "minimum_chrome_version": "121",
+  "permissions": ["tabs"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["page-config.js", "codecs.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["config.js", "spatial.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "emby",
+  "name": "Emby",
+  "kind": "web",
+  "category": "video",
+  "color": "#1f4d2b",
+  "textColor": "#9fe08a",
+  "icon": "",
+  "default": false,
+  "order": 100,
+  "web": {
+    "url": "https://app.emby.media",
+    "userAgent": "",
+    "inputMode": "pointer",
+    "configurableUrl": true
+  }
+}

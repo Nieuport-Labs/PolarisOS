@@ -1,0 +1,17 @@
+{
+  "id": "plex",
+  "name": "Plex",
+  "kind": "web",
+  "category": "video",
+  "color": "#23211c",
+  "textColor": "#ffc233",
+  "icon": "",
+  "default": false,
+  "order": 140,
+  "web": {
+    "url": "https://app.plex.tv/desktop",
+    "userAgent": "",
+    "inputMode": "pointer",
+    "configurableUrl": true
+  }
+}

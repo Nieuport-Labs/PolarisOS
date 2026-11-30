@@ -1,0 +1,8 @@
+#!/bin/sh
+# development stand-in for NetworkManager
+case "$*" in
+  "radio wifi") echo enabled ;;
+  *"device wifi list"*) printf '%s\n' '*:Doma 5G:82:WPA2' ' :Doma:64:WPA2' ' :Sousedi:41:WPA2 WPA3' ' :Kavarna Zdarma:33:' ;;
+  *"connection show"*) printf '%s\n' 'Doma 5G' 'Doma' ;;
+  *) exit 0 ;;
+esac

@@ -1,0 +1,242 @@
+"""Brave/Chromium command lines, profiles and the per-launch extension."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from . import settings
+from .util import LaunchError, data_dir, read_json, share_dir, write_atomic, write_json
+
+BINARIES = {"brave": ("brave", "brave-browser"), "chromium": ("chromium", "chromium-browser")}
+
+FLAGS = (
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--disable-breakpad",
+    "--disable-domain-reliability",
+    "--noerrdialogs",
+    "--hide-crash-restore-bubble",
+    "--disable-search-engine-choice-screen",
+    "--check-for-update-interval=31536000",
+    "--autoplay-policy=no-user-gesture-required",
+    "--disable-pinch",
+    "--overscroll-history-navigation=0",
+    # A TV has no keyring dialog to answer.
+    "--password-store=basic",
+    # Never add --disable-component-update: Widevine arrives that way.
+)
+# Chromium keeps only the last of repeated --enable-features, so join everything.
+ENABLE_FEATURES = ("AcceleratedVideoDecodeLinuxGL", "AcceleratedVideoDecodeLinuxZeroCopyGL")
+DISABLE_FEATURES = ("MediaRouter", "OptimizationHints", "Translate")
+
+CONTENT_SETTING_BLOCK = 2
+
+
+def warn(message):
+    print(f"polaris-launch: {message}", file=sys.stderr)
+
+
+def find_engine(preference):
+    """(engine name, executable path)."""
+    order = ["brave", "chromium"]
+    if preference == "chromium":
+        order.reverse()
+    for engine in order:
+        for name in BINARIES[engine]:
+            path = shutil.which(name)
+            if path:
+                if preference not in ("auto", engine):
+                    warn(f"prohlížeč {preference} není nainstalovaný, používám {engine}.")
+                return engine, path
+    raise LaunchError("Není nainstalovaný žádný podporovaný prohlížeč (Brave ani Chromium).")
+
+
+def gpu_vendors():
+    base = Path(os.environ.get("POLARIS_DRM_DIR") or "/sys/class/drm")
+    vendors = set()
+    for path in base.glob("card*/device/vendor"):
+        try:
+            vendors.add(path.read_text().strip().lower())
+        except OSError:
+            pass
+    return vendors
+
+
+def hardware_codecs(environment):
+    """Which of av1/vp9 the GPU decodes according to vainfo (none if unknown)."""
+    vainfo = shutil.which("vainfo")
+    if not vainfo:
+        return set()
+    try:
+        # vainfo must load the same VA driver as the browser will.
+        out = subprocess.run([vainfo], capture_output=True, text=True, errors="replace",
+                             timeout=3, env={**os.environ, **environment}).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {codec for codec, profile in (("av1", "VAProfileAV1"), ("vp9", "VAProfileVP9"))
+            if re.search(profile + r"\S*\s*:\s*VAEntrypointVLD", out)}
+
+
+def blocked_codecs(mode, environment):
+    if mode == "all":
+        return []
+    supported = set() if mode == "h264" else hardware_codecs(environment)
+    return [c for c in ("av1", "vp9") if c not in supported]
+
+
+def ubol_dir():
+    path = Path(os.environ.get("POLARIS_UBOL_DIR") or share_dir() / "ubol")
+    return path if (path / "manifest.json").is_file() else None
+
+
+def profile_dir(engine, app_id):
+    return data_dir() / "profiles" / engine / app_id
+
+
+def extension_dir(app_id):
+    return data_dir() / "extensions" / app_id
+
+
+def _update_json(path, change):
+    """Edit a browser preference file; leave a file we cannot parse untouched."""
+    if path.exists():
+        value = read_json(path)
+        if value is None:
+            return
+    else:
+        value = {}
+    change(value)
+    write_json(path, value)
+
+
+def _child(mapping, *keys):
+    for key in keys:
+        if not isinstance(mapping.get(key), dict):
+            mapping[key] = {}
+        mapping = mapping[key]
+    return mapping
+
+
+def prepare_profile(engine, app_id, shields):
+    """Per-launch settings without root. Call only while the browser is stopped."""
+    profile = profile_dir(engine, app_id)
+    profile.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+    def preferences(p):
+        _child(p, "profile").update(exit_type="Normal", exited_cleanly=True)
+        if engine == "brave":
+            # Brave Shields: a "*,*" block entry switches them off for all sites.
+            exceptions = _child(p, "profile", "content_settings", "exceptions", "braveShields")
+            if shields:
+                exceptions.pop("*,*", None)
+            else:
+                exceptions["*,*"] = {"setting": CONTENT_SETTING_BLOCK}
+
+    _update_json(profile / "Default" / "Preferences", preferences)
+    if engine == "brave":
+        # Allow the Widevine component; an existing choice of the user wins.
+        _update_json(profile / "Local State",
+                     lambda s: _child(s, "brave").setdefault("widevine_opted_in", True))
+    return profile
+
+
+def prepare_extension(app, blocked):
+    """Copy the Polaris extension and write this launch's configuration next to it."""
+    web = app.manifest["web"]
+    mode = web["inputMode"]
+    config = {
+        "app": app.id,
+        "inputMode": mode,
+        "spatialNav": mode != "native" and web.get("spatialNav", True) is not False,
+        "backKey": web.get("backKey", True) is not False,
+        "blockCodecs": blocked,
+        "startUrl": web["url"],
+    }
+    source = share_dir() / "extension"
+    if not (source / "manifest.json").is_file():
+        raise LaunchError(f"Chybí rozšíření PolarisOS v adresáři {source}.")
+    target = extension_dir(app.id)
+    target.mkdir(parents=True, exist_ok=True)
+    for item in source.iterdir():
+        if item.is_file():
+            write_atomic(target / item.name, item.read_bytes())
+    # One file per JavaScript world: Chromium injects a file which two content
+    # script entries list only once.
+    # The page's own world learns nothing but the codec list.
+    for name, content in (("config.js", config), ("page-config.js", {"blockCodecs": blocked})):
+        write_atomic(target / name,
+                     f"globalThis.__polarisConfig = {json.dumps(content)};\n".encode())
+    return target
+
+
+def prepare_ubol(source, app_id):
+    """A writable copy of the blocker: Chromium stores its indexed rules inside
+    the directory of an unpacked extension, which /usr/share does not allow."""
+    target = data_dir() / "extensions" / f"{app_id}.ubol"
+    marker = target.with_name(f"{app_id}.ubol.source")
+    stat = (source / "manifest.json").stat()
+    stamp = f"{source}\n{stat.st_mtime_ns}\n{stat.st_size}\n".encode()
+    try:
+        current = marker.read_bytes() == stamp and (target / "manifest.json").is_file()
+    except OSError:
+        current = False
+    if not current:
+        shutil.rmtree(target, ignore_errors=True)
+        # copyfile: do not inherit read-only permission bits of the files
+        shutil.copytree(source, target, copy_function=shutil.copyfile,
+                        ignore=shutil.ignore_patterns("_metadata"))
+        for path in [target, *target.rglob("*")]:
+            if path.is_dir():
+                path.chmod(0o755)
+        write_atomic(marker, stamp)
+    return target
+
+
+def command(app, running):
+    """(argv, extra environment) for a web application."""
+    web = app.manifest["web"]
+    conf = settings.browser()
+    engine, binary = find_engine(conf["engine"])
+
+    builtin = engine == "brave" and conf["adblockProvider"] == "builtin"
+    environment = {}
+    enable = list(ENABLE_FEATURES)
+    if gpu_vendors() == {"0x10de"}:
+        enable.append("VaapiOnNvidiaGPUs")
+        for key, value in (("LIBVA_DRIVER_NAME", "nvidia"), ("NVD_BACKEND", "direct")):
+            environment[key] = os.environ.get(key, value)
+
+    if not running:
+        prepare_profile(engine, app.id, shields=conf["adblock"] and builtin)
+    blocked = blocked_codecs(web.get("codecs", "auto"), environment)
+    extensions = [prepare_extension(app, blocked)]
+
+    if conf["adblock"] and not builtin:
+        # Chromium has no blocker of its own, so "builtin" means uBO Lite there.
+        ubol = ubol_dir()
+        if ubol:
+            extensions.append(prepare_ubol(ubol, app.id))
+        else:
+            warn("blokování reklam není dostupné, protože chybí rozšíření uBlock Origin Lite.")
+
+    argv = [binary, *FLAGS, f"--user-data-dir={profile_dir(engine, app.id)}"]
+    if os.environ.get("WAYLAND_DISPLAY"):
+        argv.append("--ozone-platform=wayland")
+    argv.append("--enable-features=" + ",".join(enable))
+    argv.append("--disable-features=" + ",".join(DISABLE_FEATURES))
+    argv.append("--load-extension=" + ",".join(str(e) for e in extensions))
+    if web["userAgent"]:
+        argv.append(f"--user-agent={web['userAgent']}")
+    argv += os.environ.get("POLARIS_BROWSER_EXTRA_FLAGS", "").split()
+    if web.get("mode") == "browser":
+        argv += ["--start-maximized", web["url"]]
+    else:
+        # Plain URL, not --app=: with --app the first start of a freshly copied blocker
+        # often left the window on about:blank (seen in headless Chromium 158).
+        argv += ["--kiosk", web["url"]]
+    return argv, environment

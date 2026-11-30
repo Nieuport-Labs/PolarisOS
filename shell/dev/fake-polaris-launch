@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Development stand-in for polaris-launch (see docs/INTERFACES.md).
+
+State lives in $FAKE_POLARIS_STATE (default /tmp/fake-polaris).
+FAKE_POLARIS_NO_RECENT=1 starts with an empty "recently used" list.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+STATE = os.environ.get("FAKE_POLARIS_STATE", "/tmp/fake-polaris")
+FILE = os.path.join(STATE, "state.json")
+# flatpak applications that count as installed at the start
+PREINSTALLED = {"jellyfin", "moonlight"}
+
+
+def load():
+    try:
+        with open(FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        now = int(time.time())
+        recent = [] if os.environ.get("FAKE_POLARIS_NO_RECENT") else [
+            {"id": "netflix", "lastUsed": now - 2 * 3600},
+            {"id": "youtube", "lastUsed": now - 5 * 3600},
+            {"id": "jellyfin", "lastUsed": now - 30 * 3600},
+            {"id": "spotify", "lastUsed": now - 4 * 86400},
+        ]
+        return {"custom": [], "installed": sorted(PREINSTALLED), "recent": recent}
+
+
+def save(state):
+    os.makedirs(STATE, exist_ok=True)
+    with open(FILE + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    os.replace(FILE + ".tmp", FILE)
+
+
+def manifests(state):
+    with open(os.path.join(HERE, "sample-catalog.json"), encoding="utf-8") as f:
+        apps = json.load(f)
+    for app in apps:
+        app["installed"] = app["kind"] == "web" or app["id"] in state["installed"]
+        app["custom"] = False
+    return apps + state["custom"]
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def main(argv):
+    if not argv:
+        fail("Missing command.")
+    state = load()
+    command = argv[0]
+    apps = {a["id"]: a for a in manifests(state)}
+    if command == "list":
+        print(json.dumps(list(apps.values())))
+    elif command == "recent":
+        print(json.dumps(state["recent"]))
+    elif command == "add":
+        options = dict(zip(argv[1::2], argv[2::2]))
+        name, url = options.get("--name"), options.get("--url")
+        if not name or not url:
+            fail("A name and an address are required.")
+        base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "app"
+        ident, n = "custom-" + base, 1
+        while ident in apps:
+            n += 1
+            ident = f"custom-{base}-{n}"
+        state["custom"].append({
+            "id": ident, "name": name, "kind": "web", "category": "custom",
+            "color": options.get("--color", "#2a2f3b"), "textColor": "#ffffff",
+            "default": False, "installed": True, "custom": True, "web": {"url": url}})
+        save(state)
+    else:
+        ident = argv[1] if command in ("remove", "install", "uninstall") and len(argv) > 1 else command
+        if ident not in apps:
+            fail(f"Unknown application: {ident}")
+        if command == "remove":
+            if not apps[ident]["custom"]:
+                fail("Only your own applications can be removed.")
+            state["custom"] = [a for a in state["custom"] if a["id"] != ident]
+        elif command == "install":
+            state["installed"] = sorted(set(state["installed"]) | {ident})
+        elif command == "uninstall":
+            state["installed"] = [i for i in state["installed"] if i != ident]
+        else:
+            state["recent"] = [{"id": ident, "lastUsed": int(time.time())}] + [
+                r for r in state["recent"] if r["id"] != ident]
+            os.makedirs(STATE, exist_ok=True)
+            with open(os.path.join(STATE, "launch.log"), "a", encoding="utf-8") as f:
+                f.write(ident + "\n")
+        save(state)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

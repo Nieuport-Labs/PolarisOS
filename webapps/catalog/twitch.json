@@ -1,0 +1,16 @@
+{
+  "id": "twitch",
+  "name": "Twitch",
+  "kind": "web",
+  "category": "video",
+  "color": "#6a3fd6",
+  "textColor": "#ffffff",
+  "icon": "",
+  "default": true,
+  "order": 80,
+  "web": {
+    "url": "https://www.twitch.tv",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

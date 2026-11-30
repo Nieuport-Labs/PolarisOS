@@ -1,0 +1,62 @@
+#include "context.h"
+
+#include "art.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+
+static QString xdgDir(const QString &given, const char *variable, const char *fallback)
+{
+    if (!given.isEmpty())
+        return given;
+    QString base = qEnvironmentVariable(variable);
+    if (base.isEmpty())
+        base = QDir::homePath() + QLatin1String(fallback);
+    return base + QStringLiteral("/polaris");
+}
+
+Context::Context(const Options &o, QObject *parent)
+    : QObject(parent),
+      config(o.configPath),
+      compositor(o.socketPath),
+      display(&config, &compositor, xdgDir(o.cacheDir, "XDG_CACHE_HOME", "/.cache")),
+      apps(&config, o.launcher),
+      platform(o.runtimeDir, xdgDir(o.stateDir, "XDG_STATE_HOME", "/.local/state"))
+{
+    connect(&config, &Config::changed, this, &Context::applyLanguage);
+}
+
+void Context::applyLanguage()
+{
+    const QString language = config.value("ui.language").toString();
+    if (language == m_language)
+        return;
+    m_language = language;
+    QCoreApplication::removeTranslator(&m_translator);
+    if (language != QLatin1String("en") && m_translator.loadJson(QStringLiteral(":/i18n/%1.json").arg(language)))
+        QCoreApplication::installTranslator(&m_translator);
+    if (m_engine)
+        m_engine->retranslate();
+}
+
+bool Context::load(QQmlApplicationEngine &engine)
+{
+    applyLanguage();
+    m_engine = &engine;
+    engine.addImageProvider(QStringLiteral("polaris"), new ArtProvider);
+    QQmlContext *root = engine.rootContext();
+    root->setContextProperty(QStringLiteral("Cfg"), &config);
+    root->setContextProperty(QStringLiteral("Comp"), &compositor);
+    root->setContextProperty(QStringLiteral("Picture"), &display);
+    root->setContextProperty(QStringLiteral("Catalog"), &apps);
+    root->setContextProperty(QStringLiteral("Sys"), &system);
+    root->setContextProperty(QStringLiteral("Host"), &platform);
+    engine.loadFromModule("Polaris", "Main");
+    if (engine.rootObjects().isEmpty())
+        return false;
+    compositor.start();
+    apps.refresh();
+    return true;
+}

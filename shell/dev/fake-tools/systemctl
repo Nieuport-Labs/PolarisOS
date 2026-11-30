@@ -1,0 +1,5 @@
+#!/bin/sh
+# development stand-in: only records what would have happened
+state="${FAKE_POLARIS_STATE:-/tmp/fake-polaris}"
+mkdir -p "$state"
+echo "$*" >> "$state/systemctl.log"

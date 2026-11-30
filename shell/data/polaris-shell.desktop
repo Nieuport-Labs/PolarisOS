@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PolarisOS
+Comment=PolarisOS home screen
+Comment[cs]=Domovská obrazovka PolarisOS
+Exec=polaris-shell
+Icon=polaris-shell
+Categories=System;
+NoDisplay=true

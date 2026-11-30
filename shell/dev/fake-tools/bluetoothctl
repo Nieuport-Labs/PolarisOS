@@ -1,0 +1,9 @@
+#!/bin/sh
+# development stand-in for BlueZ
+case "$*" in
+  show) printf 'Controller 00:11:22:33:44:55 (public)\n\tPowered: yes\n' ;;
+  devices) printf '%s\n' 'Device AA:BB:CC:00:00:01 Gamepad Pro' 'Device AA:BB:CC:00:00:02 Soundbar' 'Device AA:BB:CC:00:00:03 AA-BB-CC-00-00-03' ;;
+  "devices Paired") printf '%s\n' 'Device AA:BB:CC:00:00:01 Gamepad Pro' ;;
+  "devices Connected") printf '%s\n' 'Device AA:BB:CC:00:00:01 Gamepad Pro' ;;
+  *) exit 0 ;;
+esac

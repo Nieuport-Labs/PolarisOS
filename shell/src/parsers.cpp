@@ -1,0 +1,171 @@
+#include "parsers.h"
+
+#include <QRegularExpression>
+#include <QSet>
+#include <QVariantMap>
+
+#include <algorithm>
+
+namespace parsers {
+
+QStringList splitTerse(const QString &line)
+{
+    QStringList fields;
+    QString current;
+    for (int i = 0; i < line.size(); ++i) {
+        const QChar c = line[i];
+        if (c == QLatin1Char('\\') && i + 1 < line.size()) {
+            current += line[++i];
+        } else if (c == QLatin1Char(':')) {
+            fields << current;
+            current.clear();
+        } else {
+            current += c;
+        }
+    }
+    fields << current;
+    return fields;
+}
+
+static QVariantList toList(const QList<QVariantMap> &in)
+{
+    QVariantList r;
+    for (const auto &m : in)
+        r << m;
+    return r;
+}
+
+QVariantList wifiList(const QString &terse)
+{
+    QList<QVariantMap> found;
+    const auto lines = terse.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const auto &line : lines) {
+        const QStringList f = splitTerse(line);
+        if (f.size() < 4 || f[1].isEmpty())
+            continue;
+        const QString security = f[3].trimmed();
+        QVariantMap n{{"ssid", f[1]}, {"signal", f[2].toInt()},
+                      {"secured", !security.isEmpty() && security != QLatin1String("--")},
+                      {"active", f[0].trimmed() == QLatin1String("*")}};
+        auto it = std::find_if(found.begin(), found.end(),
+                               [&](const QVariantMap &m) { return m["ssid"] == n["ssid"]; });
+        if (it == found.end()) {
+            found << n;
+        } else {
+            n["active"] = n["active"].toBool() || (*it)["active"].toBool();
+            // the access point in use describes the connection best
+            if (!(f[0].trimmed() == QLatin1String("*")))
+                n["signal"] = qMax(n["signal"].toInt(), (*it)["signal"].toInt());
+            *it = n;
+        }
+    }
+    std::stable_sort(found.begin(), found.end(), [](const QVariantMap &a, const QVariantMap &b) {
+        if (a["active"].toBool() != b["active"].toBool())
+            return a["active"].toBool();
+        return a["signal"].toInt() > b["signal"].toInt();
+    });
+    return toList(found);
+}
+
+QVariantList markKnown(QVariantList networks, const QString &savedNames)
+{
+    QSet<QString> saved;
+    const auto lines = savedNames.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const auto &line : lines)
+        saved << splitTerse(line).value(0);
+    for (QVariant &v : networks) {
+        QVariantMap m = v.toMap();
+        m.insert("known", saved.contains(m.value("ssid").toString()));
+        v = m;
+    }
+    return networks;
+}
+
+static QList<QPair<QString, QString>> deviceLines(const QString &text)
+{
+    static const QRegularExpression re(QStringLiteral("^Device ((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}) (.*)$"),
+                                       QRegularExpression::MultilineOption);
+    QList<QPair<QString, QString>> r;
+    auto it = re.globalMatch(text);
+    while (it.hasNext()) {
+        const auto m = it.next();
+        r.append({m.captured(1), m.captured(2).trimmed()});
+    }
+    return r;
+}
+
+QVariantList btDevices(const QString &all, const QString &paired, const QString &connected)
+{
+    QSet<QString> p, c;
+    for (const auto &d : deviceLines(paired))
+        p << d.first;
+    for (const auto &d : deviceLines(connected))
+        c << d.first;
+    QList<QVariantMap> list;
+    for (const auto &d : deviceLines(all)) {
+        const QString mac = d.first, name = d.second;
+        const bool unnamed = QString(name).replace(QLatin1Char('-'), QLatin1Char(':'))
+                                 .compare(mac, Qt::CaseInsensitive) == 0;
+        list << QVariantMap{{"mac", mac}, {"name", name}, {"named", !unnamed},
+                            {"paired", p.contains(mac)}, {"connected", c.contains(mac)}};
+    }
+    auto rank = [](const QVariantMap &m) {
+        return m["connected"].toBool() ? 0 : m["paired"].toBool() ? 1 : m["named"].toBool() ? 2 : 3;
+    };
+    std::stable_sort(list.begin(), list.end(),
+                     [&](const QVariantMap &a, const QVariantMap &b) { return rank(a) < rank(b); });
+    return toList(list);
+}
+
+bool btPowered(const QString &show)
+{
+    static const QRegularExpression re(QStringLiteral("Powered:\\s*yes"));
+    return show.contains(re);
+}
+
+bool isMac(const QString &s)
+{
+    static const QRegularExpression re(QStringLiteral("^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$"));
+    return re.match(s).hasMatch();
+}
+
+bool volume(const QString &out, double &vol, bool &muted)
+{
+    static const QRegularExpression re(QStringLiteral("Volume:\\s*([0-9]+(?:\\.[0-9]+)?)"));
+    const auto m = re.match(out);
+    if (!m.hasMatch())
+        return false;
+    vol = m.captured(1).toDouble();
+    muted = out.contains(QLatin1String("[MUTED]"));
+    return true;
+}
+
+QVariantList sinks(const QString &status)
+{
+    QVariantList r;
+    bool audio = false, inSinks = false;
+    static const QRegularExpression re(QStringLiteral("(\\*)?\\s*(\\d+)\\.\\s+(.*?)\\s*(?:\\[vol:[^\\]]*\\])?\\s*$"));
+    const auto lines = status.split(QLatin1Char('\n'));
+    for (const auto &line : lines) {
+        if (!line.isEmpty() && line[0].isLetter()) {
+            audio = line.startsWith(QLatin1String("Audio"));
+            inSinks = false;
+            continue;
+        }
+        if (!audio)
+            continue;
+        if (line.trimmed().endsWith(QLatin1Char(':'))) {
+            inSinks = line.contains(QLatin1String("Sinks:"));
+            continue;
+        }
+        if (!inSinks)
+            continue;
+        const auto m = re.match(line);
+        if (m.hasMatch())
+            r << QVariantMap{{"id", m.captured(2).toInt()}, {"name", m.captured(3)},
+                             {"isDefault", !m.captured(1).isEmpty()}};
+    }
+    return r;
+}
+
+} // namespace parsers

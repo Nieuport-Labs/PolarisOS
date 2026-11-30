@@ -1,0 +1,14 @@
+{
+  "id": "steamlink",
+  "name": "Steam Link",
+  "kind": "flatpak",
+  "category": "games",
+  "color": "#132235",
+  "textColor": "#bcdcff",
+  "icon": "",
+  "default": false,
+  "order": 190,
+  "flatpak": {
+    "appId": "com.valvesoftware.SteamLink"
+  }
+}

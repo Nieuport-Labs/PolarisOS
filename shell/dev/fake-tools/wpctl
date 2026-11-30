@@ -1,0 +1,18 @@
+#!/bin/sh
+# development stand-in for WirePlumber
+state="${FAKE_POLARIS_STATE:-/tmp/fake-polaris}"
+mkdir -p "$state"
+case "$1" in
+  get-volume) echo "Volume: $(cat "$state/volume" 2>/dev/null || echo 0.45)" ;;
+  set-volume) echo "$3" > "$state/volume" ;;
+  status) cat <<'END'
+PipeWire 'pipewire-0'
+Audio
+ ├─ Sinks:
+ │  *   49. HDMI / DisplayPort (TV)             [vol: 0.45]
+ │      52. Built-in Analog Stereo              [vol: 1.00]
+ │
+ ├─ Sources:
+END
+  ;;
+esac

@@ -1,0 +1,50 @@
+// Wi-Fi, Bluetooth, audio and power through the usual system tools.
+#pragma once
+#include <QObject>
+#include <QVariantMap>
+
+class System : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantMap wifi READ wifi NOTIFY wifiChanged)
+    Q_PROPERTY(QVariantMap bluetooth READ bluetooth NOTIFY bluetoothChanged)
+    Q_PROPERTY(QVariantMap audio READ audio NOTIFY audioChanged)
+public:
+    explicit System(QObject *parent = nullptr);
+
+    QVariantMap wifi() const { return m_wifi; }
+    QVariantMap bluetooth() const { return m_bt; }
+    QVariantMap audio() const { return m_audio; }
+
+    Q_INVOKABLE void wifiRefresh();
+    Q_INVOKABLE void wifiSetEnabled(bool on);
+    Q_INVOKABLE void wifiConnect(const QString &ssid, const QString &password);
+    Q_INVOKABLE void wifiForget(const QString &ssid);
+
+    Q_INVOKABLE void btRefresh();
+    Q_INVOKABLE void btSetPowered(bool on);
+    Q_INVOKABLE void btScan();
+    Q_INVOKABLE void btAction(const QString &action, const QString &mac); // pair|connect|disconnect|remove
+
+    Q_INVOKABLE void audioRefresh();
+    Q_INVOKABLE void audioStep(int percent);
+    Q_INVOKABLE void audioToggleMute();
+    Q_INVOKABLE void audioSetDefault(int id);
+
+    Q_INVOKABLE void power(const QString &action); // suspend|reboot|poweroff
+    Q_INVOKABLE QVariantList about() const;
+
+signals:
+    void wifiChanged();
+    void bluetoothChanged();
+    void audioChanged();
+    void failed(const QString &message);
+    // connecting failed; the UI may ask for the password again
+    void wifiConnectFailed(const QString &ssid, const QString &message);
+
+private:
+    void patchWifi(const QVariantMap &p);
+    void patchBt(const QVariantMap &p);
+    void patchAudio(const QVariantMap &p);
+
+    QVariantMap m_wifi, m_bt, m_audio;
+};

@@ -1,0 +1,17 @@
+{
+  "id": "browser",
+  "name": "Prohlížeč",
+  "kind": "web",
+  "category": "tools",
+  "color": "#16324a",
+  "textColor": "#ffffff",
+  "icon": "",
+  "default": true,
+  "order": 210,
+  "web": {
+    "url": "https://duckduckgo.com",
+    "userAgent": "",
+    "inputMode": "pointer",
+    "mode": "browser"
+  }
+}

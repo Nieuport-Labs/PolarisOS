@@ -4,7 +4,9 @@
 
 Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovnou televizní rozhraní se streamovacími službami.
 
-**Stav: ve vývoji, zatím nejde nainstalovat.**
+**Stav: ve vývoji, zatím nejde nainstalovat.** Přehled v [docs/STATUS.md](docs/STATUS.md).
+
+<p align="center"><img src="shell/screenshots/home-kino-1920x1080.png" alt="Domovská obrazovka" width="720"></p>
 
 ## Co má umět
 - **Ořez okrajů**: celý obraz včetně prohlížeče a videa se zmenší dovnitř o libovolný počet pixelů z každé strany; okolí černé, barevné nebo rozmazané.

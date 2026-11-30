@@ -1,0 +1,16 @@
+{
+  "id": "max",
+  "name": "HBO Max",
+  "kind": "web",
+  "category": "video",
+  "color": "#1b2cc1",
+  "textColor": "#ffffff",
+  "icon": "",
+  "default": true,
+  "order": 40,
+  "web": {
+    "url": "https://play.hbomax.com",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

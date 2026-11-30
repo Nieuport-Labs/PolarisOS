@@ -5,3 +5,7 @@ node_modules/
 .pytest_cache/
 *.iso
 design/preview.html
+shell/screenshots/*
+!shell/screenshots/home-kino-1920x1080.png
+!shell/screenshots/home-panel-1920x1080.png
+!shell/screenshots/integration-compositor-overscan.png

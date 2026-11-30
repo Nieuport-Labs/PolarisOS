@@ -1,0 +1,20 @@
+{
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "BackgroundModeEnabled": false,
+  "PromotionsEnabled": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "TranslateEnabled": false,
+  "SpellCheckServiceEnabled": false,
+  "SearchSuggestEnabled": false,
+  "PasswordManagerEnabled": false,
+  "PaymentMethodQueryEnabled": false,
+  "DefaultNotificationsSetting": 2,
+  "DefaultGeolocationSetting": 2,
+  "NetworkPredictionOptions": 2,
+  "EnableMediaRouter": false,
+  "ShoppingListEnabled": false,
+  "UserFeedbackAllowed": false
+}

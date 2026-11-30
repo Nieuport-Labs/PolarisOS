@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+"""polaris-launch: application catalog and launcher of PolarisOS."""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+_here = os.path.dirname(os.path.realpath(__file__))
+# Source tree first, then the installed layout (/usr/bin + /usr/share/polaris/webapps).
+for _lib in (os.path.join(_here, "..", "lib"),
+             os.path.join(_here, "..", "share", "polaris", "webapps", "lib")):
+    if os.path.isdir(os.path.join(_lib, "polaris_launch")):
+        sys.path.insert(0, os.path.abspath(_lib))
+        break
+
+from polaris_launch.cli import main  # noqa: E402
+
+sys.exit(main())

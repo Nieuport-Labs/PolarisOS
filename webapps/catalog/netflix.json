@@ -1,0 +1,16 @@
+{
+  "id": "netflix",
+  "name": "Netflix",
+  "kind": "web",
+  "category": "video",
+  "color": "#0b0b0d",
+  "textColor": "#e5383b",
+  "icon": "",
+  "default": true,
+  "order": 10,
+  "web": {
+    "url": "https://www.netflix.com",
+    "userAgent": "",
+    "inputMode": "pointer"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "moonlight",
+  "name": "Moonlight",
+  "kind": "native",
+  "category": "games",
+  "color": "#20242c",
+  "textColor": "#e8ecf4",
+  "icon": "",
+  "default": false,
+  "order": 180,
+  "native": {
+    "command": [
+      "moonlight"
+    ],
+    "package": "moonlight-qt",
+    "appIds": [
+      "com.moonlight_stream.Moonlight",
+      "moonlight"
+    ]
+  }
+}

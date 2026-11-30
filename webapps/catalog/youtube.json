@@ -1,0 +1,17 @@
+{
+  "id": "youtube",
+  "name": "YouTube",
+  "kind": "web",
+  "category": "video",
+  "color": "#f4f4f4",
+  "textColor": "#c4122f",
+  "icon": "",
+  "default": true,
+  "order": 20,
+  "web": {
+    "url": "https://www.youtube.com/tv",
+    "userAgent": "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36",
+    "inputMode": "dpad",
+    "spatialNav": false
+  }
+}

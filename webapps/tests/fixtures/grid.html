@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>grid</title>
+<style>
+  body { margin: 40px; font: 16px sans-serif; }
+  .row { display: flex; gap: 20px; margin-bottom: 20px; }
+  .row > * { width: 160px; height: 60px; box-sizing: border-box; display: block; }
+</style>
+<script>
+  window.clicks = [];
+  document.addEventListener('click', (e) => clicks.push(e.target.id || e.target.tagName));
+</script>
+<div class="row"><button id="a1">a1</button><button id="a2">a2</button><a id="a3" href="second.html">a3</a></div>
+<div class="row"><button id="b1">b1</button><div id="b2" role="button" tabindex="0">b2</div><button id="b3">b3</button></div>
+<div class="row"><input id="c1" value="hello"><button id="c2">c2</button><button id="hidden" style="visibility:hidden">x</button></div>
+<div class="row"><div id="own" tabindex="0">own keys</div></div>
+<script>
+  document.getElementById('own').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); window.ownHandled = true; }
+  });
+  window.codecs = {
+    av1: MediaSource.isTypeSupported('video/mp4; codecs="av01.0.05M.08"'),
+    vp9: MediaSource.isTypeSupported('video/webm; codecs="vp9"'),
+    h264: MediaSource.isTypeSupported('video/mp4; codecs="avc1.640028"'),
+  };
+</script>
+<script src="ads/ad.js"></script>
