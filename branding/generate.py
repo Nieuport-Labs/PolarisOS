@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vygeneruje logo a grafiku Polaris TV (SVG + PNG).
+"""Vygeneruje logo a grafiku PolarisOS (SVG + PNG).
 
 Vše je nakreslené křivkami; font je potřeba jen při generování (text se
 převádí na cesty). Spuštění viz README.md.
@@ -71,7 +71,7 @@ def mark(background=True):
 
 
 def wordmark(ink, accent=ACCENT):
-    """Nápis „polaris TV“. Výška x = 100, účaří y = 100; vrací (svg, šířka)."""
+    """Nápis „polarisOS“. Výška x = 100, účaří y = 100; vrací (svg, šířka)."""
     ring = '<circle cx="50" cy="50" r="43"/>'
     letters = [
         (ring + '<path d="M7 50V148"/>', 100),                      # p
@@ -89,12 +89,14 @@ def wordmark(ink, accent=ACCENT):
         if i == 5:
             dot = star(x + 7, -27, 25, 19, 0.16, accent)
         x += width + 22
-    x += 34
-    tv = (f'<g transform="translate({x} 0)" stroke="{accent}">'
-          '<path d="M0 7H62M31 7V93M88 7L120 93L152 7"/></g>')
-    x += 159
+    x += 8
+    cap_s = "M77.3 -19.5C69.0 -31.5 55.2 -36.0 41.4 -36.0C16.6 -36.0 0.0 -21.0 0.0 -3.0C0.0 18.0 19.3 24.0 41.4 28.5C66.2 33.8 85.6 40.5 85.6 61.5C85.6 81.0 67.6 93.0 42.8 93.0C24.8 93.0 9.7 87.0 1.4 73.5"
+    os_part = (f'<g transform="translate({x} 0)" stroke="{accent}">'
+               f'<ellipse cx="58" cy="28.5" rx="53" ry="64.5"/>'
+               f'<path transform="translate(138 0)" d="{cap_s}"/></g>')
+    x += 232
     return (f'<g fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">'
-            f'<g stroke="{ink}">{body}</g>{tv}</g>{dot}', x)
+            f'<g stroke="{ink}">{body}</g>{os_part}</g>{dot}', x)
 
 
 def svg(w, h, body, extra_defs=""):

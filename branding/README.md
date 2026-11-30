@@ -1,4 +1,4 @@
-# Grafika Polaris TV
+# Grafika PolarisOS
 
 Znak: rohy obrazu stažené dovnitř (ořez okrajů) a čtyřcípá Polárka. Nápis je kreslený křivkami.
 

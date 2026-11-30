@@ -1,6 +1,6 @@
-<p align="center"><img src="branding/out/banner.png" alt="Polaris TV" width="720"></p>
+<p align="center"><img src="branding/out/banner.png" alt="PolarisOS" width="720"></p>
 
-# Polaris TV
+# PolarisOS
 
 Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovnou televizní rozhraní se streamovacími službami.
 

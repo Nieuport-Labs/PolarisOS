@@ -1,4 +1,4 @@
-# Polaris TV – závazná rozhraní mezi komponentami
+# PolarisOS – závazná rozhraní mezi komponentami
 
 Plán a design: `../design/polaris-koncepty.html` (klikatelný vzor vzhledu).
 
