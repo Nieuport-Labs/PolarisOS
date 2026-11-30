@@ -21,6 +21,11 @@ h1{font:600 18px "Inter Tight",system-ui,sans-serif;margin:0}
 #tv:focus-visible{box-shadow:0 0 0 2px #5b8cff}
 #stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;background:#0b0c0e;color:#f2f3f5;overflow:hidden;--accent:#5b8cff;--s1:#17181b;--s2:#222429;--dim:#9a9ea7}
 #stage [hidden]{display:none!important}
+#stage{user-select:none;-webkit-user-select:none}
+.row{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.row.dragging{scroll-behavior:auto!important;cursor:grabbing}
+.row.dragging [data-f]{cursor:grabbing}
+.row img,.row canvas{-webkit-user-drag:none;pointer-events:none}
 [data-f]{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;position:relative;flex:0 0 auto;transition:box-shadow .14s,transform .14s,background-color .14s,color .14s}
 [data-f]:focus{outline:none}
 @media (prefers-reduced-motion:reduce){[data-f],#side,#page{transition:none!important}}
@@ -167,7 +172,7 @@ header .status b{font-weight:500;color:#f2f3f5;font-size:17px}
     </div>
   </div>
   <div id="tv" tabindex="0" aria-label="Náhled televizní obrazovky"><div id="stage"></div></div>
-  <p class="note">Ovládání: šipky, Enter, Esc nebo myš. Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
+  <p class="note">Ovládání: šipky, Enter, Esc nebo myš (řady jdou posouvat tažením i kolečkem). Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
 </main>
 
 <script>
@@ -398,7 +403,24 @@ var hotT;
 function hotOff(){clearTimeout(hotT);var r=$('#ring');if(r)r.classList.remove('go')}
 stage.addEventListener('mouseover',function(e){if(e.target.id!=='hot'||st.over||st.view==='login'||st.view==='setup')return;$('#ring').classList.add('go');hotT=setTimeout(function(){hotOff();overview()},900)});
 stage.addEventListener('mouseout',function(e){if(e.target.id==='hot')hotOff()});
+/* posouvání řad tahem myší nebo prstem a kolečkem */
+var drag=null,dragged=false;
+function faded(row){row.parentNode.classList.toggle('scrolled',row.scrollLeft>0)}
+stage.addEventListener('pointerdown',function(e){
+ dragged=false;var row=e.target.closest('.row');if(!row||e.button!==0)return;
+ drag={row:row,x:e.clientX,from:row.scrollLeft,k:stage.getBoundingClientRect().width/1280};
+});
+window.addEventListener('pointermove',function(e){
+ if(!drag)return;var d=(e.clientX-drag.x)/drag.k;
+ if(!dragged&&Math.abs(d)<8)return;dragged=true;drag.row.classList.add('dragging');drag.row.scrollLeft=drag.from-d;faded(drag.row);
+});
+function drop(){if(drag){drag.row.classList.remove('dragging');drag=null}}
+window.addEventListener('pointerup',drop);window.addEventListener('pointercancel',drop);
+stage.addEventListener('wheel',function(e){
+ var row=e.target.closest('.row');if(!row)return;e.preventDefault();row.classList.add('dragging');row.scrollLeft+=e.deltaX||e.deltaY;row.classList.remove('dragging');faded(row);
+},{passive:false});
 stage.addEventListener('click',function(e){
+ if(dragged){dragged=false;return}
  if(e.target.id==='hot'){hotOff();overview();return}
  var el=e.target.closest('[data-f]');
  if(el){focus(el);activate(el)}else if(st.side)closeSide();else if(st.pop)closePop();

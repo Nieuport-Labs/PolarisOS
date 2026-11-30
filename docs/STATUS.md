@@ -37,6 +37,7 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 - Klávesnice na obrazovce jde vyvolat odkudkoli, i nad aplikacemi (překryvná vrstva, psaní přes virtual-keyboard).
 - Přihlašovací obrazovka nabízí volbu prostředí z `/usr/share/wayland-sessions` (ořez funguje jen v PolarisOS).
 - Průvodce prvním nastavením: jazyk a klávesnice, ořez, síť, účet, aplikace, prohlížeč a adblock, ovládání, vlastní media server.
+- Řady (aplikace, rozkoukané) jdou posouvat tažením myší nebo prstem a kolečkem; tažení nesmí položku spustit.
 
 ## Známá bezpečnostní omezení
 - Mobilní ovladač běží po HTTP v LAN (výchozí vypnutý, PIN).
