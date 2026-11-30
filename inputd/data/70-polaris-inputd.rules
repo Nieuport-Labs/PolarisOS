@@ -1,0 +1,9 @@
+# PolarisOS: device access for polaris-inputd.
+# "uaccess" grants an ACL only to the user of the active local seat; no group
+# membership and no world-writable nodes.  Must sort before 73-seat-late.rules.
+
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+
+# HDMI-CEC (experimental): kernel adapters and the Pulse-Eight USB adapter
+SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2548", ATTRS{idProduct}=="1001|1002", TAG+="uaccess"

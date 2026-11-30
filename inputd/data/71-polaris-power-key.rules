@@ -1,0 +1,17 @@
+# PolarisOS: power/sleep keys on remotes must not shut the TV box down.
+# systemd-logind only watches input devices tagged "power-switch" (added by
+# 70-power-switch.rules).  Drop that tag for remote-style devices.  The case's
+# own power button (ACPI/platform) is not affected and keeps working.
+
+ACTION=="remove", GOTO="polaris_power_end"
+SUBSYSTEM!="input", GOTO="polaris_power_end"
+KERNEL!="event*", GOTO="polaris_power_end"
+
+# infrared and kernel CEC remotes
+SUBSYSTEMS=="rc", TAG-="power-switch"
+# USB remotes, air mice and their receivers (also USB keyboards)
+SUBSYSTEMS=="usb", TAG-="power-switch"
+# Bluetooth remotes (BUS_BLUETOOTH)
+ATTRS{id/bustype}=="0005", TAG-="power-switch"
+
+LABEL="polaris_power_end"

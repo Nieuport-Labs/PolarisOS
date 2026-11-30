@@ -1,0 +1,8 @@
+#!/usr/bin/python3 -I
+import sys
+
+sys.path.insert(0, "@PKGDIR@")
+
+from polaris_inputd.__main__ import main  # noqa: E402
+
+sys.exit(main())

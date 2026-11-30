@@ -1,0 +1,14 @@
+[Unit]
+Description=PolarisOS input daemon (gamepad, phone remote, HDMI-CEC)
+
+[Service]
+ExecStart=@BINDIR@/polaris-inputd
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
+
+[Install]
+WantedBy=default.target
