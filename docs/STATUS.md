@@ -23,13 +23,13 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 3. **ISO** (nezačato): archiso, instalátor, autologin, služba `polaris-inputd`, Brave, Widevine, stažení uBlock Origin Lite s kontrolou součtu (`UBOL=`), písma Outfit a Manrope, otevření portu ovladače ve firewallu.
 4. **Test na hardwaru**: Intel/AMD/NVIDIA (DRM), VA-API video, DRM služby, uBlock Origin Lite a Brave (neověřeno vůbec), Wi-Fi/Bluetooth/zvuk se skutečnými nástroji, gamepad, mobil, CEC.
 
-## Po první verzi: redesign rozhraní (zadání uživatele)
-- Jen jedno rozložení vycházející z Kina; Panel se do něj sloučí.
-- Vlevo nahoře jen „Domů“ a ikona; po přechodu na ikonu se vysune boční panel.
-- Vpravo nahoře nastavení a napájení (vypnutí, restart…) ve vyskakovací nabídce; nastavení je samostatná obrazovka.
-- Hlavní plocha: poslední rozkoukaný film nebo seriál.
-- Dospělejší vzhled (současný působí dětsky); skutečné ikony aplikací, plakáty a náhledy.
-- K vyřešení: rozkoukaný obsah umí spolehlivě poskytnout jen Jellyfin, Emby a Plex (přes API); u Netflixu a podobných služeb data dostupná nejsou. Skutečná loga jsou ochranné známky, je potřeba ověřit podmínky jejich použití.
+## Redesign rozhraní a účty (maketa `design/polarisos-redesign.html`, čeká na schválení)
+- Jedno rozložení (Kino), Panel jako výsuvné menu po přechodu na ikonu vlevo nahoře; vedle ní jen „Domů“.
+- Vpravo nahoře nastavení (samostatná obrazovka, ikona ozubeného kola), účet (avatar a jméno) a napájení.
+- Zaoblené tvary, bílé dlaždice aplikací s logy (`design/logos/`), rozplývání a rozmazání řad u levého okraje.
+- Podpis Nieuport Labs jen v Nastavení → Systém; odstranit i z domovské obrazovky, bočního panelu, tapet a úvodní obrazovky.
+- Hlavní plocha: rozkoukaný obsah z Jellyfin, Emby, Plex (API); bez serveru naposledy použitá aplikace.
+- **Účty:** přihlašovací obrazovka s výběrem účtu a volitelným PINem, přepnutí účtu a odhlášení v nabídce napájení, správa v Nastavení → Účty. Návrh: každý účet je samostatný uživatel Linuxu (vlastní aplikace, přihlášení do služeb a vzhled); ořez a síť společné pro zařízení (dnes jsou v uživatelské konfiguraci, nutná změna `INTERFACES.md`); přihlášení přes greetd s vlastní obrazovkou.
 
 ## Známá bezpečnostní omezení
 - Mobilní ovladač běží po HTTP v LAN (výchozí vypnutý, PIN).
