@@ -4,7 +4,7 @@
 
 Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovnou televizní rozhraní se streamovacími službami.
 
-**Stav: ve vývoji, zatím nejde nainstalovat.** Přehled v [docs/STATUS.md](docs/STATUS.md).
+**Stav: ve vývoji. Existuje live ISO na vyzkoušení ([iso/README.md](iso/README.md)), instalátor zatím ne.** Přehled v [docs/STATUS.md](docs/STATUS.md).
 
 <p align="center"><img src="shell/screenshots/home-kino-1920x1080.png" alt="Domovská obrazovka" width="720"></p>
 

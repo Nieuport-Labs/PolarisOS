@@ -1,4 +1,6 @@
-# Stav projektu (pozastaveno 30. 11. 2026)
+# Stav projektu (1. 12. 2026)
+
+Od pozastavení přibylo: balíčky aplikací (`PLUGINS.md`), pevná `app_id` oken, zadání adresy serveru v rozhraní, integrační test (`tests/integration/run.sh`, prošel) a live ISO (`iso/`, nabootované ve virtuálním počítači v QEMU, kontroly prošly). Kroky 1–3 níže jsou z velké části hotové; zbývá instalátor, Flathub, Steam, Brave a test na hardwaru.
 
 ## Hotovo a ověřeno v kontejneru `polaris-dev` (bez skutečného hardwaru)
 | Část | Testy |
@@ -20,6 +22,14 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 2. **Doplnit `INTERFACES.md`**: `ui.wallpaperImage`; prázdné `ui.favorites` = výchozí aplikace; `set-url`, `needsSetup`, nová pole manifestů, `webapps.json`; politiky v `/etc/{chromium,brave}`; `inner` a pole události `state`; okna jsou „maximized“; pravidlo pozastavení gamepadu.
 3. **ISO** (nezačato): archiso, instalátor, autologin, služba `polaris-inputd`, Brave, Widevine, stažení uBlock Origin Lite s kontrolou součtu (`UBOL=`), písma Outfit a Manrope, otevření portu ovladače ve firewallu.
 4. **Test na hardwaru**: Intel/AMD/NVIDIA (DRM), VA-API video, DRM služby, uBlock Origin Lite a Brave (neověřeno vůbec), Wi-Fi/Bluetooth/zvuk se skutečnými nástroji, gamepad, mobil, CEC.
+
+## Po první verzi: redesign rozhraní (zadání uživatele)
+- Jen jedno rozložení vycházející z Kina; Panel se do něj sloučí.
+- Vlevo nahoře jen „Domů“ a ikona; po přechodu na ikonu se vysune boční panel.
+- Vpravo nahoře nastavení a napájení (vypnutí, restart…) ve vyskakovací nabídce; nastavení je samostatná obrazovka.
+- Hlavní plocha: poslední rozkoukaný film nebo seriál.
+- Dospělejší vzhled (současný působí dětsky); skutečné ikony aplikací, plakáty a náhledy.
+- K vyřešení: rozkoukaný obsah umí spolehlivě poskytnout jen Jellyfin, Emby a Plex (přes API); u Netflixu a podobných služeb data dostupná nejsou. Skutečná loga jsou ochranné známky, je potřeba ověřit podmínky jejich použití.
 
 ## Známá bezpečnostní omezení
 - Mobilní ovladač běží po HTTP v LAN (výchozí vypnutý, PIN).
