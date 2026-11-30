@@ -181,7 +181,7 @@ header .status b{font-weight:500;color:#f2f3f5;font-size:17px}
     </div>
   </div>
   <div id="tv" tabindex="0" aria-label="Náhled televizní obrazovky"><div id="stage"></div></div>
-  <p class="note">Ovládání: šipky, Enter, Esc nebo myš (dolů k aplikacím se dostaneš šipkou, kolečkem nebo tažením nahoru; řady jdou táhnout do stran). Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
+  <p class="note">Ovládání: šipky, Enter, Esc nebo myš (dolů na řady se dostaneš šipkou, kolečkem nebo tažením nahoru; řady jdou táhnout do stran). Aktivní roh vlevo nahoře ukáže spuštěné aplikace. Panel vysuneš tak, že dojedeš na ikonu vlevo nahoře. Pořady jsou vymyšlené a obrázky jsou jen výplň; tlačítkem „Vložit vlastní obrázky“ si můžeš zkusit, jak vzhled vypadá se skutečnými náhledy (zůstanou jen v tvém prohlížeči). Loga služeb jsou z Wikimedia Commons a patří svým vlastníkům.</p>
 </main>
 
 <script>
@@ -238,7 +238,7 @@ function btn(cls,act,inner,label){return '<button data-f class="'+cls+'" data-a=
 function sections(){
  var apps={title:"Aplikace",html:APPS.map(function(a){return btn('app','app:'+a[0],LOGO[a[0]]?'<img alt="" src="'+LOGO[a[0]]+'">':a[0],a[0])}).join('')};
  var cont={title:"Pokračovat ve sledování",html:SHOWS.map(function(s,i){return btn('thumb','show:'+i,'<div class="pic" data-pic="'+i+'"></div><span><b>'+s.t+'</b>'+s.left+'</span>')}).join('')};
- return st.data?[apps,cont]:[apps];
+ return st.data?[cont,apps]:[apps];
 }
 function side(){
  var it=function(i,n,extra,sel){return btn('item'+(sel?' sel':''),'nav:'+n,I[i]+n+(extra?'<small>'+extra+'</small>':''))};
