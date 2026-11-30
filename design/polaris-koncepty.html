@@ -1,0 +1,268 @@
+<title>Polaris TV koncepty</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Manrope:wght@400;600;800&family=Sora:wght@300;400;600&display=swap">
+<style>
+/* Layout: ovládací lišta, pod ní televize 16:9 (plátno 1280x720 škálované na šířku), pod ní nápověda */
+:root{--page:#e9ebf0;--ink:#161a22;--muted:#5a6272;--line:#cbd0da;--chip:#fff;--accent:#4f8cff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0e1014;--ink:#eef0f5;--muted:#969daf;--line:#2a2f3b;--chip:#191d25;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0e1014;--ink:#eef0f5;--muted:#969daf;--line:#2a2f3b;--chip:#191d25;color-scheme:dark}
+body{background:var(--page);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+main{max-width:1320px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 20px Outfit,system-ui,sans-serif;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:600 13px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#desc{color:var(--muted);margin:12px 2px 0;max-width:75ch;line-height:1.55}
+.keys{color:var(--muted);margin:6px 2px 0;font-size:13px}
+
+/* ---------- televize: jeden tmavý vzhled nezávisle na motivu stránky ---------- */
+#tv{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:10px;outline:none}
+#tv:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+#stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;color:#f3f5fa}
+#around{position:absolute;inset:0;overflow:hidden;background:#000}
+#around i{position:absolute;inset:-60px;filter:blur(36px) saturate(1.3) brightness(.65);display:none}
+#screen{position:absolute;overflow:hidden;container-type:size}
+.wall{position:absolute;inset:0}
+.w0{background:radial-gradient(120% 90% at 85% 0%,#2b4a86 0%,transparent 55%),radial-gradient(90% 80% at 0% 100%,#3a2160 0%,transparent 60%),#0a0d16}
+.w1{background:radial-gradient(100% 90% at 10% 0%,#0f6a66 0%,transparent 55%),radial-gradient(80% 90% at 100% 100%,#7a3b22 0%,transparent 60%),#08110f}
+.w2{background:linear-gradient(180deg,#14161b,#050506)}
+#ui{position:absolute;inset:0}
+[data-f]{cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;padding:0;background:none;position:relative;transition:transform .18s,box-shadow .18s,background-color .18s}
+[data-f]:focus{outline:none}
+[data-f].on{z-index:3;box-shadow:0 0 0 3px #fff,0 0 0 7px var(--accent),0 14px 34px rgba(0,0,0,.55);transform:scale(1.07)}
+@media (prefers-reduced-motion:reduce){[data-f]{transition:none}}
+
+.tile{flex:0 0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 19px Outfit,sans-serif;overflow:hidden;line-height:1.15}
+.card{flex:0 0 auto;border-radius:14px;overflow:hidden}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.card.on{transform:scale(1.035)!important}
+.card span{position:absolute;left:12px;right:12px;bottom:12px;font-weight:800;font-size:14px;text-shadow:0 1px 8px #000}
+.card small{display:block;font-weight:600;opacity:.75;font-size:12px}
+.card b{position:absolute;left:0;bottom:0;height:4px;background:var(--accent)}
+.row{display:flex;gap:18px;padding:12px 10px;margin:-12px -10px;overflow:hidden;scroll-behavior:smooth}
+.rowt{font:600 16px Outfit,sans-serif;opacity:.85;margin:0 0 12px}
+.clock{font:300 26px Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.pill{border-radius:999px;padding:9px 18px;font-weight:600;font-size:15px;white-space:nowrap}
+
+/* A: Kino */
+.a{font-family:Manrope,sans-serif;display:flex;flex-direction:column;height:100%}
+.a .hero{position:absolute;inset:0}
+.a .hero canvas{width:100%;height:100%;object-fit:cover}
+.a .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,12,.92),rgba(5,7,12,.25) 60%,transparent),linear-gradient(0deg,#05070c 12%,transparent 62%)}
+.a>*:not(.hero){position:relative}
+.a nav{display:flex;gap:6px;align-items:center;padding:22px 40px}
+.a nav .clock{margin-left:auto}
+.a .info{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 44px 22px;min-height:0;overflow:hidden}
+.a h2{font:700 50px/1.05 Outfit,sans-serif;margin:0 0 10px}
+.a p{margin:0 0 18px;opacity:.8;max-width:520px;line-height:1.5}
+.a .cta{display:flex;gap:14px}
+.a .cta .primary{background:#fff;color:#0a0d16}
+.a .cta .ghost{background:rgba(255,255,255,.14)}
+.a .rows{padding:0 44px 28px;display:flex;flex-direction:column;gap:20px}
+.a .tile{width:168px;height:94px}
+
+/* B: Vitrína */
+.b{font-family:Sora,sans-serif;height:100%;display:flex;flex-direction:column;padding:30px 48px;box-sizing:border-box;gap:18px}
+.b header{display:flex;justify-content:space-between;align-items:center}
+.b header .clock{font:300 44px Sora,sans-serif}
+.b .tools{display:flex;gap:10px}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16)}
+.b .feature{flex:1;min-height:0;display:flex;gap:18px}
+.b .feature .card{flex:1;height:auto;border-radius:22px}
+.b .feature .card:first-child{flex:2}
+.b .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.b .grid .tile{aspect-ratio:16/9;border-radius:18px;font-family:Sora,sans-serif;font-weight:600;font-size:17px}
+.b .grid .tile.on{transform:scale(1.1) translateY(-4px)}
+
+/* C: Panel */
+.c{font-family:Outfit,sans-serif;height:100%;display:flex;background:rgba(0,0,0,.28)}
+.c aside{width:208px;background:rgba(8,9,13,.72);padding:26px 18px;display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
+.c aside .clock{font-size:40px;margin:0 0 20px 14px}
+.c aside .pill{font-weight:400;font-size:19px;border-radius:12px;padding:11px 14px}
+.c aside .pill.sel{background:var(--accent);color:#06101f;font-weight:600}
+.c aside .pill:last-child{margin-top:auto}
+.c .main{flex:1;min-width:0;padding:30px 34px;display:flex;flex-direction:column;gap:22px}
+.c .resume{flex:1;min-height:0;display:flex;flex-direction:column}
+.c .resume .row{flex:1;min-height:0}
+.c .resume .card{width:330px;height:auto}
+.c .appgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.c .appgrid .tile{height:82px;border-radius:12px}
+
+/* Nastavení */
+#sheet{position:absolute;top:0;bottom:0;right:0;width:min(470px,100%);background:rgba(14,17,24,.96);box-shadow:-20px 0 60px rgba(0,0,0,.5);padding:24px 28px;box-sizing:border-box;overflow:auto;font-family:Manrope,sans-serif;z-index:8}
+#sheet h3{font:600 24px Outfit,sans-serif;margin:0 0 4px}
+#sheet h4{margin:18px 0 8px;font-size:13px;opacity:.65;font-weight:800}
+.set{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.set label{flex:1;font-size:15px}
+.set output{width:76px;text-align:center;font-variant-numeric:tabular-nums;font-weight:800}
+.k{background:rgba(255,255,255,.1)!important;border-radius:10px!important;padding:8px 14px!important;font-size:14px!important;font-weight:600!important;text-align:center!important}
+.k.sel{background:var(--accent)!important;color:#06101f}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:34px;height:34px;border-radius:50%!important}
+/* simulace useknutých hran televize */
+#cut{position:absolute;inset:0;border:0 solid rgba(255,40,40,.5);pointer-events:none;z-index:20;display:none}
+#cut span{position:absolute;top:-1px;left:50%;transform:translate(-50%,-100%);font-size:13px;font-weight:800}
+#toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);background:#fff;color:#0a0d16;border-radius:999px;padding:12px 24px;font:700 15px Manrope,sans-serif;white-space:nowrap;z-index:9}
+</style>
+
+<main>
+  <div class="bar">
+    <h1>Polaris TV – tři koncepty</h1>
+    <div class="seg" role="group" aria-label="Koncept">
+      <button class="btn" data-c="a">A · Kino</button>
+      <button class="btn" data-c="b">B · Vitrína</button>
+      <button class="btn" data-c="c">C · Panel</button>
+    </div>
+    <div class="seg">
+      <button class="btn" id="bSet">Nastavení obrazu a vzhledu</button>
+      <button class="btn" id="bCut" aria-pressed="false">Simulovat useknutou TV</button>
+      <button class="btn" id="bFull">Celá obrazovka</button>
+    </div>
+  </div>
+  <div id="tv" tabindex="0" aria-label="Náhled televizní obrazovky">
+    <div id="stage">
+      <div id="around"><i class="wall"></i></div>
+      <div id="screen"><div class="wall" id="wall"></div><div id="ui"></div><div id="sheet" hidden></div><div id="toast" hidden></div></div>
+      <div id="cut"></div>
+    </div>
+  </div>
+  <p id="desc"></p>
+  <p class="keys">Ovládání jako ovladačem: šipky, Enter, Esc (zpět), S (nastavení). Jde i myší. Názvy pořadů jsou vymyšlená ukázka a dlaždice služeb zatím nemají skutečná loga.</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var APPS=[
+ ["Netflix","#0b0b0d","#e5383b"],["YouTube","#f4f4f4","#c4122f"],["Disney+","#0f2a6b","#fff"],["Max","#1b2cc1","#fff"],
+ ["Prime Video","#0e3a52","#7fd8ff"],["Apple TV+","#1c1c1e","#fff"],["SkyShowtime","#31105c","#fff"],["Twitch","#6a3fd6","#fff"],
+ ["Spotify","#103b22","#3ee07a"],["Emby","#1f4d2b","#9fe08a"],["Jellyfin","#241a45","#b79bff"],["Plex","#23211c","#ffc233"],
+ ["Steam","#132235","#bcdcff"],["GeForce Now","#16210c","#a4e23a"],["Moonlight","#20242c","#e8ecf4"],["Bazaar","#573018","#ffd7b0"],["+ Přidat","#2a2f3b","#fff"]];
+var SHOWS=[["Severní záře","S1 · E4",210,62],["Poslední přívoz","Film · zbývá 41 min",18,48],["Hlubina","S2 · E1",190,12],["Měsíční pole","Dokument",265,80],["Kód Orion","S3 · E7",330,35],["Tichá stanice","Film",140,5]];
+var st={c:"a",m:{t:0,r:0,b:0,l:0},cut:false,bg:"black",accent:"#4f8cff",wall:0,ad:true,sheet:false};
+var DESC={
+ a:"A · Kino: obsah přes celou obrazovku, nahoře velký banner s rozkoukaným pořadem, dole řady. Nejvíc „televizní“, podobné Google TV.",
+ b:"B · Vitrína: klidná plocha s velkými hodinami, tři doporučení a mřížka oblíbených aplikací na jednu obrazovku bez rolování. Inspirace tvOS.",
+ c:"C · Panel: stálé menu vlevo, rozkoukané pořady a hustší mřížka aplikací. Nejpřehlednější, když máš aplikací hodně."};
+
+function app(a){return '<button data-f class="tile" data-n="'+a[0]+'" style="background:'+a[1]+';color:'+a[2]+'">'+a[0]+'</button>'}
+function card(s,w,h){return '<button data-f class="card" data-n="'+s[0]+'" style="'+(w?'width:'+w+'px;':'')+(h?'height:'+h+'px':'')+'"><canvas width="480" height="270" data-h="'+s[2]+'"></canvas><span>'+s[0]+'<small>'+s[1]+'</small></span><b style="width:'+s[3]+'%"></b></button>'}
+function pill(t,cls,act){return '<button data-f class="pill '+(cls||'')+'" data-n="'+t+'" '+(act?'data-a="'+act+'"':'')+'>'+t+'</button>'}
+function time(){var d=new Date();return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+var clock=function(){return '<span class="clock">'+time()+'</span>'};
+
+var VIEWS={
+ a:function(){return '<div class="a"><div class="hero"><canvas width="960" height="540" data-h="215" data-big="1"></canvas></div>'+
+  '<nav>'+pill("Domů","glass")+pill("Aplikace")+pill("Store")+pill("Hledat")+pill("Nastavení","","settings")+clock()+'</nav>'+
+  '<div class="info"><h2>Severní záře</h2><p>Meteoroložka na polární stanici zachytí signál, který by tam neměl být. Pokračuj 4. dílem tam, kde jsi skončil.</p><div class="cta">'+pill("Pokračovat","primary")+pill("Podrobnosti","ghost")+'</div></div>'+
+  '<div class="rows"><div><div class="rowt">Aplikace</div><div class="row">'+APPS.map(app).join('')+'</div></div><div class="rowt" style="margin:0">Pokračovat ve sledování</div><div class="row">'+SHOWS.map(function(s){return card(s,220,100)}).join('')+'</div></div></div>'},
+ b:function(){return '<div class="b"><header>'+clock()+'<div class="tools">'+pill("Hledat","glass")+pill("Store","glass")+pill("Nastavení","glass","settings")+'</div></header>'+
+  '<div class="feature">'+SHOWS.slice(0,3).map(function(s){return card(s)}).join('')+'</div>'+
+  '<div class="grid">'+APPS.slice(0,11).concat([APPS[16]]).map(app).join('')+'</div></div>'},
+ c:function(){return '<div class="c"><aside>'+clock()+pill("Domů","sel")+pill("Aplikace")+pill("Hry")+pill("Store")+pill("Hledat")+pill("Nastavení","","settings")+'</aside>'+
+  '<div class="main"><div class="resume"><div class="rowt">Pokračovat ve sledování</div><div class="row">'+SHOWS.map(function(s){return card(s)}).join('')+'</div></div>'+
+  '<div><div class="rowt">Moje aplikace</div><div class="appgrid">'+APPS.slice(0,9).concat([APPS[12],APPS[16]]).slice(0,10).map(app).join('')+'</div></div></div></div>'}
+};
+
+/* generované krajinky místo plakátů */
+function paint(cv){
+ var g=cv.getContext('2d'),w=cv.width,h=cv.height,hue=+cv.dataset.h,seed=hue+7;
+ function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+ var sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'hsl('+hue+',55%,14%)');sky.addColorStop(1,'hsl('+(hue+50)+',65%,46%)');g.fillStyle=sky;g.fillRect(0,0,w,h);
+ var sx=w*(cv.dataset.big?.72:.3+rnd()*.5),sy=h*.36,sr=h*(cv.dataset.big?.15:.2);
+ var glow=g.createRadialGradient(sx,sy,sr*.5,sx,sy,sr*3);glow.addColorStop(0,'hsla('+(hue+90)+',90%,75%,.55)');glow.addColorStop(1,'transparent');g.fillStyle=glow;g.fillRect(0,0,w,h);
+ g.fillStyle='hsl('+(hue+90)+',90%,82%)';g.beginPath();g.arc(sx,sy,sr,0,7);g.fill();
+ for(var l=0;l<4;l++){var y=h*(.54+l*.12);g.fillStyle='hsl('+(hue+10)+',45%,'+(28-l*7)+'%)';g.beginPath();g.moveTo(0,h);g.lineTo(0,y);
+  for(var x=0;x<=w;x+=w/9){g.lineTo(x,y-rnd()*h*(.2-l*.035))}g.lineTo(w,h);g.fill()}
+}
+
+var tv=$('#tv'),stage=$('#stage'),screenEl=$('#screen'),ui=$('#ui'),sheet=$('#sheet'),cur=null,toastT;
+function items(){return Array.prototype.slice.call((st.sheet?sheet:ui).querySelectorAll('[data-f]'))}
+function focus(el){
+ if(!el)return; if(cur)cur.classList.remove('on'); cur=el; el.classList.add('on');
+ var row=el.closest('.row'); if(row){row.scrollLeft=Math.max(0,el.offsetLeft-row.offsetLeft-120)}
+ if(st.sheet){var y=el.offsetTop; if(y<sheet.scrollTop+20)sheet.scrollTop=y-60; else if(y+el.offsetHeight>sheet.scrollTop+sheet.clientHeight-20)sheet.scrollTop=y+el.offsetHeight-sheet.clientHeight+40}
+}
+function move(dx,dy){
+ if(!cur||!cur.isConnected){focus(items()[0]);return}
+ var a=cur.getBoundingClientRect(),best=null,bs=1e12;
+ items().forEach(function(el){
+  if(el===cur)return; var b=el.getBoundingClientRect();
+  var px=(b.left+b.right-a.left-a.right)/2,py=(b.top+b.bottom-a.top-a.bottom)/2;
+  if(dx&&(px*dx<=2||Math.abs(py)>a.height*.7))return;
+  if(dy&&py*dy<=a.height*.4)return;
+  var gapX=Math.max(0,Math.max(a.left,b.left)-Math.min(a.right,b.right));
+  var s=dx?Math.abs(px)+Math.abs(py)*3:Math.abs(py)*3+gapX*2+Math.abs(px)*.1;
+  if(s<bs){bs=s;best=el}
+ });
+ focus(best);
+}
+function apply(){
+ var k=2/3,m=st.m; /* hodnoty jsou v px pro 1920x1080, plátno je 1280x720 */
+ screenEl.style.top=m.t*k+'px';screenEl.style.right=m.r*k+'px';screenEl.style.bottom=m.b*k+'px';screenEl.style.left=m.l*k+'px';
+ $('#wall').className='wall w'+st.wall;
+ var ar=$('#around'),bl=ar.firstElementChild;
+ ar.style.background=st.bg==='color'?'#2a1d14':'#000';bl.className='wall w'+st.wall;bl.style.display=st.bg==='blur'?'block':'none';
+ stage.style.setProperty('--accent',st.accent);
+}
+function paintAll(root){root.querySelectorAll('canvas').forEach(paint)}
+function render(){
+ ui.innerHTML=VIEWS[st.c]();paintAll(ui);cur=null;
+ $('#desc').textContent=DESC[st.c];
+ document.querySelectorAll('[data-c]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.c===st.c)});
+ if(!st.sheet)focus(ui.querySelector('.primary,.feature [data-f],.resume [data-f]'));
+}
+function stepper(k,n){return '<div class="set"><label>'+n+'</label><button data-f class="k" data-a="m" data-k="'+k+'" data-d="-10" aria-label="'+n+' méně">−</button><output>'+st.m[k]+' px</output><button data-f class="k" data-a="m" data-k="'+k+'" data-d="10" aria-label="'+n+' více">+</button></div>'}
+function opt(a,v,label,sel){return '<button data-f class="k'+(sel?' sel':'')+'" data-a="'+a+'" data-v="'+v+'">'+label+'</button>'}
+function renderSheet(keep){
+ var idx=keep?items().indexOf(cur):0,top=sheet.scrollTop;
+ sheet.innerHTML='<h3>Nastavení</h3><h4>Ořez okrajů (px při 1080p)</h4>'+stepper('t','Nahoře')+stepper('r','Vpravo')+stepper('b','Dole')+stepper('l','Vlevo')+
+ '<div class="opts">'+opt('all','10','Všechny +10')+opt('all','-10','Všechny −10')+opt('reset','','Vynulovat')+'</div>'+
+ '<h4>Okolí obrazu</h4><div class="opts">'+opt('bg','black','Černá',st.bg==='black')+opt('bg','color','Hnědá',st.bg==='color')+opt('bg','blur','Rozmazané',st.bg==='blur')+'</div>'+
+ '<h4>Barva zvýraznění</h4><div class="opts">'+["#4f8cff","#2fd3a8","#ffb020","#ff5d7a","#b48cff"].map(function(c){return '<button data-f class="k sw" data-a="accent" data-v="'+c+'" aria-label="Barva '+c+'" style="background:'+c+'!important;'+(c===st.accent?'border:4px solid #fff':'')+'"></button>'}).join('')+'</div>'+
+ '<h4>Tapeta</h4><div class="opts">'+["Půlnoc","Laguna","Grafit"].map(function(n,i){return opt('wall',i,n,st.wall===i)}).join('')+'</div>'+
+ '<h4>Blokování reklam v prohlížeči</h4><div class="opts">'+opt('ad','1','Zapnuto',st.ad)+opt('ad','0','Vypnuto',!st.ad)+'</div>'+
+ '<div class="opts" style="margin-top:20px">'+opt('close','','Hotovo')+'</div>';
+ sheet.scrollTop=top;focus(items()[Math.max(0,idx)]);
+}
+function toggleSheet(on){st.sheet=on;sheet.hidden=!on;if(on){sheet.scrollTop=0;renderSheet(false)}else{focus(ui.querySelector('[data-a="settings"]'))}}
+function toast(t){var e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},1600)}
+function activate(el){
+ var a=el.dataset.a,v=el.dataset.v,clamp=function(x){return Math.min(200,Math.max(0,x))};
+ if(a==='settings')return toggleSheet(true);
+ if(!a)return toast('Spouštím: '+el.dataset.n);
+ if(a==='close')return toggleSheet(false);
+ if(a==='m')st.m[el.dataset.k]=clamp(st.m[el.dataset.k]+ +el.dataset.d);
+ if(a==='all')for(var k in st.m)st.m[k]=clamp(st.m[k]+ +v);
+ if(a==='reset')st.m={t:0,r:0,b:0,l:0};
+ if(a==='bg')st.bg=v; if(a==='accent')st.accent=v; if(a==='wall')st.wall=+v; if(a==='ad')st.ad=v==='1';
+ apply();renderSheet(true);
+}
+stage.addEventListener('click',function(e){var el=e.target.closest('[data-f]');if(el){focus(el);activate(el)}tv.focus({preventScroll:true})});
+document.addEventListener('keydown',function(e){
+ var map={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+ var onBar=e.target.closest&&e.target.closest('.bar');
+ if(map[e.key]){e.preventDefault();move(map[e.key][0],map[e.key][1])}
+ else if(e.key==='Enter'&&!onBar&&cur){e.preventDefault();activate(cur)}
+ else if((e.key==='Escape'||e.key==='Backspace')&&st.sheet){e.preventDefault();toggleSheet(false)}
+ else if(e.key==='s'||e.key==='S')toggleSheet(!st.sheet);
+});
+document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){st.c=b.dataset.c;if(st.sheet)toggleSheet(false);render();tv.focus({preventScroll:true});try{history.replaceState(null,'','#'+st.c)}catch(e){}}});
+$('#bSet').onclick=function(){toggleSheet(!st.sheet);tv.focus({preventScroll:true})};
+$('#bCut').onclick=function(){
+ st.cut=!st.cut;this.setAttribute('aria-pressed',st.cut);var c=$('#cut');c.style.display=st.cut?'block':'none';c.style.borderWidth='44px 56px';
+ c.innerHTML='';tv.focus({preventScroll:true});
+ if(st.cut){if(!st.sheet)toggleSheet(true);toast('Červené pruhy TV neukáže. Přidávej okraje, dokud se UI nevejde.')}
+};
+$('#bFull').onclick=function(){if(tv.requestFullscreen)tv.requestFullscreen().catch(function(){});tv.focus({preventScroll:true})};
+function fit(){var s=Math.min(tv.clientWidth/1280,tv.clientHeight/720);stage.style.transform='translate('+(tv.clientWidth-1280*s)/2+'px,'+(tv.clientHeight-720*s)/2+'px) scale('+s+')'}
+new ResizeObserver(fit).observe(tv);
+function start(){var h=location.hash.slice(1);if(VIEWS[h])st.c=h;fit();apply();render()}
+window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(VIEWS[h]&&h!==st.c){st.c=h;render()}});
+setInterval(function(){document.querySelectorAll('#ui .clock').forEach(function(c){c.textContent=time()})},15000);
+start();
+})();
+</script>
