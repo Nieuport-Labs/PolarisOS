@@ -31,6 +31,13 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 - Hlavní plocha: rozkoukaný obsah z Jellyfin, Emby, Plex (API); bez serveru naposledy použitá aplikace.
 - **Účty:** přihlašovací obrazovka s výběrem účtu a volitelným PINem, přepnutí účtu a odhlášení v nabídce napájení, správa v Nastavení → Účty. Návrh: každý účet je samostatný uživatel Linuxu (vlastní aplikace, přihlášení do služeb a vzhled); ořez a síť společné pro zařízení (dnes jsou v uživatelské konfiguraci, nutná změna `INTERFACES.md`); přihlášení přes greetd s vlastní obrazovkou.
 
+### Doplnění zadání (v maketě)
+- **Chyba v současném ISO:** jen s myší nejde odejít z aplikace (GeForce NOW). Řešení: aktivní roh (po chvíli otevře spuštěné aplikace se zavřením, Domů a klávesnicí); musí ho obsloužit compositor nad všemi okny i při zachyceném kurzoru; roh jde změnit nebo vypnout.
+- Profil a napájení jsou jedno tlačítko.
+- Klávesnice na obrazovce jde vyvolat odkudkoli, i nad aplikacemi (překryvná vrstva, psaní přes virtual-keyboard).
+- Přihlašovací obrazovka nabízí volbu prostředí z `/usr/share/wayland-sessions` (ořez funguje jen v PolarisOS).
+- Průvodce prvním nastavením: jazyk a klávesnice, ořez, síť, účet, aplikace, prohlížeč a adblock, ovládání, vlastní media server.
+
 ## Známá bezpečnostní omezení
 - Mobilní ovladač běží po HTTP v LAN (výchozí vypnutý, PIN).
 - Heslo Wi-Fi se předává `nmcli` jako argument a je krátce vidět v seznamu procesů.
