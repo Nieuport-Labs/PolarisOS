@@ -1,0 +1,12 @@
+[Unit]
+Description=Repozitář Flathub pro aplikace přihlášeného účtu
+# systémoví uživatelé (přihlašovací obrazovka) nic neinstalují
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+# jen pro daný účet: instalace pak nepotřebuje práva správce
+ExecStart=/usr/bin/flatpak remote-add --user --if-not-exists flathub /usr/share/polaris/flathub.flatpakrepo
+
+[Install]
+WantedBy=default.target

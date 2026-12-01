@@ -278,6 +278,10 @@ ScreenStack {
                 shell.toast(qsTr("The application has been removed."), false)
             else if (action === "add")
                 shell.toast(qsTr("The application has been added."), false)
+            else if (action === "engine-install")
+                shell.toast(qsTr("Brave is ready. It is used the next time an application starts."), false)
+            else if (action === "engine-uninstall")
+                shell.toast(qsTr("Brave has been removed."), false)
         }
         function onAppsChanged() {
             // a newly added web application goes straight to the home screen

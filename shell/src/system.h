@@ -37,6 +37,8 @@ public:
 
     Q_INVOKABLE void power(const QString &action); // suspend|reboot|poweroff
     Q_INVOKABLE QVariantList about() const;
+    // processor load, memory, swap and disk right now; "cpu" is -1 on the first call
+    Q_INVOKABLE QVariantMap resources();
 
 signals:
     void wifiChanged();
@@ -55,4 +57,5 @@ private:
     QVariantMap m_wifi, m_bt, m_audio;
     QString m_network = QStringLiteral("unknown");
     bool m_networkBusy = false;
+    quint64 m_cpuBusy = 0, m_cpuTotal = 0; // the previous sample
 };

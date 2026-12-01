@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=PolarisOS
+Description=Logo and a progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/polaris
+ScriptFile=/usr/share/plymouth/themes/polaris/polaris.script

@@ -1,5 +1,8 @@
 # Live ISO PolarisOS
 
+Obraz se nekopíruje do RAM (médium musí zůstat zapojené). Instalované aplikace se ukládají do
+paměti (nejvýš 75 % RAM) s komprimovaným swapem zram.
+
 Systém běží z média, **na disky nic nezapisuje** a po vypnutí zapomene všechna nastavení,
 **včetně účtů**. Instalátor zatím není.
 
@@ -46,6 +49,5 @@ odhlásí se; průběžně ukládá snímky.
 si obvykle nechá hostitel. Ctrl+Alt+G uvolní zachycenou klávesnici a myš, Ctrl+Alt+F celá obrazovka.
 
 ## Co v ISO zatím chybí
-Instalátor, Steam (repozitář multilib), Brave, repozitář Flathub (Bazaar ho potřebuje přidat),
-proprietární ovladač NVIDIA, úvodní obrazovka při startu, aktualizace systému.
+Instalátor, proprietární ovladač NVIDIA, aktualizace systému. Brave se stahuje z nastavení.
 Účet `root` nemá heslo (jen místní konzole, žádné SSH), proto ISO slouží jen k vyzkoušení.

@@ -1,0 +1,47 @@
+# Startovní obrazovka: logo a ukazatel průběhu. logo.png, track.png a fill.png
+# doplňuje sestavení ISO.
+Window.SetBackgroundTopColor(0.043, 0.055, 0.086);
+Window.SetBackgroundBottomColor(0.043, 0.055, 0.086);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+logo = Image("logo.png");
+logo_w = Math.Int(screen_w * 0.34);
+logo_h = Math.Int(logo_w * logo.GetHeight() / logo.GetWidth());
+logo_sprite = Sprite(logo.Scale(logo_w, logo_h));
+logo_sprite.SetX(Math.Int((screen_w - logo_w) / 2));
+logo_sprite.SetY(Math.Int(screen_h * 0.45 - logo_h / 2));
+
+# ukazatel dost daleko od okrajů, aby ho televize neuřízla
+bar_w = Math.Int(screen_w * 0.3);
+bar_h = Math.Max(6, Math.Int(screen_h / 140));
+bar_x = Math.Int((screen_w - bar_w) / 2);
+bar_y = Math.Int(screen_h * 0.45 + logo_h / 2 + screen_h * 0.09);
+
+track = Sprite(Image("track.png").Scale(bar_w, bar_h));
+track.SetPosition(bar_x, bar_y, 1);
+fill_image = Image("fill.png");
+fill = Sprite();
+fill.SetPosition(bar_x, bar_y, 2);
+
+shown = 0;
+ticks = 0;
+reported = 0;
+
+fun progress(duration, value) {
+    global.reported = value;
+}
+Plymouth.SetBootProgressFunction(progress);
+
+# Odhad systému u živého média nemá z čeho vycházet, proto ukazatel zároveň pomalu
+# roste sám (50 kroků za sekundu) a nikdy necouvá.
+fun refresh() {
+    global.ticks++;
+    value = 0.95 * global.ticks / (global.ticks + 700);
+    value = Math.Max(value, global.reported);
+    value = Math.Min(Math.Max(value, global.shown), 1);
+    global.shown = value;
+    global.fill.SetImage(global.fill_image.Scale(Math.Max(1, Math.Int(global.bar_w * value)), global.bar_h));
+}
+Plymouth.SetRefreshFunction(refresh);

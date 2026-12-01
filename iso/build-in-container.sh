@@ -12,7 +12,7 @@ UBOL_URL="https://github.com/uBlockOrigin/uBOL-home/releases/download/$UBOL_VERS
 step() { printf '\n=== %s\n' "$*"; }
 
 step "nástroje pro sestavení"
-pacman -Syu --noconfirm --needed archiso base-devel meson ninja cmake pkgconf unzip curl \
+pacman -Syu --noconfirm --needed archiso mkinitcpio base-devel meson ninja cmake pkgconf unzip curl \
     wlroots0.20 wlr-protocols wayland wayland-protocols libxkbcommon pixman libdrm cairo json-c \
     libxcb xcb-util-wm xorg-xwayland qt6-base qt6-declarative qt6-svg qt6-wayland layer-shell-qt python >/tmp/pacman.log \
     || { tail -30 /tmp/pacman.log; exit 1; }
@@ -56,6 +56,46 @@ rm -f $profile/efiboot/loader/entries/*speech*
 grep -rl 'Arch Linux' $profile/{efiboot,grub,syslinux} | xargs sed -i \
     -e 's/Arch Linux install medium/PolarisOS/g' -e 's/Arch Linux/PolarisOS/g'
 
+# Parametry jádra:
+#  cow_spacesize  zápisy živého systému (instalace aplikací, profily prohlížeče) jdou do
+#                 RAM. Výchozích 256 MiB stačilo sotva na přihlášení; tmpfs se navíc může
+#                 odkládat do zram.
+#  copytoram=n    obraz se nekopíruje do RAM: start nečeká a 2 GB paměti zůstanou volné
+#                 (médium musí zůstat zapojené)
+#  quiet splash   startovní obrazovka s ukazatelem průběhu
+params='cow_spacesize=75% copytoram=n quiet splash loglevel=3'
+configs=$(grep -rl 'archisobasedir=' $profile/{efiboot,grub,syslinux})
+sed -i "/archisobasedir=/s/archisobasedir=[^ ]*/& $params/" $configs
+for file in $configs; do
+    if grep 'archisobasedir=' "$file" | grep -qvF "$params"; then
+        echo "chybí parametry jádra: $file" >&2; exit 1
+    fi
+done
+# plymouth musí být v initramfs; ovladač obrazu jen pro Intel a virtuály (firmware ostatních
+# je velký, ty použijí obraz od firmwaru počítače)
+hooks=$profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf
+sed -i 's/^HOOKS=(base udev /&plymouth /' $hooks
+grep -q '^HOOKS=(base udev plymouth ' $hooks || { echo "plymouth se nepřidal do initramfs" >&2; exit 1; }
+echo 'MODULES+=(i915 virtio_gpu)' >>$hooks
+theme=$profile/airootfs/usr/share/plymouth/themes/polaris
+cp /tmp/tree/branding/out/logo-dark.png $theme/logo.png
+python - "$theme" <<'PY'
+import struct, sys, zlib
+def png(name, rgb):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    rows = (bytes(1) + bytes(rgb) * 4) * 4
+    with open(f"{sys.argv[1]}/{name}.png", "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+png("track", (45, 50, 66))
+png("fill", (79, 140, 255))
+PY
+# Steam je v repozitáři multilib
+sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' $profile/pacman.conf
+grep -A1 '^\[multilib\]' $profile/pacman.conf | grep -q '^Include' \
+    || { echo "multilib se nepodařilo zapnout" >&2; exit 1; }
+
 # Služby (odkazy se vytvářejí tady, aby repozitář neobsahoval symlinky)
 fs=$profile/airootfs
 link() { mkdir -p "$(dirname "$fs/$2")"; ln -sf "$1" "$fs/$2"; }
@@ -77,6 +117,7 @@ link $user/pipewire.socket            etc/systemd/user/sockets.target.wants/pipe
 link $user/pipewire-pulse.socket      etc/systemd/user/sockets.target.wants/pipewire-pulse.socket
 link $user/wireplumber.service        etc/systemd/user/pipewire.service.wants/wireplumber.service
 link $user/polaris-inputd.service     etc/systemd/user/default.target.wants/polaris-inputd.service
+link $user/polaris-flathub.service    etc/systemd/user/default.target.wants/polaris-flathub.service
 
 # mkarchiso nezachovává práva, spustitelné soubory se musí vyjmenovat
 {
@@ -131,7 +172,16 @@ test -f $root/usr/lib/qt6/qml/QtQuick/Effects/qmldir
 test -x $root/usr/bin/wtype
 test -f $root/usr/share/polaris/webapps/ubol/manifest.json
 
+test -f $root/etc/systemd/zram-generator.conf
+test -x $root/usr/lib/systemd/system-generators/zram-generator
+test -x $root/usr/bin/steam
+lsinitcpio /tmp/work/iso/arch/boot/x86_64/initramfs-linux.img >/tmp/initramfs.txt
+grep -q 'plymouth/themes/polaris/polaris.script' /tmp/initramfs.txt \
+    || { echo "startovní obrazovka není v initramfs" >&2; exit 1; }
+
 name=$(cd /tmp/iso-out && ls *.iso)
+# GitHub přijme jako soubor vydání jen necelé 2 GiB
+[ "$(stat -c %s /tmp/iso-out/"$name")" -lt 2147483648 ] || echo "POZOR: ISO má přes 2 GiB"
 cp /tmp/iso-out/"$name" /out/
 (cd /out && sha256sum "$name" >"$name.sha256")
 step "hotovo: $name ($(du -h /out/"$name" | cut -f1))"

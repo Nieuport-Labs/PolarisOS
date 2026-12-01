@@ -46,4 +46,38 @@ SettingsPage {
         onChosen: function (v) { Cfg.set("browser.engine", v) }
     }
     Notice { text: qsTr("Automatic uses Brave when it is installed, otherwise Chromium. Changes apply the next time an application starts.") }
+
+    // Brave is not part of the system: it is downloaded for the signed-in account
+    readonly property var brave: Catalog.engines.brave || ({})
+    readonly property bool braveBusy: Catalog.busy.indexOf("engine:brave") >= 0 || brave.progress >= 0
+
+    Component.onCompleted: Catalog.refreshEngines()
+    Timer {
+        running: page.braveBusy
+        repeat: true
+        interval: 1000
+        onTriggered: Catalog.refreshEngines()
+    }
+
+    ActionRow {
+        navId: "engine:install"
+        visible: page.brave.source !== "system"
+        icon: "globe"
+        label: page.braveBusy ? qsTr("Downloading Brave…")
+             : page.brave.installed ? qsTr("Update Brave") : qsTr("Download Brave")
+        description: page.braveBusy ? qsTr("You can leave this page, the download goes on.")
+             : qsTr("Recommended for protected video such as Netflix. About 220 MB from the official Brave releases on GitHub.")
+        value: page.braveBusy ? (page.brave.progress >= 0 ? page.brave.progress + " %" : "")
+             : page.brave.version || ""
+        chevron: !page.braveBusy
+        onActivated: if (!page.braveBusy) Catalog.installEngine("brave")
+    }
+    ActionRow {
+        navId: "engine:remove"
+        visible: page.brave.source === "user" && !page.braveBusy
+        icon: "close"
+        label: qsTr("Remove Brave")
+        description: qsTr("Sign-ins made in Brave are kept.")
+        onActivated: Catalog.uninstallEngine("brave")
+    }
 }

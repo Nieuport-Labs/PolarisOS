@@ -43,14 +43,20 @@ def warn(message):
     print(f"polaris-launch: {message}", file=sys.stderr)
 
 
+def downloaded(engine):
+    """The copy "polaris-launch engine install" put into the home directory, or None."""
+    path = data_dir() / "browsers" / engine / engine
+    return path if path.is_file() and os.access(path, os.X_OK) else None
+
+
 def find_engine(preference):
     """(engine name, executable path)."""
     order = ["brave", "chromium"]
     if preference == "chromium":
         order.reverse()
     for engine in order:
-        for name in BINARIES[engine]:
-            path = shutil.which(name)
+        own = downloaded(engine)
+        for path in [str(own) if own else None, *map(shutil.which, BINARIES[engine])]:
             if path:
                 if preference not in ("auto", engine):
                     warn(tr(f"prohlížeč {preference} není nainstalovaný, používám {engine}.", f"the browser {preference} is not installed, using {engine}."))

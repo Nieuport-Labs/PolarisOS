@@ -594,7 +594,7 @@ private slots:
                       "pin", "accountform", "setup:apps", "setup:browser", "setup:controls", "setup:media",
                       "setup:done"};
             for (const char *page : {"picture", "accounts", "wifi", "bluetooth", "audio", "browser", "media",
-                                     "remote", "appearance", "system"})
+                                     "remote", "appearance", "hardware", "system"})
                 scenes << QStringLiteral("settings:%1").arg(page);
         }
         QStringList problems;
@@ -1124,6 +1124,20 @@ private slots:
         QTRY_VERIFY(!m_context->apps.app("owncloud-tv")["needsSetup"].toBool());
         QVERIFY(m_context->apps.app("owncloud-tv")["web"].toMap()["url"].toString().endsWith("192.168.1.20:8096"));
         QTRY_VERIFY(navIds().contains("detail:open"));
+    }
+
+    void braveIsDownloadedAndRemovedFromTheSettings()
+    {
+        start();
+        js("open('settings', { page: 'browser' })");
+        QTRY_VERIFY(navIds().contains("engine:install"));
+        QVERIFY(!navIds().contains("engine:remove"));
+        js("topScreen().focusNav('engine:install')");
+        key(Qt::Key_Return);
+        QTRY_VERIFY(navIds().contains("engine:remove"));
+        js("topScreen().focusNav('engine:remove')");
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!navIds().contains("engine:remove"));
     }
 
     void languageSwitchesLive()

@@ -67,6 +67,9 @@ polaris-launch add --name N --url U [--color '#rrggbb']     vypíše nové id
 polaris-launch remove <id>               vlastní aplikace i s profilem; jen když neběží
 polaris-launch set-url <id> --url U      adresa vlastního serveru (--url '' vrátí výchozí)
 polaris-launch install|uninstall <id>    jen Flatpak (Flathub, --user)
+polaris-launch engine status --json      stav staženého prohlížeče
+polaris-launch engine install brave      stáhne nebo aktualizuje Brave do domovské složky
+polaris-launch engine uninstall brave    odebere ho, profily zůstanou
 ```
 
 - Jedna instance: zámek pro každé id, PID a session v `$XDG_RUNTIME_DIR/polaris-launch/`,

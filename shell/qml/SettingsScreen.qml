@@ -16,6 +16,7 @@ Page {
         { id: "media", name: qsTr("Media servers") },
         { id: "remote", name: qsTr("Controllers") },
         { id: "appearance", name: qsTr("Appearance") },
+        { id: "hardware", name: qsTr("Performance and storage") },
         { id: "system", name: qsTr("System") }
     ]
     defaultItem: {
@@ -29,7 +30,7 @@ Page {
     function pageComponent(id) {
         return ({ picture: pictureC, accounts: accountsC, wifi: wifiC, bluetooth: bluetoothC, audio: audioC,
                   browser: browserC, media: mediaC, remote: remoteC, appearance: appearanceC,
-                  system: systemC })[id] || pictureC
+                  hardware: hardwareC, system: systemC })[id] || pictureC
     }
     function inContent() {
         for (var p = Window.activeFocusItem; p; p = p.parent)
@@ -133,5 +134,6 @@ Page {
     Component { id: mediaC; MediaPage {} }
     Component { id: remoteC; RemotePage {} }
     Component { id: appearanceC; AppearancePage {} }
+    Component { id: hardwareC; HardwarePage {} }
     Component { id: systemC; SystemPage {} }
 }

@@ -11,6 +11,26 @@ private slots:
         QCOMPARE(parsers::splitTerse(R"(*:Doma\: 5G:70:WPA2)"), (QStringList{"*", "Doma: 5G", "70", "WPA2"}));
         QCOMPARE(parsers::splitTerse(R"( :a\\b:1:)"), (QStringList{" ", "a\\b", "1", ""}));
     }
+    void processorTimes()
+    {
+        quint64 busy = 0, total = 0;
+        // idle and iowait are free time; guest time is already counted in user
+        QVERIFY(parsers::cpuTimes("cpu  100 5 45 800 50 0 0 0 30 0\ncpu0 1 2 3 4\n", busy, total));
+        QCOMPARE(busy, quint64(150));
+        QCOMPARE(total, quint64(1000));
+        QVERIFY(!parsers::cpuTimes("", busy, total));
+        QVERIFY(!parsers::cpuTimes("intr 1 2 3 4 5", busy, total));
+    }
+    void memoryAndSwap()
+    {
+        const auto m = parsers::memory("MemTotal:  4096 kB\nMemFree:  100 kB\nMemAvailable:  1024 kB\n"
+                                       "SwapTotal:  2048 kB\nSwapFree:  2000 kB\n");
+        QCOMPARE(m["memoryTotal"].toLongLong(), 4096 * 1024LL);
+        QCOMPARE(m["memoryUsed"].toLongLong(), 3072 * 1024LL);
+        QCOMPARE(m["swapTotal"].toLongLong(), 2048 * 1024LL);
+        QCOMPARE(m["swapUsed"].toLongLong(), 48 * 1024LL);
+        QVERIFY(parsers::memory("nonsense").isEmpty());
+    }
     void wifiListDeduplicatesAndSorts()
     {
         const auto l = parsers::wifiList(" :Soused:40:WPA2\n :Doma:55:WPA2\n*:Doma:50:WPA2\n ::90:WPA2\n :Kavarna:80:\n");

@@ -3,10 +3,14 @@
 #include "parsers.h"
 #include "process.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QNetworkInterface>
 #include <QRegularExpression>
+#include <QStorageInfo>
 #include <QSysInfo>
+#include <QThread>
 
 namespace {
 const QString kNmcli = QStringLiteral("nmcli");
@@ -252,6 +256,32 @@ void System::power(const QString &action)
         if (!r.ok())
             emit failed(r.message());
     });
+}
+
+QVariantMap System::resources()
+{
+    QVariantMap r = parsers::memory(readFile(QStringLiteral("/proc/meminfo")));
+    quint64 busy = 0, total = 0;
+    double load = -1;
+    if (parsers::cpuTimes(readFile(QStringLiteral("/proc/stat")), busy, total)) {
+        if (m_cpuTotal && total > m_cpuTotal && busy >= m_cpuBusy)
+            load = qBound(0.0, double(busy - m_cpuBusy) / double(total - m_cpuTotal), 1.0);
+        m_cpuBusy = busy;
+        m_cpuTotal = total;
+    }
+    r.insert(QStringLiteral("cpu"), load);
+    r.insert(QStringLiteral("cores"), QThread::idealThreadCount());
+    static const QRegularExpression cpu(QStringLiteral("model name\\s*:\\s*([^\\n]+)"));
+    r.insert(QStringLiteral("processor"), cpu.match(readFile(QStringLiteral("/proc/cpuinfo"))).captured(1));
+    // applications, profiles and downloads all live under the home directory
+    const QStorageInfo disk(QDir::homePath());
+    if (disk.isValid()) {
+        r.insert(QStringLiteral("diskTotal"), disk.bytesTotal());
+        r.insert(QStringLiteral("diskFree"), disk.bytesAvailable());
+    }
+    // the live system keeps everything written to it in memory
+    r.insert(QStringLiteral("live"), QFileInfo::exists(QStringLiteral("/run/archiso")));
+    return r;
 }
 
 QVariantList System::about() const

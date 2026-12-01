@@ -184,4 +184,38 @@ QString networkKind(const QString &terse)
     return wifi ? QStringLiteral("wifi") : QStringLiteral("offline");
 }
 
+bool cpuTimes(const QString &stat, quint64 &busy, quint64 &total)
+{
+    const QStringList f = stat.section(QLatin1Char('\n'), 0, 0).simplified().split(QLatin1Char(' '));
+    if (f.size() < 5 || f.at(0) != QLatin1String("cpu"))
+        return false;
+    quint64 sum = 0, idle = 0;
+    // user nice system idle iowait irq softirq steal; guest time is already in user
+    for (int i = 1; i < f.size() && i <= 8; ++i) {
+        const quint64 value = f.at(i).toULongLong();
+        sum += value;
+        if (i == 4 || i == 5)
+            idle += value;
+    }
+    busy = sum - idle;
+    total = sum;
+    return true;
+}
+
+QVariantMap memory(const QString &meminfo)
+{
+    QHash<QString, qint64> kib;
+    const auto lines = meminfo.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const auto &line : lines)
+        kib.insert(line.section(QLatin1Char(':'), 0, 0),
+                   line.section(QLatin1Char(':'), 1).simplified().section(QLatin1Char(' '), 0, 0).toLongLong());
+    if (!kib.contains(QStringLiteral("MemTotal")))
+        return {};
+    const auto bytes = [&kib](const char *name) { return kib.value(QLatin1String(name)) * 1024; };
+    return {{"memoryTotal", bytes("MemTotal")},
+            {"memoryUsed", bytes("MemTotal") - bytes("MemAvailable")},
+            {"swapTotal", bytes("SwapTotal")},
+            {"swapUsed", bytes("SwapTotal") - bytes("SwapFree")}};
+}
+
 } // namespace parsers

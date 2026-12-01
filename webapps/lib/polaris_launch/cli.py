@@ -3,11 +3,11 @@ import argparse
 import json
 import sys
 
-from . import catalog, launcher, manage, plugins
+from . import catalog, engines, launcher, manage, plugins
 from .util import LaunchError, tr, valid_id
 
-USAGE = "polaris-launch <id> | list --json | recent --json | add | remove | set-url | install | uninstall | plugin"
-COMMANDS = ("list", "recent", "add", "remove", "set-url", "install", "uninstall", "plugin")
+USAGE = "polaris-launch <id> | list --json | recent --json | add | remove | set-url | install | uninstall | plugin | engine"
+COMMANDS = ("list", "recent", "add", "remove", "set-url", "install", "uninstall", "plugin", "engine")
 
 
 class Parser(argparse.ArgumentParser):
@@ -57,9 +57,22 @@ def run(argv):
     inst.add_argument("path")
     inst.add_argument("--trust", action="store_true")
     inst.add_argument("--replace", action="store_true")
+    engine = sub.add_parser("engine").add_subparsers(dest="action", required=True,
+                                                     parser_class=Parser)
+    engine.add_parser("status").add_argument("--json", action="store_true")
+    for name in ("install", "uninstall"):
+        engine.add_parser(name).add_argument("name")
     args = parser.parse_args(argv)
 
-    if args.command == "list":
+    if args.command == "engine":
+        if args.action != "status":
+            getattr(engines, args.action)(args.name)
+        elif args.json:
+            print(json.dumps(engines.status()))
+        else:
+            for name, state in engines.status().items():
+                print(f"{name}\t{state['source'] or '-'}\t{state['version']}")
+    elif args.command == "list":
         apps = catalog.listing()
         if args.json:
             print(json.dumps(apps, ensure_ascii=False))

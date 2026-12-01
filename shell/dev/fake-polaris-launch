@@ -77,6 +77,15 @@ def main(argv):
         print(json.dumps(list(apps.values())))
     elif command == "recent":
         print(json.dumps(state["recent"]))
+    elif command == "engine":
+        action = argv[1] if len(argv) > 1 else ""
+        if action == "status":
+            own = bool(state.get("brave"))
+            print(json.dumps({"brave": {"installed": own, "source": "user" if own else "",
+                                        "version": "1.2.3" if own else "", "progress": -1}}))
+        else:
+            state["brave"] = action == "install"
+            save(state)
     elif command == "add":
         options = dict(zip(argv[1::2], argv[2::2]))
         name, url = options.get("--name"), options.get("--url")

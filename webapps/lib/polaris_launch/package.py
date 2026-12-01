@@ -15,7 +15,7 @@ CATEGORIES = ("video", "music", "games", "tools", "custom")
 INPUT_MODES = ("dpad", "pointer", "native")
 # Names which would collide with commands or with the shell's own window.
 RESERVED = {"list", "recent", "add", "remove", "install", "uninstall", "set-url", "help",
-            "plugin", "shell"}
+            "plugin", "engine", "shell"}
 FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 # "light": the icon is a wide logo shown on a white tile
 TILES = ("light", "color")

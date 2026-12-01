@@ -14,6 +14,8 @@ class Apps : public QObject {
     Q_PROPERTY(QStringList busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // {"brave": {installed, source: ""|"user"|"system", version, progress: -1..100}}
+    Q_PROPERTY(QVariantMap engines READ engines NOTIFY enginesChanged)
 public:
     Apps(Config *config, const QString &launcher, QObject *parent = nullptr);
     static QString defaultLauncher();                       // $POLARIS_LAUNCH or "polaris-launch"
@@ -25,6 +27,12 @@ public:
     QStringList busy() const { return m_busy; }
     bool loaded() const { return m_loaded; }
     QString error() const { return m_error; }
+
+    QVariantMap engines() const { return m_engines; }
+    // the browser that can be downloaded into the home directory
+    Q_INVOKABLE void refreshEngines();
+    Q_INVOKABLE void installEngine(const QString &name);
+    Q_INVOKABLE void uninstallEngine(const QString &name);
 
     void setListJson(const QByteArray &json);
     void setRecentJson(const QByteArray &json);
@@ -54,6 +62,7 @@ signals:
     void busyChanged();
     void loadedChanged();
     void errorChanged();
+    void enginesChanged();
     void actionFinished(const QString &action, const QString &id, bool ok, const QString &message);
 
 private:
@@ -69,6 +78,9 @@ private:
     Config *m_config;
     QString m_launcher;
     QVariantList m_all, m_home, m_recent;
+    QVariantMap m_engines;
+    bool m_enginesBusy = false;
+    bool m_enginesAgain = false;
     QList<QPair<QString, qint64>> m_recentRaw;
     QStringList m_busy;
     bool m_loaded = false;

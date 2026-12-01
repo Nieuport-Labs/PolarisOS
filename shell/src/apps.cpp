@@ -370,8 +370,41 @@ void Apps::act(const QString &action, const QString &id, const QStringList &args
         if (m_busy.removeAll(id))
             emit busyChanged();
         emit actionFinished(action, id, r.ok(), r.ok() ? QString() : r.message());
-        refresh();
+        if (action.startsWith(QLatin1String("engine-")))
+            refreshEngines();
+        else
+            refresh();
     }, timeoutMs);
+}
+
+void Apps::refreshEngines()
+{
+    if (m_enginesBusy) {
+        m_enginesAgain = true; // the answer on the way may predate the change
+        return;
+    }
+    m_enginesBusy = true;
+    proc::run(this, m_launcher, {"engine", "status", "--json"}, [this](const proc::Result &r) {
+        m_enginesBusy = false;
+        const auto next = QJsonDocument::fromJson(r.out.toUtf8()).object().toVariantMap();
+        if (r.ok() && next != m_engines) {
+            m_engines = next;
+            emit enginesChanged();
+        }
+        if (std::exchange(m_enginesAgain, false))
+            refreshEngines();
+    });
+}
+
+// "engine:..." cannot collide with an application id, which has no colon
+void Apps::installEngine(const QString &name)
+{
+    act("engine-install", "engine:" + name, {"engine", "install", name}, 0);
+}
+
+void Apps::uninstallEngine(const QString &name)
+{
+    act("engine-uninstall", "engine:" + name, {"engine", "uninstall", name}, 60000);
 }
 
 void Apps::install(const QString &id) { act("install", id, {"install", id}, 0); }

@@ -15,6 +15,9 @@ A lightweight, TV-first Linux system based on Arch Linux: it boots straight into
 - Full-screen home with "continue watching" from Jellyfin, Emby and Plex (not yet tested against real servers).
 - Accounts with a PIN, a first-run wizard and a session picker.
 - Streaming services open as web apps in Chromium with an ad blocker you can turn off. Whether protected video plays, and in what resolution, is **not verified**.
+- Steam is included. Brave can be downloaded from the settings (recommended for Netflix and similar).
+- Bazaar with Flathub; compressed swap in RAM (zram) for weaker devices.
+- A settings page with processor load, memory, swap and disk space.
 - Leave any app with just a mouse (hot corner) and type into it with an on-screen keyboard.
 - Keyboard, air mouse, gamepad and phone remote; TV remote over HDMI-CEC as an experimental option.
 - Your own apps as packages, see [docs/PLUGINS.md](docs/PLUGINS.md) (Czech).
@@ -24,12 +27,13 @@ A lightweight, TV-first Linux system based on Arch Linux: it boots straight into
 2. **Virtual machine:** 4 GB RAM, 4 CPUs, boot the ISO as a CD. Video is slow, because the screen is drawn by the CPU.
 3. **USB stick** (at least 4 GB, it will be erased): write it with Rufus (DD mode) or balenaEtcher, disable Secure Boot and boot from the stick.
 
-Nothing is saved: after a restart the accounts and settings are gone.
+Nothing is saved: after a restart the accounts, settings and installed applications are gone. Everything you install
+lives in memory, so 8 GB of RAM or more is advisable for Steam or large Flatpaks. Keep the USB stick plugged in.
 
 ### Known limitations
 - No installer and no updates yet.
 - The keyboard layout is fixed to **Czech** (switch the interface language to English in the first-run wizard).
-- Steam, Brave and the Flathub repository are not included.
+- Signing in to Steam, Netflix and other services has not been tested.
 - NVIDIA runs on the open-source driver only.
 - The live image has a `root` account without a password on the local console (no SSH).
 

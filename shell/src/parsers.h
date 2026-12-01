@@ -2,6 +2,7 @@
 #pragma once
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 
 namespace parsers {
 QStringList splitTerse(const QString &line);
@@ -14,4 +15,8 @@ bool volume(const QString &out, double &volume, bool &muted);
 QVariantList sinks(const QString &status);
 // fields TYPE,STATE of "nmcli device": "wired" | "wifi" | "offline"
 QString networkKind(const QString &terse);
+// first line of /proc/stat: time spent working and in total since boot
+bool cpuTimes(const QString &stat, quint64 &busy, quint64 &total);
+// /proc/meminfo: memoryTotal, memoryUsed, swapTotal, swapUsed in bytes
+QVariantMap memory(const QString &meminfo);
 }

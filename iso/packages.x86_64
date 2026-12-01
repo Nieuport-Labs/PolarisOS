@@ -47,6 +47,15 @@ chromium
 flatpak
 bazaar
 moonlight-qt
+# Steam (multilib) a 32bitové grafické ovladače pro hry
+steam
+lib32-mesa
+lib32-vulkan-intel
+lib32-vulkan-radeon
+# komprimovaný swap v RAM
+zram-generator
+# startovní obrazovka
+plymouth
 # síť, bluetooth, zvuk
 networkmanager
 wpa_supplicant
@@ -62,7 +71,8 @@ polkit
 # písma
 noto-fonts
 noto-fonts-emoji
-noto-fonts-cjk
+# malé písmo pro čínštinu, japonštinu a korejštinu (noto-fonts-cjk má 190 MB)
+wqy-microhei
 inter-font
 # integrace do virtuálních strojů
 qemu-guest-agent
