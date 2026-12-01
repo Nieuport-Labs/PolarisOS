@@ -195,6 +195,36 @@ Item {
             home.focusDefault()
         }
     }
+    // running applications; fromApp = opened from an application, so "back" returns to it
+    function showOverview(fromApp) {
+        if (topName() === "switcher") {
+            if (fromApp)
+                topScreen().fromApp = true
+            return
+        }
+        if (fromApp)
+            closeAll() // whatever was left open in the shell predates the application
+        open("switcher", { fromApp: fromApp })
+    }
+    function backToApp() {
+        var id = Comp.lastApp
+        if (!id)
+            return
+        closeAll()
+        Comp.activate(id)
+    }
+    // the on-screen keyboard types into an application, so return to it first
+    function openKeyboard() {
+        if (!Comp.lastApp) {
+            toast(qsTr("Open an application first. The keyboard types into it."), false)
+        } else if (!Host.keyboardAvailable()) {
+            toast(qsTr("The on-screen keyboard is not installed."), true)
+        } else {
+            backToApp()
+            if (!Host.startKeyboard())
+                toast(qsTr("The on-screen keyboard could not be started."), true)
+        }
+    }
     function toggleQuick() {
         if (topName() === "quick")
             close(topScreen())
@@ -313,6 +343,7 @@ Item {
     Connections {
         target: Comp
         function onHomeRequested() { shell.goHome() }
+        function onOverviewRequested(from) { shell.showOverview(from > 0) }
         function onMenuRequested() { shell.toggleQuick() }
         function onCommandFailed(message) { shell.toast(message, true) }
     }

@@ -19,7 +19,7 @@ class TstI18n : public QObject {
     static QStringList sources()
     {
         QStringList files;
-        for (const char *dir : {"/qml", "/src"}) {
+        for (const char *dir : {"/qml", "/src", "/keyboard"}) {
             QDirIterator it(QStringLiteral(SOURCE_DIR) + dir, {"*.qml", "*.cpp"}, QDir::Files);
             while (it.hasNext())
                 files << it.next();

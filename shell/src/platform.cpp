@@ -8,6 +8,8 @@
 #include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QUrl>
 
 static QString firstFont(const QStringList &preferred)
@@ -54,6 +56,22 @@ QString Platform::remoteQr() const
         return {};
     return QStringLiteral("image://polaris/qr/")
         + QString::fromLatin1(m_url.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+}
+
+QString Platform::keyboardProgram()
+{
+    return qEnvironmentVariable("POLARIS_KEYBOARD", QStringLiteral("polaris-keyboard"));
+}
+
+bool Platform::keyboardAvailable() const
+{
+    return !QStandardPaths::findExecutable(keyboardProgram()).isEmpty();
+}
+
+bool Platform::startKeyboard()
+{
+    const QString program = QStandardPaths::findExecutable(keyboardProgram());
+    return !program.isEmpty() && QProcess::startDetached(program, {});
 }
 
 bool Platform::welcomed() const

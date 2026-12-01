@@ -1,19 +1,34 @@
-// Running applications: switch to one or close it.
+// Overview of the running applications: switch to one or close it, go home, open
+// the keyboard. Reached from the hot corner, so it works with the mouse alone.
 import QtQuick
 
 Page {
     id: page
     title: qsTr("Running apps")
     icon: "windows"
+    property bool fromApp: false         // opened over an application: "back" returns to it
     readonly property var windows: Ui.shell ? Ui.shell.openWindows : []
+    backAction: fromApp && Comp.lastApp ? function () { Ui.shell.backToApp() } : null
+    backHandler: function () {
+        if (!backAction)
+            return false
+        backAction()
+        return true
+    }
+    // the card of the application used last
     defaultItem: {
         var count = cards.count
-        return count ? cards.itemAt(0).card : null
+        for (var i = 0; i < count; ++i) {
+            var cell = cards.itemAt(i)
+            if (cell && cell.modelData.id === Comp.lastApp)
+                return cell.card
+        }
+        return count && cards.itemAt(0) ? cards.itemAt(0).card : null
     }
 
     TvFlick {
         id: flick
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top }
         contentWidth: width
         contentHeight: flow.height + Theme.px(30)
         Flow {
@@ -68,12 +83,35 @@ Page {
     }
     Label {
         visible: page.windows.length === 0
-        anchors.centerIn: parent
+        anchors.centerIn: flick
         width: Math.min(implicitWidth, parent.width - page.side * 2)
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         color: Theme.dim
         text: Comp.connected ? qsTr("No applications are running.")
                              : qsTr("Switching applications needs the Polaris compositor, which is not running.")
+    }
+    Row {
+        id: bar
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(14) }
+        height: Theme.px(52)
+        spacing: Theme.px(14)
+        Pill {
+            navId: "overview:home"; icon: "home"; text: qsTr("Home"); textSize: 16
+            anchors.verticalCenter: parent.verticalCenter
+            onActivated: Ui.shell.goHome()
+        }
+        Pill {
+            navId: "overview:keyboard"; icon: "keyboard"; text: qsTr("Keyboard"); textSize: 16
+            visible: Comp.lastApp > 0
+            anchors.verticalCenter: parent.verticalCenter
+            onActivated: Ui.shell.openKeyboard()
+        }
+        Pill {
+            navId: "overview:back"; text: qsTr("Back to app"); textSize: 16
+            visible: Comp.lastApp > 0
+            anchors.verticalCenter: parent.verticalCenter
+            onActivated: Ui.shell.backToApp()
+        }
     }
 }

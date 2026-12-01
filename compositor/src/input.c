@@ -13,6 +13,7 @@
 #include <wlr/types/wlr_keyboard.h>
 #include <wlr/types/wlr_pointer.h>
 #include <wlr/types/wlr_subcompositor.h>
+#include <wlr/types/wlr_touch.h>
 #include <xkbcommon/xkbcommon.h>
 
 #include "server.h"
@@ -210,6 +211,7 @@ void input_rebase(struct polaris_server *server) {
 static void process_motion(struct polaris_server *server, uint32_t time) {
 	cursor_show(server);
 	cursor_move_nodes(server);
+	hotcorner_motion(server);
 	/* during a button press the surface keeps receiving the motion, even
 	 * when the pointer leaves it */
 	struct wlr_seat_pointer_state *state = &server->seat->pointer_state;
@@ -240,12 +242,12 @@ static void handle_cursor_motion_absolute(struct wl_listener *listener, void *da
 	process_motion(server, event->time_msec);
 }
 
-static void handle_cursor_button(struct wl_listener *listener, void *data) {
-	struct polaris_server *server = wl_container_of(listener, server, cursor_button);
-	struct wlr_pointer_button_event *event = data;
+static void process_button(struct polaris_server *server, uint32_t time,
+		uint32_t button, enum wl_pointer_button_state button_state) {
 	server->super_alone = false;
 	cursor_show(server);
-	if (event->state == WL_POINTER_BUTTON_STATE_PRESSED) {
+	if (button_state == WL_POINTER_BUTTON_STATE_PRESSED) {
+		hotcorner_cancel(server);
 		input_rebase(server);
 		double sx, sy;
 		struct polaris_window *window;
@@ -254,11 +256,16 @@ static void handle_cursor_button(struct wl_listener *listener, void *data) {
 			window_focus(window);
 		}
 	}
-	wlr_seat_pointer_notify_button(server->seat, event->time_msec,
-		event->button, event->state);
-	if (event->state == WL_POINTER_BUTTON_STATE_RELEASED) {
+	wlr_seat_pointer_notify_button(server->seat, time, button, button_state);
+	if (button_state == WL_POINTER_BUTTON_STATE_RELEASED) {
 		input_rebase(server);
 	}
+}
+
+static void handle_cursor_button(struct wl_listener *listener, void *data) {
+	struct polaris_server *server = wl_container_of(listener, server, cursor_button);
+	struct wlr_pointer_button_event *event = data;
+	process_button(server, event->time_msec, event->button, event->state);
 }
 
 static void handle_cursor_axis(struct wl_listener *listener, void *data) {
@@ -276,6 +283,64 @@ static void handle_cursor_frame(struct wl_listener *listener, void *data) {
 	wlr_seat_pointer_notify_frame(server->seat);
 }
 
+/* ------------------------------------------------------------- touch */
+
+/* There is no wl_touch support: the first finger acts as the pointer with its
+ * left button, which is enough to operate applications and the on-screen
+ * keyboard. */
+static void touch_move(struct polaris_server *server, double x, double y,
+		uint32_t time) {
+	/* a touch screen spans the whole panel, not just the visible area */
+	wlr_cursor_warp_closest(server->cursor, NULL,
+		x * server->output_width - server->margins.left,
+		y * server->output_height - server->margins.top);
+	process_motion(server, time);
+}
+
+static void handle_touch_down(struct wl_listener *listener, void *data) {
+	struct polaris_server *server = wl_container_of(listener, server, touch_down);
+	struct wlr_touch_down_event *event = data;
+	if (server->touch_active) {
+		return;
+	}
+	server->touch_active = true;
+	server->touch_id = event->touch_id;
+	touch_move(server, event->x, event->y, event->time_msec);
+	process_button(server, event->time_msec, BTN_LEFT,
+		WL_POINTER_BUTTON_STATE_PRESSED);
+	wlr_seat_pointer_notify_frame(server->seat);
+}
+
+static void touch_release(struct polaris_server *server, int32_t id, uint32_t time) {
+	if (!server->touch_active || id != server->touch_id) {
+		return;
+	}
+	server->touch_active = false;
+	process_button(server, time, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+	wlr_seat_pointer_notify_frame(server->seat);
+}
+
+static void handle_touch_up(struct wl_listener *listener, void *data) {
+	struct polaris_server *server = wl_container_of(listener, server, touch_up);
+	struct wlr_touch_up_event *event = data;
+	touch_release(server, event->touch_id, event->time_msec);
+}
+
+static void handle_touch_cancel(struct wl_listener *listener, void *data) {
+	struct polaris_server *server = wl_container_of(listener, server, touch_cancel);
+	struct wlr_touch_cancel_event *event = data;
+	touch_release(server, event->touch_id, event->time_msec);
+}
+
+static void handle_touch_motion(struct wl_listener *listener, void *data) {
+	struct polaris_server *server = wl_container_of(listener, server, touch_motion);
+	struct wlr_touch_motion_event *event = data;
+	if (server->touch_active && event->touch_id == server->touch_id) {
+		touch_move(server, event->x, event->y, event->time_msec);
+		wlr_seat_pointer_notify_frame(server->seat);
+	}
+}
+
 void input_geometry_changed(struct polaris_server *server) {
 	if (!server->cursor) {
 		return;
@@ -285,6 +350,7 @@ void input_geometry_changed(struct polaris_server *server) {
 	wlr_cursor_map_to_region(server->cursor, &box);
 	wlr_cursor_warp_closest(server->cursor, NULL, server->cursor->x, server->cursor->y);
 	cursor_move_nodes(server);
+	hotcorner_cancel(server);
 }
 
 /* ----------------------------------------------------------- keyboard */
@@ -384,7 +450,12 @@ static void handle_key(struct wl_listener *listener, void *data) {
 			consumed = true;
 		} else {
 			server->super_alone = false;
-			cursor_hide(server);
+			/* keys typed by the on-screen keyboard under the pointer must
+			 * not make the pointer vanish */
+			if (!layer_owns_surface(server,
+					server->seat->pointer_state.focused_surface)) {
+				cursor_hide(server);
+			}
 			uint32_t modifiers = wlr_keyboard_get_modifiers(keyboard->wlr);
 			for (int i = 0; i < count && !consumed; i++) {
 				consumed = handle_global_key(server, syms[i], modifiers);
@@ -485,6 +556,7 @@ static void handle_new_input(struct wl_listener *listener, void *data) {
 		add_keyboard(server, wlr_keyboard_from_input_device(device), false);
 		break;
 	case WLR_INPUT_DEVICE_POINTER:
+	case WLR_INPUT_DEVICE_TOUCH:
 		wlr_cursor_attach_input_device(server->cursor, device);
 		break;
 	default:
@@ -570,6 +642,12 @@ void input_init(struct polaris_server *server) {
 	LISTEN(&server->cursor->events.button, &server->cursor_button, handle_cursor_button);
 	LISTEN(&server->cursor->events.axis, &server->cursor_axis, handle_cursor_axis);
 	LISTEN(&server->cursor->events.frame, &server->cursor_frame, handle_cursor_frame);
+	LISTEN(&server->cursor->events.touch_down, &server->touch_down, handle_touch_down);
+	LISTEN(&server->cursor->events.touch_up, &server->touch_up, handle_touch_up);
+	LISTEN(&server->cursor->events.touch_motion, &server->touch_motion,
+		handle_touch_motion);
+	LISTEN(&server->cursor->events.touch_cancel, &server->touch_cancel,
+		handle_touch_cancel);
 
 	LISTEN(&server->seat->events.request_set_cursor, &server->request_set_cursor,
 		handle_request_set_cursor);
@@ -604,7 +682,9 @@ void input_finish(struct polaris_server *server) {
 		&server->new_input, &server->new_virtual_keyboard,
 		&server->new_virtual_pointer, &server->cursor_motion,
 		&server->cursor_motion_absolute, &server->cursor_button,
-		&server->cursor_axis, &server->cursor_frame, &server->request_set_cursor,
+		&server->cursor_axis, &server->cursor_frame, &server->touch_down,
+		&server->touch_up, &server->touch_motion, &server->touch_cancel,
+		&server->request_set_cursor,
 		&server->request_set_shape, &server->request_set_selection,
 		&server->request_set_primary_selection, &server->request_start_drag,
 		&server->start_drag,

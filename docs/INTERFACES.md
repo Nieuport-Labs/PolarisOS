@@ -6,7 +6,7 @@ Plán a design: `../design/polaris-koncepty.html` (klikatelný vzor vzhledu).
 | Adresář | Co dodává | Jazyk |
 |---|---|---|
 | `compositor/` | `polaris-compositor`, `polarisctl` | C, wlroots 0.20, meson |
-| `shell/` | `polaris-shell` | C++/QML, Qt6, CMake |
+| `shell/` | `polaris-shell`, `polaris-keyboard` | C++/QML, Qt6, layer-shell-qt, CMake |
 | `webapps/` | `polaris-launch`, katalog, politiky prohlížeče, rozšíření | Python (jen stdlib), JS (MV3) |
 | `inputd/` | `polaris-inputd` | Python (stdlib, evdev, aiohttp, libcec) |
 | `iso/` | archiso profil, balíčky (až po M1–M3) | shell |
@@ -23,7 +23,7 @@ Chybějící soubor, klíč nebo vadný JSON = výchozí hodnota, nikdy pád. Za
   "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0},
   "surround": {"mode": "black", "color": "#2a1d14", "image": ""},
   "ui": {"layout": "kino", "accent": "#4f8cff", "wallpaper": "midnight", "language": "cs",
-         "favorites": [], "tileSize": "medium", "wallpaperImage": ""},
+         "favorites": [], "tileSize": "medium", "wallpaperImage": "", "hotCorner": "top-left"},
   "browser": {"engine": "auto", "adblock": true, "adblockProvider": "builtin"},
   "remote": {"phone": false, "port": 8787},
   "experimental": {"cec": false, "cecPowerSync": false}
@@ -32,6 +32,7 @@ Chybějící soubor, klíč nebo vadný JSON = výchozí hodnota, nikdy pád. Za
 - `overscan`: fyzické pixely výstupu. **Žádný umělý horní limit**; jediné omezení: vnitřní plocha zůstane aspoň 640×360.
 - `surround.mode`: `black` | `color` | `blur` (`image` = cesta k PNG; prázdné nebo nečitelné = černá).
 - `ui.wallpaperImage`: vlastní obrázek, má přednost před `ui.wallpaper`. Prázdné `ui.favorites` = výchozí nainstalované aplikace.
+- `ui.hotCorner`: `top-left` (výchozí) | `top-right` | `off`. Aktivní roh pro myš, viz níže. Compositor ho čte při startu, shell ho po připojení a po každé změně posílá příkazem `set_hot_corner`.
 - `ui.layout`: `kino` (koncept A) | `panel` (koncept C). `wallpaper`: `midnight` | `lagoon` | `graphite`. `tileSize`: `small|medium|large`.
 - `browser.engine`: `auto` (Brave, jinak Chromium) | `brave` | `chromium`. `adblockProvider`: `builtin` (Brave Shields) | `ublock` (uBlock Origin Lite).
 - `experimental.*` je vždy **výchozí vypnuté**. `cec` = ovládání TV ovladačem; `cecPowerSync` = probouzení/uspávání spolu s TV.
@@ -43,23 +44,38 @@ Požadavek `{"cmd": "...", ...}` → odpověď `{"ok": true, ...}` nebo `{"ok": 
 
 | cmd | parametry | odpověď / účinek |
 |---|---|---|
-| `get_state` | | `output {width,height}`, `overscan`, `surround`, `calibration`, `windows`, `active` |
+| `get_state` | | `output {width,height}`, `overscan`, `surround`, `calibration`, `hot_corner`, `windows`, `active` |
 | `set_overscan` | `top,right,bottom,left` | okamžitě překreslí a překonfiguruje všechna okna; vrací skutečně použité (oříznuté) hodnoty v `overscan` |
 | `set_surround` | `mode`, `color?`, `image?` | |
 | `set_calibration` | `enabled: bool` | obrazec (rámeček + rohové šipky) na hraně vnitřní plochy, nad vším |
+| `set_hot_corner` | `corner`: `top-left` \| `top-right` \| `off` | změní aktivní roh za běhu; vrací `corner` |
 | `list_windows` | | `windows: [{id, pid, app_id, title, active, home}]` |
 | `activate` | `id` | |
 | `close` | `id?` (bez id aktivní; domovské okno zavřít nejde) | |
 | `home` | | přepne na shell |
 | `subscribe` | | spojení dál dostává události `{"event": "..."}` |
 
-Události: `windows` (s polem `windows`), `home`, `menu`, `state` (po změně ořezu/okolí).
+Události: `windows` (s polem `windows`), `home`, `menu`, `overview` (s polem `from`), `state` (po změně ořezu/okolí/rohu).
 
 Spuštění: `polaris-compositor [--config PATH] -- <příkaz shellu...>`. Compositor ukládání konfigurace neřeší (jen čte při startu). Domovské okno = `app_id` `polaris-shell`.
 
-Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (jako maximalizované; „fullscreen“ jen když si o něj řekne). `get_state` vrací `output` (fyzický) i `inner`. Událost `state` nese `output`, `inner`, `overscan`, `surround`, `calibration`. Globální klávesy: `XF86HomePage` a samostatný stisk `Super` → domů; `Super+Q` → zavřít aktivní; `XF86Menu`/`Menu` → aktivuje domů a pošle `menu`; `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
+Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (jako maximalizované; „fullscreen“ jen když si o něj řekne). `get_state` vrací `output` (fyzický) i `inner`. Událost `state` nese `output`, `inner`, `overscan`, `surround`, `calibration`, `hot_corner`. Globální klávesy: `XF86HomePage` a samostatný stisk `Super` → domů; `Super+Q` → zavřít aktivní; `XF86Menu`/`Menu` → aktivuje domů a pošle `menu`; `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
 
 `polarisctl <cmd> [klíč=hodnota ...]` vypíše JSON odpověď.
+
+## Aktivní roh
+Ukazatel, který zůstane asi 0,9 s ve čtverci 12 × 12 px v nastaveném rohu **vnitřní** plochy (nad libovolným oknem), přepne na shell a compositor pošle `{"event": "overview", "from": <id okna>}`; `from` je `null`, pokud už byl v popředí shell. Událost `home` se při tom neposílá. Během čekání compositor kreslí v rohu rostoucí čtvrtkruh.
+- Odpočet spouští jen pohyb ukazatele. Odjetí z rohu nebo stisk tlačítka ho zruší; další spuštění je možné až po opuštění rohu.
+- Nespustí se se stisknutým tlačítkem (tažení), během kalibrace, bez domovského okna ani samotnou změnou ořezu.
+- Shell na událost otevře přehled spuštěných aplikací (přepnout, zavřít, Domů, Klávesnice, Zpět do aplikace). „Zpět“ a Esc se vracejí do aplikace, pokud `from` není `null`.
+
+## `polaris-keyboard`
+Klávesnice na obrazovce nad aplikacemi (`/usr/bin/polaris-keyboard`, bez parametrů). Plocha wlr-layer-shell (`top`, u dolní hrany vnitřní plochy) s `keyboard_interactivity: none`, takže klávesový fokus zůstává aplikaci; píše do ní programem `wtype` (text přes stdin, klávesy jako pole argumentů, nikdy shell).
+- Opětovné spuštění ji zavře (zámek a socket `$XDG_RUNTIME_DIR/polaris-keyboard.{lock,sock}`).
+- Sama skončí po události `home`, `menu` nebo `overview` a když se do popředí dostane shell.
+- Shell ji spouští z přehledu a z rychlého nastavení, vždy po návratu do naposledy použité aplikace. Pro vývoj ji nahradí `POLARIS_KEYBOARD`, `wtype` nahradí `POLARIS_WTYPE`.
+- Ovládá se myší nebo dotykem. Ovládání samotné klávesnice šipkami a dálkovým ovladačem není součástí.
+- Dotyk compositor zatím nepředává jako `wl_touch`: první prst funguje jako ukazatel s levým tlačítkem.
 
 ## Katalog aplikací
 Každá aplikace je balíček `<id>/polaris-app.json` (formát: `PLUGINS.md`). Systémové jsou v `/usr/share/polaris/apps/`, uživatelské v `$XDG_DATA_HOME/polaris/apps/` (uživatel přebíjí podle `id`). Pro vývoj `POLARIS_CATALOG_DIRS` (oddělené `:`). Adresy vlastních serverů: `$XDG_CONFIG_HOME/polaris/webapps.json`.

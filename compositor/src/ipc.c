@@ -152,6 +152,8 @@ static void add_state(struct polaris_server *server, json_object *object) {
 	json_object_object_add(object, "surround", surround_json(server));
 	json_object_object_add(object, "calibration",
 		json_object_new_boolean(server->calibration));
+	json_object_object_add(object, "hot_corner", json_object_new_string(
+		config_hot_corner_name(server->config.hot_corner)));
 }
 
 void ipc_event_state(struct polaris_server *server) {
@@ -263,9 +265,29 @@ static json_object *cmd_set_calibration(struct polaris_server *server,
 		return reply_error("enabled must be true or false");
 	}
 	server->calibration = json_object_get_boolean(enabled);
+	hotcorner_cancel(server);
 	decor_update(server);
 	ipc_event_state(server);
 	return reply_ok();
+}
+
+static json_object *cmd_set_hot_corner(struct polaris_server *server,
+		json_object *request) {
+	const char *text = NULL;
+	enum hot_corner corner;
+	if (get_text(request, "corner", &text) != 1 ||
+			!config_parse_hot_corner(text, &corner)) {
+		return reply_error("corner must be top-left, top-right or off");
+	}
+	if (corner != server->config.hot_corner) {
+		server->config.hot_corner = corner;
+		hotcorner_cancel(server);
+		ipc_event_state(server);
+	}
+	json_object *reply = reply_ok();
+	json_object_object_add(reply, "corner",
+		json_object_new_string(config_hot_corner_name(corner)));
+	return reply;
 }
 
 static json_object *cmd_activate(struct polaris_server *server, json_object *request) {
@@ -351,6 +373,8 @@ static json_object *handle_request(struct ipc_client *client, const char *line) 
 		reply = cmd_set_surround(server, request);
 	} else if (strcmp(cmd, "set_calibration") == 0) {
 		reply = cmd_set_calibration(server, request);
+	} else if (strcmp(cmd, "set_hot_corner") == 0) {
+		reply = cmd_set_hot_corner(server, request);
 	} else if (strcmp(cmd, "list_windows") == 0) {
 		reply = reply_ok();
 		json_object_object_add(reply, "windows", window_list_json(server));

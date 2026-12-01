@@ -7,6 +7,7 @@ NavScope {
     opaque: true
     property string title
     property string icon
+    property var backAction: null        // what "Back" does instead of closing
     property alias actions: actionRow.data
     default property alias content: body.data
     readonly property real side: Theme.px(40)
@@ -26,7 +27,7 @@ NavScope {
         anchors { right: parent.right; rightMargin: page.side; top: parent.top; topMargin: Theme.px(22) }
         spacing: Theme.px(10)
         Row { id: actionRow; spacing: Theme.px(10) }
-        Pill { navId: "page:back"; text: qsTr("Back"); onActivated: page.closeRequested() }
+        Pill { navId: "page:back"; text: qsTr("Back"); onActivated: page.backAction ? page.backAction() : page.closeRequested() }
     }
     Item {
         id: body

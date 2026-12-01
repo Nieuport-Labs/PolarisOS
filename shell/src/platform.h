@@ -25,6 +25,10 @@ public:
 
     Q_INVOKABLE void refreshRemote();
     Q_INVOKABLE void setWelcomed();
+    // the on-screen keyboard for applications; running it again closes it
+    Q_INVOKABLE bool keyboardAvailable() const;
+    Q_INVOKABLE bool startKeyboard();
+    static QString keyboardProgram();
     // folders first, then pictures; "" lists the starting places
     Q_INVOKABLE QVariantList listPictures(const QString &dir) const;
     Q_INVOKABLE QString parentDir(const QString &dir) const;

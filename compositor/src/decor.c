@@ -30,6 +30,7 @@ struct pixel_buffer {
 	struct wlr_buffer base;
 	uint32_t *data;
 	size_t stride;
+	uint32_t format;
 };
 
 struct decor {
@@ -57,7 +58,7 @@ static bool pixel_buffer_begin_access(struct wlr_buffer *base, uint32_t flags,
 		return false;
 	}
 	*data = buffer->data;
-	*format = DRM_FORMAT_XRGB8888;
+	*format = buffer->format;
 	*stride = buffer->stride;
 	return true;
 }
@@ -180,9 +181,38 @@ static struct pixel_buffer *blur_image(const char *path, int width, int height,
 	wlr_buffer_init(&buffer->base, &pixel_buffer_impl, bw, bh);
 	buffer->data = padded;
 	buffer->stride = (size_t)bw * 4;
+	buffer->format = DRM_FORMAT_XRGB8888;
 	*small_width = w;
 	*small_height = h;
 	return buffer;
+}
+
+struct wlr_buffer *decor_buffer_from_cairo(cairo_surface_t *surface) {
+	cairo_surface_flush(surface);
+	const unsigned char *pixels = cairo_image_surface_get_data(surface);
+	if (!pixels) {
+		return NULL;
+	}
+	int width = cairo_image_surface_get_width(surface);
+	int height = cairo_image_surface_get_height(surface);
+	int stride = cairo_image_surface_get_stride(surface);
+	struct pixel_buffer *buffer = calloc(1, sizeof(*buffer));
+	uint32_t *data = calloc((size_t)width * height, 4);
+	if (!buffer || !data) {
+		free(buffer);
+		free(data);
+		return NULL;
+	}
+	for (int y = 0; y < height; y++) {
+		memcpy(data + (size_t)y * width, pixels + (size_t)y * stride,
+			(size_t)width * 4);
+	}
+	/* cairo and wlroots both expect premultiplied alpha */
+	wlr_buffer_init(&buffer->base, &pixel_buffer_impl, width, height);
+	buffer->data = data;
+	buffer->stride = (size_t)width * 4;
+	buffer->format = DRM_FORMAT_ARGB8888;
+	return &buffer->base;
 }
 
 static void drop_blur(struct polaris_server *server) {

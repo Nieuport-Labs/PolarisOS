@@ -27,7 +27,8 @@ polaris-compositor [--config PATH] [--mode WxH[@Hz]] [--debug] -- polaris-shell
   restart the whole session. On SIGTERM/SIGINT it stops the shell and exits with 0.
 * The shell is started once Xwayland is ready (10 s at most) and gets
   `WAYLAND_DISPLAY`, `DISPLAY`, `POLARIS_SOCKET`, `XDG_CURRENT_DESKTOP=Polaris`.
-* The config file is only read, at start. Saving is the shell's job.
+* The config file is only read, at start. Saving is the shell's job; it applies
+  changes over IPC.
 * Keyboard layout comes from `XKB_DEFAULT_LAYOUT` etc. (e.g. `cz`); cursor from
   `XCURSOR_THEME` / `XCURSOR_SIZE`. `POLARIS_CURSOR_TIMEOUT` is the idle time in ms
   before the pointer hides again (default 5000, 0 = never).
@@ -79,7 +80,21 @@ output size and shows that. `set_surround` reloads the file, `set_overscan` does
 * Only the active application is shown; hidden ones are `suspended`.
 * A new application comes to the front; closing it returns to the previously used one.
 * Layer shell is supported inside the inner area; exclusive zones do not shrink
-  application windows.
+  application windows. A surface with keyboard interactivity "none" (the
+  on-screen keyboard) can be clicked without taking the keyboard from the
+  application. Whatever sticks out of the visible area is covered by the surround.
+* The pointer does not hide on key presses while it rests on a layer surface, so
+  that it stays put while typing on the on-screen keyboard.
+* Touch screens: no `wl_touch`; the first finger moves the pointer and holds the
+  left button. Touch coordinates span the whole panel and are shifted by the crop.
+
+## Hot corner
+
+`ui.hotCorner` in the config (`top-left` by default, `top-right`, `off`) or
+`set_hot_corner` at run time. See "Aktivní roh" in INTERFACES.md for the rules. A
+quarter circle drawn by the compositor grows from the corner while the pointer
+rests there. `POLARIS_HOT_CORNER_MS` changes the dwell time (default 900, used by
+the tests).
 
 ## IPC notes
 
@@ -135,4 +150,9 @@ X11), and check `grim` screenshots pixel by pixel.
 * A capture tool that binds the output before the screencopy manager would be told the
   inner size. Any client can use screencopy and virtual input; there is no sandboxing.
 * No fractional scaling / output scale (scale is 1), no idle/DPMS handling, no
-  xdg-activation, pointer constraints, touch or tablet support.
+  xdg-activation, pointer constraints, `wl_touch` or tablet support. The touch
+  to pointer translation is **not tested at all**: the headless backend has no
+  touch devices.
+* A game that grabs the pointer cannot be confined (no pointer constraints), so the
+  hot corner stays reachable. Should that protocol be added, the corner must keep
+  working with a locked pointer.

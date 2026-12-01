@@ -584,6 +584,199 @@ private slots:
         QTRY_VERIFY(m_fake->commands().contains("close"));
     }
 
+private:
+    QPoint pointOf(const QString &navId)
+    {
+        QQuickItem *item = nullptr;
+        std::function<void(QQuickItem *)> search = [&](QQuickItem *root) {
+            if (root->isVisible() && root->property("navId").toString() == navId)
+                item = root;
+            const auto children = root->childItems();
+            for (auto *c : children)
+                search(c);
+        };
+        search(m_window->contentItem());
+        if (!item) {
+            qWarning() << "not on screen:" << navId;
+            return {-1, -1};
+        }
+        return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    }
+    void click(const QString &navId)
+    {
+        QTest::qWait(250); // layout and focus animations
+        const QPoint p = pointOf(navId);
+        QVERIFY2(p.x() >= 0, qPrintable(navId));
+        QTest::mouseMove(m_window, p - QPoint(2, 2));
+        QTest::mouseMove(m_window, p);
+        QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, p);
+        QCoreApplication::processEvents();
+    }
+    QJsonObject lastRequest(const QString &cmd)
+    {
+        for (auto it = m_fake->requests.crbegin(); it != m_fake->requests.crend(); ++it)
+            if (it->value("cmd").toString() == cmd)
+                return *it;
+        return {};
+    }
+    // the compositor switched to the shell because the pointer rested in the corner
+    void hotCornerFrom(int window)
+    {
+        QJsonArray windows = m_fake->windows;
+        QJsonObject home = windows.at(0).toObject();
+        home["active"] = true;
+        windows[0] = home;
+        m_fake->event({{"event", "windows"}, {"windows", windows}});
+        m_fake->event({{"event", "overview"}, {"from", window ? QJsonValue(window) : QJsonValue()}});
+    }
+    void fakeKeyboard()
+    {
+        const QString program = m_dir->path() + "/keyboard";
+        QFile script(program);
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\necho started >> \"$0.log\"\n");
+        script.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        qputenv("POLARIS_KEYBOARD", program.toUtf8());
+    }
+    int keyboardStarts()
+    {
+        QFile f(m_dir->path() + "/keyboard.log");
+        return f.open(QIODevice::ReadOnly) ? f.readAll().count('\n') : 0;
+    }
+
+private slots:
+    void overviewFromTheHotCornerWithArrows()
+    {
+        start();
+        js("open('settings')");
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        QCOMPARE(js("stack.length").toInt(), 1);
+        QTRY_COMPARE(focus(), "window:2");
+        const QStringList ids = navIds();
+        for (const char *id : {"close:2", "overview:home", "overview:keyboard", "overview:back"})
+            QVERIFY2(ids.contains(id), id);
+        // a second trigger changes nothing
+        hotCornerFrom(0);
+        QTest::qWait(80);
+        QCOMPARE(js("stack.length").toInt(), 1);
+        // Escape goes back to the application
+        m_fake->requests.clear();
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        QVERIFY(walkTo("overview:home", {Qt::Key_Down, Qt::Key_Down, Qt::Key_Left, Qt::Key_Left}));
+        m_fake->requests.clear();
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "home");
+        QTest::qWait(60);
+        QVERIFY(!m_fake->commands().contains("activate"));
+    }
+
+    void overviewFromTheShellJustCloses()
+    {
+        start();
+        js("open('settings')");
+        hotCornerFrom(0);
+        QTRY_COMPARE(screen(), "switcher");
+        m_fake->requests.clear();
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "settings");
+        QTest::qWait(60);
+        QVERIFY(!m_fake->commands().contains("activate"));
+    }
+
+    void overviewWithTheMouseAlone()
+    {
+        start();
+        fakeKeyboard();
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        click("window:2");
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        click("close:2");
+        QTRY_COMPARE(lastRequest("close").value("id").toInt(), 2);
+        m_fake->requests.clear();
+        click("overview:back");
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        m_fake->requests.clear();
+        click("page:back");
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        m_fake->requests.clear();
+        click("overview:keyboard");
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        QTRY_COMPARE(keyboardStarts(), 1);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        click("overview:home");
+        QCOMPARE(screen(), "home");
+        qunsetenv("POLARIS_KEYBOARD");
+    }
+
+    void keyboardFromTheQuickPanel()
+    {
+        start();
+        fakeKeyboard();
+        m_fake->event({{"event", "menu"}});
+        QTRY_COMPARE(screen(), "quick");
+        QVERIFY(walkTo("quick:keyboard", {Qt::Key_Down, Qt::Key_Down, Qt::Key_Down}));
+        m_fake->requests.clear();
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        QTRY_COMPARE(keyboardStarts(), 1);
+        // not installed: stay in the shell and say so
+        qputenv("POLARIS_KEYBOARD", "/nonexistent/keyboard");
+        js("open('quick')");
+        m_fake->requests.clear();
+        js("openKeyboard()");
+        QCOMPARE(screen(), "quick");
+        // nothing to type into
+        fakeKeyboard();
+        m_fake->event({{"event", "windows"}, {"windows", QJsonArray{m_fake->windows.at(0)}}});
+        QTRY_COMPARE(m_context->compositor.lastApp(), 0);
+        js("openKeyboard()");
+        QCOMPARE(screen(), "quick");
+        js("goHome()");
+        js("open('switcher')");
+        QVERIFY(!navIds().contains("overview:keyboard"));
+        QVERIFY(!navIds().contains("overview:back"));
+        QTest::qWait(100);
+        QCOMPARE(keyboardStarts(), 1);
+        QVERIFY(!m_fake->commands().contains("activate"));
+        qunsetenv("POLARIS_KEYBOARD");
+    }
+
+    void hotCornerSetting()
+    {
+        start();
+        QTRY_COMPARE(lastRequest("set_hot_corner").value("corner").toString(), "top-left");
+        js("open('settings', { page: 'remote' })");
+        QVERIFY(navIds().contains("hotcorner:top-right"));
+        click("hotcorner:top-right");
+        QCOMPARE(m_context->config.value("ui.hotCorner").toString(), "top-right");
+        QTRY_COMPARE(lastRequest("set_hot_corner").value("corner").toString(), "top-right");
+        click("hotcorner:off");
+        QTRY_COMPARE(lastRequest("set_hot_corner").value("corner").toString(), "off");
+        // other settings do not repeat it
+        m_fake->requests.clear();
+        m_context->config.set("ui.tileSize", "large");
+        QTest::qWait(60);
+        QVERIFY(!m_fake->commands().contains("set_hot_corner"));
+    }
+
     void storeAddsOwnApplication()
     {
         start();

@@ -282,6 +282,29 @@ QImage icon(const QString &name, const QColor &color, int size)
         poly({{8, 5.5}, {21, 5.5}, {21, 18.5}, {8, 18.5}, {2.5, 12}}, true);
         line(11.5, 9.5, 16.5, 14.5);
         line(16.5, 9.5, 11.5, 14.5);
+    } else if (name == "keyboard") {
+        box(2.5, 6, 19, 12, 3);
+        for (qreal x : {6.5, 10.0, 14.0, 17.5})
+            dot(x, 10, 1.0);
+        line(8, 14, 16, 14);
+    } else if (name == "close") {
+        line(6, 6, 18, 18);
+        line(18, 6, 6, 18);
+    } else if (name == "enter") {
+        poly({{19.5, 5.5}, {19.5, 13}, {5, 13}});
+        poly({{9.5, 8.5}, {5, 13}, {9.5, 17.5}});
+    } else if (name == "left") {
+        line(5, 12, 19, 12);
+        poly({{10.5, 6.5}, {5, 12}, {10.5, 17.5}});
+    } else if (name == "right") {
+        line(5, 12, 19, 12);
+        poly({{13.5, 6.5}, {19, 12}, {13.5, 17.5}});
+    } else if (name == "up") {
+        line(12, 5, 12, 19);
+        poly({{6.5, 10.5}, {12, 5}, {17.5, 10.5}});
+    } else if (name == "down") {
+        line(12, 5, 12, 19);
+        poly({{6.5, 13.5}, {12, 19}, {17.5, 13.5}});
     } else if (name == "shift") {
         poly({{12, 3.5}, {20, 12}, {15.5, 12}, {15.5, 20}, {8.5, 20}, {8.5, 12}, {4, 12}}, true);
     } else {

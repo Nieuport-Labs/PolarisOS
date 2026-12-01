@@ -1,5 +1,5 @@
 /* Virtual pointer driver for the tests.
- * usage: vptr [abs X Y W H | move DX DY | click | sleep MS]... */
+ * usage: vptr [abs X Y W H | move DX DY | click | press | release | sleep MS]... */
 #include <linux/input-event-codes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +54,9 @@ int main(int argc, char *argv[]) {
 			zwlr_virtual_pointer_v1_button(pointer, time++, BTN_LEFT, 1);
 			zwlr_virtual_pointer_v1_frame(pointer);
 			zwlr_virtual_pointer_v1_button(pointer, time++, BTN_LEFT, 0);
+		} else if (!strcmp(argv[i], "press") || !strcmp(argv[i], "release")) {
+			zwlr_virtual_pointer_v1_button(pointer, time++, BTN_LEFT,
+				argv[i][0] == 'p');
 		} else if (!strcmp(argv[i], "sleep") && i + 1 < argc) {
 			wl_display_roundtrip(display);
 			usleep(atoi(argv[++i]) * 1000);

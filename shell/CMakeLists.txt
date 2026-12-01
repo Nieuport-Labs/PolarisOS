@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick Network Svg)
+find_package(LayerShellQt REQUIRED)
 qt_standard_project_setup(REQUIRES 6.6)
 include(GNUInstallDirs)
 include(CTest)
@@ -52,7 +53,21 @@ target_link_libraries(polaris_ui PUBLIC Qt6::Quick)
 qt_add_executable(polaris-shell src/main.cpp src/screenshots.cpp)
 target_link_libraries(polaris-shell PRIVATE polaris_core polaris_uiplugin)
 
-install(TARGETS polaris-shell RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# --- on-screen keyboard for applications --------------------------------------
+qt_add_library(polaris_kbd STATIC keyboard/typer.cpp keyboard/session.cpp)
+target_include_directories(polaris_kbd PUBLIC keyboard)
+target_link_libraries(polaris_kbd PUBLIC polaris_core)
+target_compile_options(polaris_kbd PRIVATE -Wall -Wextra)
+set_source_files_properties(keyboard/Keyboard.qml PROPERTIES QT_RESOURCE_ALIAS Keyboard.qml)
+qt_add_library(polaris_kbd_ui STATIC)
+qt_add_qml_module(polaris_kbd_ui URI PolarisKeyboard VERSION 1.0 RESOURCE_PREFIX /qt/qml
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PolarisKeyboard"
+    NO_CACHEGEN QML_FILES keyboard/Keyboard.qml)
+target_link_libraries(polaris_kbd_ui PUBLIC Qt6::Quick)
+qt_add_executable(polaris-keyboard keyboard/main.cpp)
+target_link_libraries(polaris-keyboard PRIVATE polaris_kbd polaris_kbd_uiplugin LayerShellQt::Interface)
+
+install(TARGETS polaris-shell polaris-keyboard RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/polaris-shell.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES "${POLARIS_BRANDING_DIR}/icon.svg" RENAME polaris-shell.svg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)

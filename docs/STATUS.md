@@ -32,6 +32,7 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 - **Účty:** přihlašovací obrazovka s výběrem účtu a volitelným PINem, přepnutí účtu a odhlášení v nabídce napájení, správa v Nastavení → Účty. Návrh: každý účet je samostatný uživatel Linuxu (vlastní aplikace, přihlášení do služeb a vzhled); ořez a síť společné pro zařízení (dnes jsou v uživatelské konfiguraci, nutná změna `INTERFACES.md`); přihlášení přes greetd s vlastní obrazovkou.
 
 ### Doplnění zadání (v maketě)
+- **Hotovo ve zdrojích** (ověřeno jen v kontejneru, ISO se znovu nesestavovalo): aktivní roh s přehledem aplikací a klávesnice `polaris-keyboard` nad aplikacemi.
 - **Chyba v současném ISO:** jen s myší nejde odejít z aplikace (GeForce NOW). Řešení: aktivní roh (po chvíli otevře spuštěné aplikace se zavřením, Domů a klávesnicí); musí ho obsloužit compositor nad všemi okny i při zachyceném kurzoru; roh jde změnit nebo vypnout.
 - Profil a napájení jsou jedno tlačítko.
 - Klávesnice na obrazovce jde vyvolat odkudkoli, i nad aplikacemi (překryvná vrstva, psaní přes virtual-keyboard).

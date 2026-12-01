@@ -3,6 +3,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 
+static bool isApplication(const QVariantMap &window)
+{
+    return !window.value("home").toBool() && window.value("app_id").toString() != QLatin1String("polaris-shell");
+}
+
 CompositorClient::CompositorClient(const QString &path, QObject *parent) : QObject(parent), m_path(path)
 {
     m_retry.setInterval(2000);
@@ -97,6 +102,8 @@ void CompositorClient::handleLine(const QByteArray &line)
             emit homeRequested();
         else if (e == QLatin1String("menu"))
             emit menuRequested();
+        else if (e == QLatin1String("overview"))
+            emit overviewRequested(o.value("from").toInt());
         else if (e == QLatin1String("windows"))
             setWindows(o.value("windows").toArray());
         else if (e == QLatin1String("state"))
@@ -127,7 +134,29 @@ void CompositorClient::setWindows(const QJsonArray &a)
     if (next == m_windows)
         return;
     m_windows = next;
+    for (const auto &v : next) {
+        const QVariantMap w = v.toMap();
+        if (w.value("active").toBool() && isApplication(w)) {
+            const int id = w.value("id").toInt();
+            m_recent.removeAll(id);
+            m_recent.append(id);
+        }
+    }
+    if (next.isEmpty()) // disconnected: ids start over with a new compositor
+        m_recent.clear();
     emit windowsChanged();
+}
+
+int CompositorClient::lastApp() const
+{
+    QList<int> running;
+    for (const auto &v : m_windows)
+        if (isApplication(v.toMap()))
+            running << v.toMap().value("id").toInt();
+    for (auto it = m_recent.crbegin(); it != m_recent.crend(); ++it)
+        if (running.contains(*it))
+            return *it;
+    return running.isEmpty() ? 0 : running.constLast();
 }
 
 void CompositorClient::activate(int id)

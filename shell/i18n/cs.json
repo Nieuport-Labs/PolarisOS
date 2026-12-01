@@ -228,5 +228,16 @@
   "folder": "složka",
   "just now": "právě teď",
   "not running": "neběží",
-  "yesterday": "včera"
+  "yesterday": "včera",
+  "Keyboard": "Klávesnice",
+  "Back to app": "Zpět do aplikace",
+  "Open an application first. The keyboard types into it.": "Nejdřív otevři aplikaci, klávesnice píše do ní.",
+  "The on-screen keyboard is not installed.": "Klávesnice na obrazovce není nainstalovaná.",
+  "The on-screen keyboard could not be started.": "Klávesnici na obrazovce se nepodařilo spustit.",
+  "Hot corner for the mouse": "Aktivní roh pro myš",
+  "Top left": "Vlevo nahoře",
+  "Top right": "Vpravo nahoře",
+  "Rest the pointer in this corner for a moment to see running applications, Home and the keyboard, even over a full screen application.": "Nech ukazatel chvíli v tomto rohu a zobrazí se spuštěné aplikace, Domů a klávesnice, i nad aplikací na celou obrazovku.",
+  "Close keyboard": "Zavřít klávesnici",
+  "wtype is missing or failed, nothing was typed.": "Nástroj wtype chybí nebo selhal, nic se nenapsalo."
 }

@@ -56,6 +56,40 @@ private slots:
         QTRY_COMPARE(menu.count(), 1);
         QTRY_COMPARE(c.windows().size(), 1);
     }
+    void overviewEventAndLastApplication()
+    {
+        auto windows = [](int active, bool netflix = true) {
+            QJsonArray a{QJsonObject{{"id", 1}, {"app_id", "polaris-shell"}, {"home", true}, {"active", active == 1}}};
+            if (netflix)
+                a << QJsonObject{{"id", 2}, {"app_id", "polaris-netflix"}, {"active", active == 2}};
+            a << QJsonObject{{"id", 3}, {"app_id", "polaris-spotify"}, {"active", active == 3}};
+            return a;
+        };
+        FakeCompositor f;
+        f.windows = windows(2);
+        QVERIFY(f.listen(dir.filePath("o.sock")));
+        CompositorClient c(dir.filePath("o.sock"));
+        c.start();
+        QTRY_COMPARE(c.windows().size(), 3);
+        QCOMPARE(c.lastApp(), 2);
+        QSignalSpy overview(&c, &CompositorClient::overviewRequested);
+        f.event({{"event", "windows"}, {"windows", windows(1)}});
+        f.event({{"event", "overview"}, {"from", 2}});
+        f.event({{"event", "overview"}, {"from", QJsonValue::Null}});
+        QTRY_COMPARE(overview.count(), 2);
+        QCOMPARE(overview.at(0).at(0).toInt(), 2);
+        QCOMPARE(overview.at(1).at(0).toInt(), 0);
+        QCOMPARE(c.lastApp(), 2); // the shell is not an application
+        f.event({{"event", "windows"}, {"windows", windows(3)}});
+        QTRY_COMPARE(c.lastApp(), 3);
+        f.event({{"event", "windows"}, {"windows", windows(2)}});
+        QTRY_COMPARE(c.lastApp(), 2);
+        // closed: back to the one used before it
+        f.event({{"event", "windows"}, {"windows", windows(1, false)}});
+        QTRY_COMPARE(c.lastApp(), 3);
+        f.event({{"event", "windows"}, {"windows", QJsonArray{QJsonObject{{"id", 1}, {"home", true}}}}});
+        QTRY_COMPARE(c.lastApp(), 0);
+    }
     void repliesMatchRequestOrderWithEventsInterleaved()
     {
         FakeCompositor f;

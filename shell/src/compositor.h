@@ -13,6 +13,8 @@ class CompositorClient : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
+    // the application shown last (0 if none is running): where "back" leads
+    Q_PROPERTY(int lastApp READ lastApp NOTIFY windowsChanged)
 public:
     using Reply = std::function<void(const QJsonObject &)>;
 
@@ -25,6 +27,7 @@ public:
     bool connected() const { return m_ready; }
     QVariantList windows() const { return m_windows; }
     QSize outputSize() const { return m_output; }
+    int lastApp() const;
     void request(const QJsonObject &cmd, Reply reply = {});
 
     Q_INVOKABLE void activate(int id);
@@ -37,6 +40,8 @@ signals:
     void outputChanged();
     void homeRequested();
     void menuRequested();
+    // the pointer rested in the hot corner; from = the window left, 0 if it was the shell
+    void overviewRequested(int from);
     void commandFailed(const QString &message);
 
 private:
@@ -53,6 +58,7 @@ private:
     QQueue<Reply> m_pending;
     QByteArray m_buffer;
     QVariantList m_windows;
+    QList<int> m_recent;        // application windows, most recently shown last
     QSize m_output;
     bool m_ready = false;
 };

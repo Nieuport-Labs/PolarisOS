@@ -1,5 +1,7 @@
 # polaris-shell – domovská obrazovka PolarisOS
 
+Dva programy: `polaris-shell` a klávesnice nad aplikacemi `polaris-keyboard` (níže).
+
 Qt 6 (C++ a QML). Domovská obrazovka ve dvou rozloženích (`kino`, `panel`), nastavení, Store,
 přepínač aplikací, rychlé nastavení a klávesnice na obrazovce. Vše se ovládá šipkami, OK (Enter)
 a Zpět (Esc), funguje i myš. Wayland `app_id` je `polaris-shell`. Čeština je výchozí, druhý jazyk
@@ -7,7 +9,8 @@ je angličtina. Rozhraní popisuje `../docs/INTERFACES.md`.
 
 ## Sestavení a instalace
 
-Závislosti: `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland` (běh pod Waylandem), CMake, Ninja.
+Závislosti: `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland` (běh pod Waylandem),
+`layer-shell-qt`, CMake, Ninja. Za běhu potřebuje klávesnice program `wtype`.
 Při sestavení je potřeba grafika z `../branding/out` (jinou cestu nastaví `-DPOLARIS_BRANDING_DIR=`).
 
 ```sh
@@ -16,10 +19,10 @@ cmake --build /tmp/build
 DESTDIR="$DESTDIR" cmake --install /tmp/build
 ```
 
-Instaluje `/usr/bin/polaris-shell`, `.desktop` soubor, ikonu a tapety do
+Instaluje `/usr/bin/polaris-shell`, `/usr/bin/polaris-keyboard`, `.desktop` soubor, ikonu a tapety do
 `/usr/share/polaris/shell/wallpapers`. QML, překlady i grafika jsou zároveň součástí binárky.
 
-Za běhu se volají `polaris-launch`, `nmcli`, `bluetoothctl`, `wpctl`, `systemctl` a `flatpak`
+Za běhu se volají `polaris-keyboard`, `wtype`, `polaris-launch`, `nmcli`, `bluetoothctl`, `wpctl`, `systemctl` a `flatpak`
 (jen záložní spuštění Bazaaru). Chybějící nástroj zobrazí srozumitelnou hlášku, shell nespadne.
 Písma se vybírají z nainstalovaných: Outfit a Manrope (podle návrhu), jinak Inter, Adwaita Sans,
 Noto Sans. Do obrazu systému doporučujeme Outfit a Manrope přidat.
@@ -40,6 +43,18 @@ V klávesnici na obrazovce lze psát i fyzickou klávesnicí; Enter po psaní te
 Průvodce ořezem: šipka dovnitř posune hranu o 4 px, ven o −4 px, druhá osa po 1 px.
 Bez potvrzení do 15 s se vrátí předchozí hodnoty.
 
+## Odchod z aplikace a klávesnice nad aplikacemi
+
+S myší: ukazatel chvíli podržet v rohu obrazu (výchozí vlevo nahoře, Nastavení → Dálkové
+ovládání → Aktivní roh pro myš). Compositor přepne na shell a otevře se přehled spuštěných aplikací:
+přepnout, zavřít, **Domů**, **Klávesnice**, **Zpět do aplikace**. Funguje myší i šipkami, Enterem
+a Escapem (Esc vrací do aplikace, ze které se odešlo).
+
+`polaris-keyboard` se otevírá z přehledu nebo z rychlého nastavení. Má české a anglické rozložení
+(výchozí podle `ui.language`, přepíná klávesa CZ/EN), vrstvu s diakritikou a se znaky, Shift,
+Backspace, Enter, šipky a zavírací klávesu. Zavře se i opětovným spuštěním nebo odchodem do shellu.
+Je jen pro **myš a dotyk**; šipky a dálkový ovladač ji neovládají (jdou do aplikace).
+
 ## Proměnné prostředí
 
 | Proměnná | Význam |
@@ -49,6 +64,8 @@ Bez potvrzení do 15 s se vrátí předchozí hodnoty.
 | `XDG_CONFIG_HOME` | `polaris/config.json` |
 | `XDG_STATE_HOME` | `polaris/shell-welcomed` (uvítání se ukáže jen jednou) |
 | `XDG_CACHE_HOME` | `polaris/surround-*.png` (rozmazané okolí obrazu) |
+| `POLARIS_KEYBOARD` | program klávesnice místo `polaris-keyboard` |
+| `POLARIS_WTYPE` | program místo `wtype` (používá `polaris-keyboard`) |
 
 Přepínače: `--windowed`, `--screenshots DIR [--sizes 1920x1080,1500x800] [--scenes a,b]`.
 
@@ -75,7 +92,8 @@ Simulace pro vývoj: `dev/fake-polaris-launch` (vzorový katalog `dev/sample-cat
 | `tst_apps` | volání `polaris-launch`, plocha a oblíbené, chyby, URL |
 | `tst_system` | parsery nástrojů, chybějící nástroje, QR kód |
 | `tst_i18n` | každý řetězec má český překlad, název PolarisOS |
-| `tst_ui` | skutečné QML ovládané klávesami: dostupnost všech položek a žádné oříznutí v několika velikostech, jediný poděkovací řádek, průvodce, Store, klávesnice, myš |
+| `tst_ui` | skutečné QML ovládané klávesami: dostupnost všech položek a žádné oříznutí v několika velikostech, jediný poděkovací řádek, průvodce, Store, klávesnice, myš, přehled z aktivního rohu a nastavení rohu |
+| `tst_keyboard` | `polaris-keyboard`: volání `wtype`, QML ovládané myší a dotykem, rozložení, jediná instance, zavření při odchodu do shellu |
 
 ## Grafika
 
@@ -93,6 +111,11 @@ aplikaci nelze z plochy odebrat.
 
 ## Známá omezení
 
+- Klávesnice nad aplikacemi zakryje spodní část okna (aplikace se nezmenší), takže pole dole není
+  při psaní vidět.
+- `wtype` posílá znaky se správnou hodnotou, ale s nesprávným fyzickým kódem klávesy: v Chromiu má
+  např. každá klávesa `event.code` „Escape“. Textová pole fungují (ověřeno), stránky a hry, které
+  čtou fyzické klávesy (možná i přenos GeForce NOW), mohou reagovat špatně. Neověřeno na GeForce NOW.
 - Aplikace s `needsSetup` (server bez adresy, `polaris-launch set-url`) shell zatím neumí nastavit.
 - Heslo k Wi-Fi se předává `nmcli` jako argument (bez shellu), po dobu připojování je vidět
   v seznamu procesů.

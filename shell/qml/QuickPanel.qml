@@ -72,6 +72,10 @@ NavScope {
                     onActivated: { Ui.shell.close(quick); Ui.shell.open("switcher") }
                 }
                 Pill {
+                    navId: "quick:keyboard"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "keyboard"
+                    text: qsTr("Keyboard"); onActivated: Ui.shell.openKeyboard()
+                }
+                Pill {
                     navId: "quick:layout"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "apps"
                     text: qsTr("Layout: %1").arg(Cfg.ui.layout === "panel" ? qsTr("Panel") : qsTr("Cinema"))
                     onActivated: Cfg.set("ui.layout", Cfg.ui.layout === "panel" ? "kino" : "panel")

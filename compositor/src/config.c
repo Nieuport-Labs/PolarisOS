@@ -13,6 +13,26 @@ static const char *const mode_names[] = {
 	[SURROUND_BLUR] = "blur",
 };
 
+static const char *const corner_names[] = {
+	[HOT_CORNER_TOP_LEFT] = "top-left",
+	[HOT_CORNER_TOP_RIGHT] = "top-right",
+	[HOT_CORNER_OFF] = "off",
+};
+
+const char *config_hot_corner_name(enum hot_corner corner) {
+	return corner_names[corner];
+}
+
+bool config_parse_hot_corner(const char *text, enum hot_corner *corner) {
+	for (size_t i = 0; i < sizeof(corner_names) / sizeof(corner_names[0]); i++) {
+		if (strcmp(text, corner_names[i]) == 0) {
+			*corner = i;
+			return true;
+		}
+	}
+	return false;
+}
+
 const char *config_mode_name(enum surround_mode mode) {
 	return mode_names[mode];
 }
@@ -75,6 +95,7 @@ void config_load(struct polaris_config *config, const char *path) {
 	*config = (struct polaris_config){
 		.surround_mode = SURROUND_BLACK,
 		.color = "#2a1d14",
+		.hot_corner = HOT_CORNER_TOP_LEFT,
 	};
 
 	char default_path[PATH_MAX];
@@ -118,6 +139,11 @@ void config_load(struct polaris_config *config, const char *path) {
 	}
 	const char *image = get_string(surround, "image");
 	config->image = strdup(image ? image : "");
+
+	const char *corner = get_string(get_object(root, "ui"), "hotCorner");
+	if (corner) {
+		config_parse_hot_corner(corner, &config->hot_corner);
+	}
 
 	if (root) {
 		json_object_put(root);

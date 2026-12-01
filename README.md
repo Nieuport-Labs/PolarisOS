@@ -12,6 +12,7 @@ Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovn
 - **Ořez okrajů**: celý obraz včetně prohlížeče a videa se zmenší dovnitř o libovolný počet pixelů z každé strany; okolí černé, barevné nebo rozmazané.
 - Domovská obrazovka ve dvou rozloženích (Kino, Panel), přizpůsobitelný vzhled.
 - Streamovací služby jako lehké webové aplikace s vypínatelným blokováním reklam, vlastní TV Store a Bazaar.
+- Z každé aplikace se dá odejít jen myší (aktivní roh) a nad každou otevřít klávesnici na obrazovce.
 - Ovládání klávesnicí, air mouse, gamepadem a mobilem; TV ovladač přes CEC jako experimentální funkce (výchozí vypnuto).
 
 ## Vlastní aplikace

@@ -54,6 +54,17 @@ SettingsPage {
             Label { width: parent.width; text: Host.remotePin; display: true; size: 44; font.weight: Font.Bold; font.letterSpacing: Theme.px(6) }
         }
     }
+    ChoiceRow {
+        navId: "hotcorner"
+        label: qsTr("Hot corner for the mouse")
+        options: [{ value: "top-left", label: qsTr("Top left") }, { value: "top-right", label: qsTr("Top right") },
+                  { value: "off", label: qsTr("Off") }]
+        current: Cfg.ui.hotCorner
+        onChosen: function (v) { Cfg.set("ui.hotCorner", v) }
+    }
+    Notice {
+        text: qsTr("Rest the pointer in this corner for a moment to see running applications, Home and the keyboard, even over a full screen application.")
+    }
     Notice {
         text: qsTr("A keyboard works too: arrows, Enter, Esc, the Home key and the Menu key. A TV remote over HDMI is under Experimental.")
     }

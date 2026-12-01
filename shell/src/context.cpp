@@ -26,6 +26,21 @@ Context::Context(const Options &o, QObject *parent)
       platform(o.runtimeDir, xdgDir(o.stateDir, "XDG_STATE_HOME", "/.local/state"))
 {
     connect(&config, &Config::changed, this, &Context::applyLanguage);
+    connect(&config, &Config::changed, this, &Context::applyHotCorner);
+    connect(&compositor, &CompositorClient::connectedChanged, this, &Context::applyHotCorner);
+}
+
+void Context::applyHotCorner()
+{
+    if (!compositor.connected()) {
+        m_hotCorner.clear();
+        return;
+    }
+    const QString corner = config.value("ui.hotCorner").toString();
+    if (corner == m_hotCorner)
+        return;
+    m_hotCorner = corner;
+    compositor.request({{"cmd", "set_hot_corner"}, {"corner", corner}});
 }
 
 void Context::applyLanguage()

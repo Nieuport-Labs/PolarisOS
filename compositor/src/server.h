@@ -47,11 +47,18 @@ enum surround_mode {
 	SURROUND_BLUR,
 };
 
+enum hot_corner {
+	HOT_CORNER_TOP_LEFT,
+	HOT_CORNER_TOP_RIGHT,
+	HOT_CORNER_OFF,
+};
+
 struct polaris_config {
 	struct polaris_margins overscan; /* requested, in physical pixels */
 	enum surround_mode surround_mode;
 	char color[8];                   /* "#rrggbb" */
 	char *image;                     /* never NULL after config_load */
+	enum hot_corner hot_corner;      /* ui.hotCorner */
 };
 
 void config_load(struct polaris_config *config, const char *path);
@@ -59,6 +66,8 @@ void config_finish(struct polaris_config *config);
 bool config_valid_color(const char *text);
 bool config_parse_mode(const char *text, enum surround_mode *mode);
 const char *config_mode_name(enum surround_mode mode);
+bool config_parse_hot_corner(const char *text, enum hot_corner *corner);
+const char *config_hot_corner_name(enum hot_corner corner);
 
 /* ---------------------------------------------------------------- server */
 
@@ -123,8 +132,10 @@ enum scene_layer {
 	LAYER_COUNT,
 };
 
+struct _cairo_surface;
 struct ipc;
 struct decor;
+struct hotcorner;
 
 struct polaris_server {
 	struct wl_display *display;
@@ -139,6 +150,7 @@ struct polaris_server {
 	struct wlr_scene_tree *content; /* all client content */
 	struct wlr_scene_tree *layers[LAYER_COUNT];
 	struct wlr_scene_tree *drag_tree;
+	struct wlr_scene_tree *hotcorner_tree;
 	struct wlr_scene_tree *cursor_tree;
 	struct wlr_scene_tree *surround_tree;
 	struct wlr_scene_tree *calibration_tree;
@@ -168,6 +180,7 @@ struct polaris_server {
 	bool calibration;
 	struct decor *decor;
 	struct ipc *ipc;
+	struct hotcorner *hotcorner;
 
 	/* input */
 	struct wl_list keyboards;
@@ -206,6 +219,12 @@ struct polaris_server {
 	struct wl_listener cursor_button;
 	struct wl_listener cursor_axis;
 	struct wl_listener cursor_frame;
+	struct wl_listener touch_down;
+	struct wl_listener touch_up;
+	struct wl_listener touch_motion;
+	struct wl_listener touch_cancel;
+	bool touch_active;
+	int32_t touch_id; /* the finger acting as the pointer */
 	struct wl_listener request_set_cursor;
 	struct wl_listener request_set_shape;
 	struct wl_listener request_set_selection;
@@ -240,6 +259,14 @@ void decor_init(struct polaris_server *server);
 void decor_finish(struct polaris_server *server);
 void decor_update(struct polaris_server *server);
 void decor_invalidate_image(struct polaris_server *server);
+/* copies an ARGB32 image surface; the caller drops the buffer */
+struct wlr_buffer *decor_buffer_from_cairo(struct _cairo_surface *surface);
+
+/* hotcorner.c */
+void hotcorner_init(struct polaris_server *server);
+void hotcorner_finish(struct polaris_server *server);
+void hotcorner_motion(struct polaris_server *server);
+void hotcorner_cancel(struct polaris_server *server);
 
 /* window.c */
 void window_init(struct polaris_server *server);
@@ -269,6 +296,7 @@ void layer_init(struct polaris_server *server);
 void layer_arrange(struct polaris_server *server);
 void layer_close_all(struct polaris_server *server);
 struct wlr_surface *layer_keyboard_target(struct polaris_server *server);
+bool layer_owns_surface(struct polaris_server *server, struct wlr_surface *surface);
 void layer_popup_unconstrain(struct polaris_server *server, struct wlr_xdg_popup *popup);
 
 /* xwayland.c */

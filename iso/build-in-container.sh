@@ -14,7 +14,7 @@ step() { printf '\n=== %s\n' "$*"; }
 step "nástroje pro sestavení"
 pacman -Syu --noconfirm --needed archiso base-devel meson ninja cmake pkgconf unzip curl \
     wlroots0.20 wlr-protocols wayland wayland-protocols libxkbcommon pixman libdrm cairo json-c \
-    libxcb xcb-util-wm xorg-xwayland qt6-base qt6-declarative qt6-svg qt6-wayland python >/tmp/pacman.log \
+    libxcb xcb-util-wm xorg-xwayland qt6-base qt6-declarative qt6-svg qt6-wayland layer-shell-qt python >/tmp/pacman.log \
     || { tail -30 /tmp/pacman.log; exit 1; }
 
 step "uBlock Origin Lite $UBOL_VERSION"
@@ -87,13 +87,14 @@ mkarchiso -v -w /tmp/work -o /tmp/iso-out $profile >/tmp/mkarchiso.log 2>&1 \
 
 step "kontrola obsahu"
 root=/tmp/work/x86_64/airootfs
-for binary in polaris-compositor polarisctl polaris-shell; do
+for binary in polaris-compositor polarisctl polaris-shell polaris-keyboard; do
     missing=$(arch-chroot $root ldd /usr/bin/$binary | grep 'not found' || true)
     [ -z "$missing" ] || { echo "$binary: $missing"; exit 1; }
 done
 arch-chroot $root python -c 'import evdev, aiohttp'
 arch-chroot $root env HOME=/tmp polaris-launch list --json | python -c 'import json,sys; print(len(json.load(sys.stdin)), "aplikací")'
 test -x $root/usr/local/bin/polaris-session
+test -x $root/usr/bin/wtype
 test -f $root/usr/share/polaris/webapps/ubol/manifest.json
 
 name=$(cd /tmp/iso-out && ls *.iso)

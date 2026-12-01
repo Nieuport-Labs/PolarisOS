@@ -58,6 +58,20 @@ struct wlr_surface *layer_keyboard_target(struct polaris_server *server) {
 	return NULL;
 }
 
+bool layer_owns_surface(struct polaris_server *server, struct wlr_surface *surface) {
+	if (!surface) {
+		return false;
+	}
+	struct wlr_surface *root = wlr_surface_get_root_surface(surface);
+	struct layer_surface *layer;
+	wl_list_for_each(layer, &server->layer_surfaces, link) {
+		if (layer->surface->surface == root) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void layer_popup_unconstrain(struct polaris_server *server, struct wlr_xdg_popup *popup) {
 	struct wlr_xdg_popup *root = popup;
 	while (root->parent) {

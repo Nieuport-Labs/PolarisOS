@@ -11,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
+VPTR = os.environ.get("VPTR", "/tmp/b-vptr/tests/vptr")  # virtual pointer of the tests
 ROOT = Path(tempfile.mkdtemp())
 ENV = dict(os.environ, HOME=str(ROOT), WLR_BACKENDS="headless", WLR_RENDERER="pixman",
            WLR_LIBINPUT_NO_DEVICES="1", QT_QUICK_BACKEND="software", QT_QPA_PLATFORM="wayland",
@@ -29,8 +30,14 @@ for variable, name in (("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
 class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"<title>plain page</title><body style='margin:0;background:#00ff00'>"
+        if self.path.startswith("/input"):
+            # the title mirrors the text field, so the compositor can tell us its content
+            body = (b"<meta charset=utf-8><title>loading</title>"
+                    b"<body style='margin:0;background:#0000ff'><input id=t autofocus>"
+                    b"<script>const show = () => document.title = 'typed:' + t.value;"
+                    b"t.addEventListener('input', show); t.focus(); show();</script>")
         self.send_response(200)
-        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
         self.wfile.write(body)
 
@@ -82,6 +89,58 @@ def shot(name):
     path = OUT / f"{name}.png"
     run("grim", str(path), env=SESSION)
     return path
+
+
+def keyboard_running():
+    for entry in Path("/proc").glob("[0-9]*"):
+        try:
+            if (entry / "cmdline").read_bytes().split(b"\0")[0].endswith(b"polaris-keyboard"):
+                # a zombie has an empty command line and does not show up here
+                return True
+        except OSError:
+            pass
+    return False
+
+
+class Screen:
+    """The mouse, in coordinates of the visible area."""
+
+    def __init__(self):
+        inner = ctl("get_state")["inner"]
+        self.width, self.height = inner["width"], inner["height"]
+        # the unit both the shell and the keyboard are designed in
+        self.u = min(self.width / 1280, self.height / 720)
+
+    def pointer(self, x, y, *then):
+        run(VPTR, "abs", str(round(x)), str(round(y)), str(self.width), str(self.height),
+            *then, env=SESSION)
+
+    def click(self, x, y):
+        self.pointer(x, y, "sleep", "150", "click")
+        time.sleep(0.4)
+
+    def key(self, row, column=None, end=None):
+        """Click a key of polaris-keyboard (geometry of keyboard/Keyboard.qml):
+        a letter of the second row, or the first / last key of a row."""
+        width, height = round(1040 * self.u), round(344 * self.u)
+        k = min(width / 1040, height / 344)
+        top = self.height - round(12 * self.u) - height
+        key_height, gap = int(52 * k), int(8 * k)
+        column_height = 5 * key_height + 4 * gap
+        y = top + (height - column_height) / 2 + row * (key_height + gap) + key_height / 2
+        centre = self.width / 2
+        if row == 1:
+            key = int(82 * k)
+            x = centre - (10 * key + 9 * gap) / 2 + column * (key + gap) + key / 2
+        elif row == 0 and end == "last":        # Backspace
+            total = 10 * int(80.8 * k) + 10 * gap + int(120 * k)
+            x = centre + total / 2 - int(120 * k) / 2
+        elif row == 4 and end == "first":       # diacritics
+            total = sum(int(n * k) for n in (80, 80, 66, 292, 66, 66, 66, 66, 120)) + 8 * gap
+            x = centre - total / 2 + int(80 * k) / 2
+        else:
+            raise ValueError((row, column, end))
+        self.click(x, y)
 
 
 log = open(OUT / "compositor.log", "w")
@@ -149,10 +208,63 @@ try:
     wait("phone remote page is served",
          lambda: b"PolarisOS" in urllib.request.urlopen("http://127.0.0.1:8791/", timeout=5).read())
 
+    # leaving an application and typing into it with nothing but a mouse
+    run("polaris-launch", "plugin", "new", "type-tv", "--name", "Type TV", "--url", url + "input",
+        "--dir", str(ROOT / "work"))
+    run("polaris-launch", "plugin", "install", str(ROOT / "work" / "type-tv"), "--trust")
+    run("polaris-launch", "type-tv", env=SESSION)
+
+    def typed():
+        found = window("polaris-type-tv")
+        return found and found["title"].split(" - ")[0]
+
+    wait("web page with a text field is in front", lambda: (
+        (w := window("polaris-type-tv")) and w["active"] and w["title"].startswith("typed:")))
+    time.sleep(2)
+    screen = Screen()
+    screen.pointer(screen.width / 2, screen.height / 2)
+    assert not window("polaris-shell")["active"]
+    screen.pointer(0, 0)
+    wait("pointer in the corner leads to the shell",
+         lambda: window("polaris-shell")["active"], 10)
+    time.sleep(2)
+    shot("overview")
+    # the middle button of the bar at the bottom of the overview
+    u = screen.u
+    screen.click(screen.width / 2 - 30 * u, screen.height - (30 + 14 + 26) * u)
+    wait("Keyboard in the overview returns to the application and opens the keyboard",
+         lambda: window("polaris-type-tv")["active"] and keyboard_running(), 15)
+    time.sleep(3)
+    shot("keyboard")
+    for column in (4, 7, 9):                    # t i p
+        screen.key(1, column)
+    wait("clicking keys types into the page", lambda: typed() == "typed:tip", 10)
+    screen.key(4, end="first")
+    screen.key(1, 0)                            # first key of the diacritics layer
+    wait("diacritics arrive", lambda: typed() == "typed:tip\u011b", 10)
+    screen.key(0, end="last")
+    wait("Backspace works", lambda: typed() == "typed:tip", 10)
+    shot("keyboard-typed")
+    assert window("polaris-type-tv")["active"] and keyboard_running()
+    run("polaris-keyboard", env=SESSION)
+    wait("running the keyboard again closes it", lambda: not keyboard_running(), 10)
+    keyboard = subprocess.Popen(["polaris-keyboard"], env=SESSION)
+    time.sleep(3)
+    assert keyboard.poll() is None
+    screen.pointer(0, 0)
+    wait("the corner works above the keyboard too and closes it",
+         lambda: window("polaris-shell")["active"] and keyboard.poll() is not None, 10)
+    ctl("activate", f"id={window('polaris-type-tv')['id']}")
+    ctl("close")
+    wait("text field app closed", lambda: not window("polaris-type-tv"))
+    run("polaris-launch", "remove", "type-tv")
+
     ctl("activate", f"id={window('polaris-test-tv')['id']}")
     ctl("close")
     wait("closing the app leaves the shell", lambda: not window("polaris-test-tv"))
-    run("polaris-launch", "remove", "test-tv")
+    # the window is gone before the browser process has exited
+    wait("browser process ends and the package can be removed",
+         lambda: run("polaris-launch", "remove", "test-tv") == "")
     assert "test-tv" not in run("polaris-launch", "list", "--json")
     print("OK  package removed")
     print("ALL INTEGRATION CHECKS PASSED")

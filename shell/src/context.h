@@ -35,6 +35,8 @@ public:
 
 private:
     void applyLanguage();
+    void applyHotCorner();
+    QString m_hotCorner; // last value sent to the connected compositor
     Translator m_translator;
     QString m_language;
     QQmlApplicationEngine *m_engine = nullptr;

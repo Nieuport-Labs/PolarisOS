@@ -24,6 +24,19 @@ class TstConfig : public QObject {
         return QJsonDocument::fromJson(f.readAll()).object();
     }
 private slots:
+    void hotCorner()
+    {
+        QTemporaryDir d;
+        const QString path = d.filePath("config.json");
+        Config c(path);
+        QCOMPARE(c.value("ui.hotCorner").toString(), "top-left");
+        QVERIFY(c.set("ui.hotCorner", "top-right"));
+        QVERIFY(!c.set("ui.hotCorner", "bottom"));
+        QVERIFY(!c.set("ui.hotCorner", 1));
+        QCOMPARE(Config(path).value("ui.hotCorner").toString(), "top-right");
+        QVERIFY(c.set("ui.hotCorner", "off"));
+        QCOMPARE(c.ui().value("hotCorner").toString(), "off");
+    }
     void missingFileGivesDefaults()
     {
         Config c(path());

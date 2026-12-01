@@ -15,6 +15,9 @@ build meson install -C /tmp/b-comp
 build cmake -S shell -B /tmp/b-shell -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
 build cmake --build /tmp/b-shell
 build cmake --install /tmp/b-shell
+# virtuální myš z testů compositoru (neinstaluje se)
+build meson setup /tmp/b-vptr compositor -Dtests=enabled
+build ninja -C /tmp/b-vptr tests/vptr
 build make -C webapps install
 build make -C inputd install
 echo "nainstalováno"
