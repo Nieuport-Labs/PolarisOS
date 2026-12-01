@@ -213,8 +213,8 @@ try:
           '"items": ?\\[\\]', 60)
     check("seznam účtů zná přihlášeného", f"{user} polaris-accounts list",
           '"role": ?"admin", ?"id": ?"test"', 30)
-    check("vypnutí smí účet", f"{user} busctl call org.freedesktop.login1 /org/freedesktop/login1 "
-          "org.freedesktop.login1.Manager CanPowerOff", '"yes"', 30)
+    check("vypnutí smí účet", "pkcheck --process $(pgrep -u test -x polaris-shell)"
+          " --action-id org.freedesktop.login1.power-off && echo povoleno", "povoleno", 30)
     pause(10)
     screenshot("05-setup")
     keys("esc")                  # přeskočit zbytek průvodce: otázka, výchozí je Zrušit

@@ -18,6 +18,8 @@ Odhady jsou hrubé a nepočítají s laděním na hardwaru.
 | 2 | Překlad chybových hlášek služby účtů do angličtiny | jsou jen česky | S |
 | 2 | Loga Emby a Moonlight, profilový obrázek už v průvodci | chybí | S |
 | 3 | Občasné nereagování compositoru na ukončení v testech | příčina neznámá | M |
+| 2 | Domovská obrazovka bez rozkoukaného obsahu je skoro černá | po instalaci vypadá prázdně; dát výchozí obraz nebo doporučení | S |
+| 2 | Karty účtů a další seznamy: šipka stisknutá hned po zobrazení může přeskočit na špatnou položku | projevilo se v testu, člověk to sotva stihne | S |
 | 3 | Upozornění, když má správce účet bez PINu | jinak může účty spravovat kdokoli u televize | S |
 
 ## 2. Co chybí k plnohodnotné distribuci
