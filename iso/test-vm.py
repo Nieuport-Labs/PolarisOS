@@ -181,8 +181,9 @@ try:
     check("přihlašovací obrazovka běží", f"{greeter} polarisctl list_windows", "polaris-shell", 180)
     check("zatím žádný účet", "polaris-accounts list", '"first_run": ?true', 60)
     check("síť", "nmcli -t -f STATE general", "^connected", 90)
-    check("přihlašovací obrazovka smí ovládat síť", f"{greeter} nmcli general permissions",
-          r"network-control\s+yes", 30)
+    # polkit rozhoduje podle relace: ptát se musíme za běžící proces rozhraní, ne přes runuser
+    check("přihlašovací obrazovka smí ovládat síť", "pkcheck --process $(pgrep -u greeter -x polaris-shell)"
+          " --action-id org.freedesktop.NetworkManager.network-control && echo povoleno", "povoleno", 30)
     pause(10)
     screenshot("01-wizard-language")
     keys("down", "down", "ret")  # přes druhý jazyk na tlačítko Dál

@@ -18,7 +18,7 @@ pacman -Syu --noconfirm --needed archiso base-devel meson ninja cmake pkgconf un
     || { tail -30 /tmp/pacman.log; exit 1; }
 
 step "uBlock Origin Lite $UBOL_VERSION"
-curl -fsSL --proto '=https' -o /tmp/ubol.zip "$UBOL_URL"
+curl -fsSL --proto '=https' --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/ubol.zip "$UBOL_URL"
 echo "$UBOL_SHA256  /tmp/ubol.zip" | sha256sum -c -
 mkdir /tmp/ubol && unzip -q /tmp/ubol.zip -d /tmp/ubol
 

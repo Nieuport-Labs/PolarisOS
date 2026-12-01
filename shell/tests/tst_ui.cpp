@@ -1391,6 +1391,20 @@ private slots:
     }
 
     // ---- login screen ---------------------------------------------------------------
+    void theFirstAccountMadeElsewhereGetsTheFocus()
+    {
+        start({.accounts = "greeter", .seed = "empty", .greeter = true});
+        QTRY_COMPARE(screen(), "setup");
+        // somebody else (a root shell, another screen) creates the first administrator
+        QProcess create;
+        create.start("python3", {SOURCE_DIR "/../accounts/bin/polaris-accounts", "request"});
+        create.write("{\"op\": \"create_first_admin\", \"name\": \"Test\", \"pin\": \"1234\"}");
+        create.closeWriteChannel();
+        QVERIFY(create.waitForFinished(20000));
+        m_context->accounts.refresh();
+        QTRY_COMPARE(screen(), "home");
+        QTRY_COMPARE(focus(), "person:test");
+    }
     void signingInWithAPin()
     {
         start({.accounts = "greeter", .greeter = true});
