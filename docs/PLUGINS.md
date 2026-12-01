@@ -68,6 +68,7 @@ vznikne tím stejný balíček.
 | `name` | ano | zobrazený název |
 | `kind` | ano | `web`, `flatpak` nebo `native`; k němu stejnojmenná sekce |
 | `category` | | `video music games tools custom` (výchozí `custom`) |
+| `family` | | společný název balíčků téže služby (webová a nativní verze); Store ukáže jednu dlaždici a ostatní nabídne v jejích podrobnostech |
 | `color`, `textColor` | | barvy dlaždice `#rrggbb` |
 | `icon` | | soubor v balíčku (`svg png jpg webp ico`, do 1 MB) |
 | `tile` | | `light` = `icon` je logo (obvykle na šířku) a dlaždice je bílá; `color` nebo bez pole = dlaždice v barvě `color` s ikonou uprostřed. Bez ikony se vždy vypíše název na barevné dlaždici |

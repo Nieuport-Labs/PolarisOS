@@ -3,6 +3,7 @@
   "id": "emby-theater",
   "version": "1.0.0",
   "name": "Emby Theater",
+  "family": "emby",
   "kind": "flatpak",
   "category": "video",
   "color": "#1f4d2b",

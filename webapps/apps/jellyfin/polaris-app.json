@@ -3,6 +3,7 @@
   "id": "jellyfin",
   "version": "1.0.0",
   "name": "Jellyfin (web)",
+  "family": "jellyfin",
   "kind": "web",
   "category": "video",
   "color": "#241a45",

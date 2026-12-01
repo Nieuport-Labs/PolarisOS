@@ -108,7 +108,7 @@ Okna webových aplikací mají `app_id` `polaris-<id>`.
 - `polaris-launch <id>` – spustí (nebo aktivuje už běžící); vrací se hned.
 - `list --json` → `[{...manifest, "installed", "custom", "needsSetup"}]`; `icon` je absolutní cesta nebo prázdný.
 - `recent --json` → `[{"id", "lastUsed"}]` (stav v `$XDG_STATE_HOME/polaris/recent.json`)
-- `add --name N --url U [--color C]`, `remove <id>`, `set-url <id> --url U` (prázdná adresa ji smaže), `install <id>`, `uninstall <id>` (jen Flatpak; `install` čeká na dokončení)
+- `add --name N --url U [--color C]`, `remove <id>`, `set-url <id> --url U` (prázdná adresa ji smaže), `install <id>`, `uninstall <id>` (jen Flatpak; `install` čeká na dokončení; `install <id> --progress` během něj vypisuje řádky `progress 0..100`)
 - `plugin new|validate|pack|install` – viz `PLUGINS.md`
 - Chyby: nenulový exit kód a jedna věta na stderr v jazyce `ui.language`.
 - Nastavení `browser.*` čte při každém spuštění; u běžící aplikace se projeví po restartu.

@@ -1,5 +1,5 @@
 project('polaris-compositor', 'c',
-  version: '0.4.0',
+  version: '0.4.1',
   default_options: ['c_std=c11', 'warning_level=2', 'buildtype=debugoptimized'],
 )
 

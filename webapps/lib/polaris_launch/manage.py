@@ -1,4 +1,5 @@
 """add, remove, set-url, install and uninstall."""
+import os
 import re
 import shutil
 import subprocess
@@ -70,16 +71,76 @@ def set_url(app, url):
         catalog.set_server_url(app.id, url)
 
 
-def _flatpak(*args):
+# colours, cursor movement and the progress codes flatpak writes for terminals
+CONTROL_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]")
+PROGRESS_RE = re.compile(r"(?:Installing|Updating)(?:\s+(\d+)/(\d+))?\D*?(\d{1,3})%")
+
+
+def parse_progress(line):
+    """Overall percent of a line such as "Installing 2/3… ███  45%", or None."""
+    found = PROGRESS_RE.search(CONTROL_RE.sub("", line))
+    if not found:
+        return None
+    step, steps = int(found.group(1) or 1), int(found.group(2) or 1)
+    if not 1 <= step <= steps:
+        return None
+    return ((step - 1) * 100 + min(int(found.group(3)), 100)) // steps
+
+
+def _reason(output, returncode):
+    lines = [line.strip() for line in CONTROL_RE.sub("", output).splitlines() if line.strip()]
+    # an error may continue on further lines; the first one alone says too little
+    for index, line in enumerate(lines):
+        if line.startswith("error:"):
+            return " ".join([line[len("error:"):].strip(), *lines[index + 1:]])[:400]
+    return lines[-1] if lines else f"kód {returncode}"
+
+
+def _watched(argv, report):
+    """Run in a pseudo terminal, where flatpak tells how far it is."""
+    import pty
+
+    master, slave = pty.openpty()
+    try:
+        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
+                                 env={**os.environ, "LC_ALL": "C.UTF-8"})
+    finally:
+        os.close(slave)
+    output, pending, last = bytearray(), b"", -1
+    try:
+        while True:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:  # the other side is closed
+                break
+            if not chunk:
+                break
+            output += chunk
+            del output[:-8000]
+            *lines, pending = re.split(rb"[\r\n]", pending + chunk)
+            for line in [*lines, pending]:
+                percent = parse_progress(line.decode(errors="replace"))
+                if percent is not None and percent > last:
+                    last = percent
+                    report(percent)
+    finally:
+        os.close(master)
+    return child.wait(), output.decode(errors="replace")
+
+
+def _flatpak(*args, report=None):
     binary = shutil.which("flatpak")
     if not binary:
         raise LaunchError(tr("Flatpak není v systému nainstalovaný.", "Flatpak is not installed."))
-    result = subprocess.run([binary, *args], stdin=subprocess.DEVNULL, capture_output=True,
-                            text=True, errors="replace")
-    if result.returncode != 0:
-        lines = [line.strip() for line in result.stderr.splitlines() if line.strip()]
-        reason = lines[-1] if lines else f"kód {result.returncode}"
-        raise LaunchError(tr(f"Flatpak selhal: {reason.rstrip('.')}.", f"Flatpak failed: {reason.rstrip('.')}."))
+    if report:
+        code, output = _watched([binary, *args], report)
+    else:
+        result = subprocess.run([binary, *args], stdin=subprocess.DEVNULL, capture_output=True,
+                                text=True, errors="replace")
+        code, output = result.returncode, result.stderr
+    if code != 0:
+        reason = _reason(output, code).rstrip(".")
+        raise LaunchError(tr(f"Flatpak selhal: {reason}.", f"Flatpak failed: {reason}."))
 
 
 def _flatpak_app(app):
@@ -92,13 +153,16 @@ def _flatpak_app(app):
     raise LaunchError(tr("Webová aplikace se neinstaluje, stačí ji spustit.", "A web app needs no installation, just open it."))
 
 
-def install(app):
+def install(app, report=None):
     app_id = _flatpak_app(app)
     remote = app.manifest["flatpak"].get("remote", "flathub")
     # Flathub always: it also holds the runtimes of applications from elsewhere.
     for name in dict.fromkeys(("flathub", remote)):
         _flatpak("remote-add", "--user", "--if-not-exists", name, package.FLATPAK_REMOTES[name])
-    _flatpak("install", "--user", "--noninteractive", "-y", remote, app_id)
+    if report:  # --noninteractive would hide the progress
+        _flatpak("install", "--user", "-y", remote, app_id, report=report)
+    else:
+        _flatpak("install", "--user", "--noninteractive", "-y", remote, app_id)
 
 
 def uninstall(app):

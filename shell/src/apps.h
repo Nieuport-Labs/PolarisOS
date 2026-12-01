@@ -12,6 +12,8 @@ class Apps : public QObject {
     Q_PROPERTY(QVariantList home READ home NOTIFY homeChanged)
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
     Q_PROPERTY(QStringList busy READ busy NOTIFY busyChanged)
+    // id -> percent of an installation which tells how far it is
+    Q_PROPERTY(QVariantMap progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     // {"brave": {installed, source: ""|"user"|"system", version, progress: -1..100}}
@@ -25,6 +27,11 @@ public:
     QVariantList home() const { return m_home; }
     QVariantList recent() const { return m_recent; }
     QStringList busy() const { return m_busy; }
+    QVariantMap progress() const { return m_progress; }
+    // one entry for each service: the installed application, otherwise the web version
+    Q_INVOKABLE QVariantList grouped(const QVariantList &apps) const;
+    // the other packages of the same service
+    Q_INVOKABLE QVariantList variants(const QString &id) const;
     bool loaded() const { return m_loaded; }
     QString error() const { return m_error; }
 
@@ -60,6 +67,7 @@ signals:
     void homeChanged();
     void recentChanged();
     void busyChanged();
+    void progressChanged();
     void loadedChanged();
     void errorChanged();
     void enginesChanged();
@@ -83,6 +91,7 @@ private:
     bool m_enginesAgain = false;
     QList<QPair<QString, qint64>> m_recentRaw;
     QStringList m_busy;
+    QVariantMap m_progress;
     bool m_loaded = false;
     bool m_refreshing = false;
     bool m_refreshAgain = false;

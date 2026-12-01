@@ -3,6 +3,7 @@
   "id": "plex-htpc",
   "version": "1.0.0",
   "name": "Plex",
+  "family": "plex",
   "kind": "flatpak",
   "category": "video",
   "color": "#23211c",

@@ -23,7 +23,8 @@ QString Result::message() const
 }
 
 void run(QObject *context, const QString &program, const QStringList &args,
-         std::function<void(const Result &)> done, int timeoutMs, const QByteArray &input)
+         std::function<void(const Result &)> done, int timeoutMs, const QByteArray &input,
+         std::function<void(const QByteArray &)> output)
 {
     auto *p = new QProcess(context);
     auto env = QProcessEnvironment::systemEnvironment();
@@ -58,6 +59,9 @@ void run(QObject *context, const QString &program, const QStringList &args,
             p->setProperty("timedOut", true);
             p->kill();
         });
+    if (output)
+        QObject::connect(p, &QProcess::readyReadStandardOutput, p,
+                         [p, output] { output(p->readAllStandardOutput()); });
     p->start(program, args);
     if (!input.isNull()) {
         p->write(input);

@@ -125,7 +125,7 @@ backup=$(cd $dest && find etc -type f | sed "s/.*/'&'/" | tr '\n' ' ')
 cat >$pkg/PKGBUILD <<PKG
 pkgname=polaris
 pkgver=$version
-pkgrel=1
+pkgrel=$(date -u +%y%m%d%H%M)  # jinak by mezipaměť pacmanu nabídla balíček z dřívějšího sestavení
 pkgdesc='PolarisOS: the television interface and its parts'
 arch=(x86_64)
 url='https://github.com/Nieuport-Labs/PolarisOS'

@@ -3,6 +3,7 @@
   "id": "plex",
   "version": "1.0.0",
   "name": "Plex (web)",
+  "family": "plex",
   "kind": "web",
   "category": "video",
   "color": "#23211c",

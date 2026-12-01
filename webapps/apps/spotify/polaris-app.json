@@ -3,6 +3,7 @@
   "id": "spotify",
   "version": "1.0.0",
   "name": "Spotify",
+  "family": "spotify",
   "kind": "flatpak",
   "category": "music",
   "color": "#103b22",

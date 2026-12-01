@@ -3,6 +3,7 @@
   "id": "geforcenow-web",
   "version": "1.0.0",
   "name": "GeForce NOW (web)",
+  "family": "geforcenow",
   "kind": "web",
   "category": "games",
   "color": "#16210c",

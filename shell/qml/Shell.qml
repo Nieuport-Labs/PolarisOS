@@ -30,6 +30,9 @@ ScreenStack {
                 switcher: switcherC, quick: quickC, picker: pickerC, setup: setupC, side: sideC,
                 account: accountC, mediadetails: mediaDetailsC, mediaadd: mediaAddC, plexlink: plexC })
 
+    onRunningIdsChanged: if (startingId !== "" && runningIds.indexOf(startingId) >= 0)
+        hideStarting()
+
     function launch(app) {
         if (!app || !app.id)
             return
@@ -39,9 +42,11 @@ ScreenStack {
         }
         // Steam fetches its client on the first start, long before it shows a window
         var first = app.id === "steam" && !recent.some(function (r) { return r.id === app.id })
+        var running = runningIds.indexOf(app.id) >= 0
         Catalog.launch(app.id)
-        toast(first ? qsTr("The first start of Steam downloads an update and can take several minutes.")
-                    : qsTr("Starting %1…").arg(app.name), false)
+        if (!running)
+            showStarting(app.id, first ? qsTr("The first start of Steam downloads an update and can take several minutes.")
+                                       : qsTr("Starting %1…").arg(app.name), first ? 900 : 60)
     }
     function play(item) {
         if (!item || !item.id)
@@ -260,6 +265,8 @@ ScreenStack {
     Connections {
         target: Catalog
         function onActionFinished(action, id, ok, message) {
+            if (action === "launch" && !ok && id === shell.startingId)
+                shell.hideStarting()
             if (!ok) {
                 if (action === "add")
                     shell.knownBeforeAdd = null

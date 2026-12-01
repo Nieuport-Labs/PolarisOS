@@ -3,6 +3,7 @@
   "id": "jellyfin-desktop",
   "version": "1.0.0",
   "name": "Jellyfin",
+  "family": "jellyfin",
   "kind": "flatpak",
   "category": "video",
   "color": "#241a45",

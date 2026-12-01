@@ -86,6 +86,28 @@ private slots:
         a.setRecentJson("garbage");
         QCOMPARE(a.recent().size(), 0);
     }
+    void oneEntryForEachService()
+    {
+        Config config;
+        Apps apps(&config, "unused");
+        const auto list = [&](bool native) {
+            apps.setListJson(QByteArray(R"([
+                {"id": "a-web", "family": "a", "kind": "web"},
+                {"id": "other", "kind": "web"},
+                {"id": "a-app", "family": "a", "kind": "flatpak", "installed": )")
+                             + (native ? "true" : "false") + "}]");
+            QStringList ids;
+            for (const auto &v : apps.grouped(apps.all()))
+                ids << v.toMap().value("id").toString();
+            return ids;
+        };
+        QCOMPARE(list(false), QStringList({"a-web", "other"}));
+        QCOMPARE(list(true), QStringList({"a-app", "other"}));
+        QCOMPARE(apps.variants("a-app").size(), 1);
+        QCOMPARE(apps.variants("a-app").first().toMap().value("id").toString(), "a-web");
+        QVERIFY(apps.variants("other").isEmpty());
+    }
+
     void matchesWindowsToApps()
     {
         Config c(dir.filePath("e/config.json"));

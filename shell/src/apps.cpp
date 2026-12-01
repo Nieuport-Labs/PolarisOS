@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -170,6 +171,44 @@ QVariantMap Apps::appForWindow(const QString &appId, const QString &title) const
     if (r.isEmpty())
         r = find([&](const QVariantMap &m) { return t == m.value("name").toString().toLower(); });
     return r;
+}
+
+// installed applications first, then web pages, then what still has to be downloaded
+static int preference(const QVariantMap &m)
+{
+    if (!m.value("installed").toBool())
+        return 0;
+    return m.value("kind").toString() == QLatin1String("web") ? 1 : 2;
+}
+
+QVariantList Apps::grouped(const QVariantList &apps) const
+{
+    QVariantList out;
+    QHash<QString, int> seen; // family -> position in "out"
+    for (const auto &v : apps) {
+        const QVariantMap m = v.toMap();
+        const QString family = m.value("family").toString();
+        if (family.isEmpty() || !seen.contains(family)) {
+            if (!family.isEmpty())
+                seen.insert(family, out.size());
+            out << v;
+        } else if (preference(m) > preference(out.at(seen.value(family)).toMap())) {
+            out[seen.value(family)] = v;
+        }
+    }
+    return out;
+}
+
+QVariantList Apps::variants(const QString &id) const
+{
+    const QString family = app(id).value("family").toString();
+    QVariantList out;
+    if (family.isEmpty())
+        return out;
+    for (const auto &v : m_all)
+        if (v.toMap().value("family").toString() == family && v.toMap().value("id").toString() != id)
+            out << v;
+    return out;
 }
 
 QStringList Apps::homeIds() const
@@ -366,7 +405,25 @@ void Apps::act(const QString &action, const QString &id, const QStringList &args
         m_busy << id;
         emit busyChanged();
     }
+    std::function<void(const QByteArray &)> output;
+    if (action == QLatin1String("install")) {
+        auto pending = std::make_shared<QByteArray>();
+        output = [this, id, pending](const QByteArray &chunk) {
+            *pending += chunk;
+            for (int end; (end = pending->indexOf('\n')) >= 0; pending->remove(0, end + 1)) {
+                const QByteArray line = pending->left(end).trimmed();
+                bool ok = false;
+                const int percent = line.startsWith("progress ") ? line.mid(9).toInt(&ok) : 0;
+                if (ok) {
+                    m_progress.insert(id, qBound(0, percent, 100));
+                    emit progressChanged();
+                }
+            }
+        };
+    }
     proc::run(this, m_launcher, args, [this, action, id](const proc::Result &r) {
+        if (m_progress.remove(id))
+            emit progressChanged();
         if (m_busy.removeAll(id))
             emit busyChanged();
         emit actionFinished(action, id, r.ok(), r.ok() ? QString() : r.message());
@@ -374,7 +431,7 @@ void Apps::act(const QString &action, const QString &id, const QStringList &args
             refreshEngines();
         else
             refresh();
-    }, timeoutMs);
+    }, timeoutMs, {}, output);
 }
 
 void Apps::refreshEngines()
@@ -407,7 +464,7 @@ void Apps::uninstallEngine(const QString &name)
     act("engine-uninstall", "engine:" + name, {"engine", "uninstall", name}, 60000);
 }
 
-void Apps::install(const QString &id) { act("install", id, {"install", id}, 0); }
+void Apps::install(const QString &id) { act("install", id, {"install", id, "--progress"}, 0); }
 void Apps::uninstall(const QString &id) { act("uninstall", id, {"uninstall", id}, 0); }
 void Apps::remove(const QString &id) { act("remove", id, {"remove", id}, 30000); }
 

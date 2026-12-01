@@ -84,8 +84,10 @@ TvFlick {
                                 color: Theme.dim
                                 text: {
                                     var home = Catalog.home   // refresh when the home screen changes
-                                    if (Catalog.busy.indexOf(cell.modelData.id) >= 0)
-                                        return qsTr("Working…")
+                                    if (Catalog.busy.indexOf(cell.modelData.id) >= 0) {
+                                        var percent = Catalog.progress[cell.modelData.id]
+                                        return percent === undefined ? qsTr("Working…") : qsTr("Installing %1 %").arg(percent)
+                                    }
                                     if (!cell.modelData.installed)
                                         return qsTr("Not installed")
                                     return Catalog.isOnHome(cell.modelData.id) ? "✓ " + qsTr("On home screen") : qsTr("Available")

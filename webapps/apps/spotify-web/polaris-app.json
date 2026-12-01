@@ -3,6 +3,7 @@
   "id": "spotify-web",
   "version": "1.0.0",
   "name": "Spotify (web)",
+  "family": "spotify",
   "kind": "web",
   "category": "music",
   "color": "#103b22",

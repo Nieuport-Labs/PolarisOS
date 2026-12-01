@@ -9,7 +9,7 @@ Page {
         { id: "all", name: qsTr("All") }, { id: "video", name: qsTr("Video") }, { id: "music", name: qsTr("Music") },
         { id: "games", name: qsTr("Games") }, { id: "tools", name: qsTr("Tools") }, { id: "custom", name: qsTr("My own") }
     ]
-    readonly property var shown: Catalog.all.filter(function (a) {
+    readonly property var shown: Catalog.grouped(Catalog.all).filter(function (a) {
         return page.category === "all" || (page.category === "custom" ? a.custom || a.category === "custom" : a.category === page.category)
     })
     defaultItem: {

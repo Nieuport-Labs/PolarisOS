@@ -39,8 +39,11 @@ def run(argv):
     set_url = sub.add_parser("set-url")
     set_url.add_argument("id")
     set_url.add_argument("--url", required=True)
-    for name in ("remove", "install", "uninstall"):
+    for name in ("remove", "uninstall"):
         sub.add_parser(name).add_argument("id")
+    installing = sub.add_parser("install")
+    installing.add_argument("id")
+    installing.add_argument("--progress", action="store_true")
     plugin = sub.add_parser("plugin").add_subparsers(dest="action", required=True,
                                                      parser_class=Parser)
     new = plugin.add_parser("new")
@@ -100,6 +103,9 @@ def run(argv):
         print(manage.add(args.name, args.url, args.color))
     elif args.command == "set-url":
         manage.set_url(find(args.id), args.url)
+    elif args.command == "install":
+        report = (lambda percent: print(f"progress {percent}", flush=True)) if args.progress else None
+        manage.install(find(args.id), report)
     else:
         getattr(manage, args.command)(find(args.id))
 

@@ -116,6 +116,10 @@ def main(argv):
                 fail("Only your own applications can be removed.")
             state["custom"] = [a for a in state["custom"] if a["id"] != ident]
         elif command == "install":
+            if "--progress" in argv:
+                for percent in (10, 55):
+                    print(f"progress {percent}", flush=True)
+                    time.sleep(float(os.environ.get("FAKE_INSTALL_STEP", "0")))
             state["installed"] = sorted(set(state["installed"]) | {ident})
         elif command == "uninstall":
             state["installed"] = [i for i in state["installed"] if i != ident]

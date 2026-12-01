@@ -13,7 +13,7 @@ Page {
     CategoryGrid {
         id: grid
         anchors.fill: parent
-        apps: Catalog.all.filter(function (a) {
+        apps: Catalog.grouped(Catalog.all).filter(function (a) {
             return (a.installed || a.custom) && (page.category === "" || a.category === page.category)
         })
         onPicked: function (app) { Ui.shell.launch(app) }

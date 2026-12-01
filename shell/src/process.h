@@ -19,5 +19,7 @@ struct Result {
 // closed: the way secrets reach a tool, never as arguments.
 void run(QObject *context, const QString &program, const QStringList &args,
          std::function<void(const Result &)> done, int timeoutMs = 20000,
-         const QByteArray &input = {});
+         const QByteArray &input = {},
+         // gets the standard output as it arrives; Result::out then holds the rest only
+         std::function<void(const QByteArray &)> output = {});
 }

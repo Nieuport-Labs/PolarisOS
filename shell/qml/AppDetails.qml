@@ -7,10 +7,17 @@ Dialog {
     property var app: ({})
     readonly property bool busy: Catalog.busy.indexOf(appId) >= 0
     property bool onHome: false
+    property var others: []
+    readonly property int percent: Catalog.progress[appId] === undefined ? -1 : Catalog.progress[appId]
     cardWidth: 480
     readonly property bool needsUrl: app.needsSetup === true
     defaultItem: needsUrl ? urlButton : openButton.visible ? openButton : installButton.visible ? installButton : homeButton
 
+    function showVariant(id) {
+        appId = id
+        update()
+        focusDefault()
+    }
     function update() {
         var next = Catalog.app(appId)
         if (!next.id) {
@@ -20,6 +27,7 @@ Dialog {
         }
         app = next
         onHome = Catalog.isOnHome(appId)
+        others = Catalog.variants(appId)
     }
     Component.onCompleted: update()
     Connections {
@@ -60,10 +68,16 @@ Dialog {
                 width: parent.width
                 size: 13
                 color: Theme.dim
-                text: dialog.busy ? qsTr("Working…") : !dialog.app.installed ? qsTr("Not installed")
+                text: dialog.busy ? (dialog.percent < 0 ? qsTr("Working…") : qsTr("Installing %1 %").arg(dialog.percent))
+                     : !dialog.app.installed ? qsTr("Not installed")
                      : dialog.app.web && dialog.app.web.url ? dialog.app.web.url : qsTr("Installed")
             }
         }
+    }
+    Busy {
+        visible: dialog.busy
+        width: parent.width
+        percent: dialog.percent
     }
     Label {
         visible: dialog.app.kind === "native" && !dialog.app.installed
@@ -129,6 +143,20 @@ Dialog {
                 Ui.shell.removeFromHome(dialog.appId)
             else
                 Catalog.addToHome(dialog.appId)
+        }
+    }
+    Repeater {
+        model: dialog.others
+        Pill {
+            required property var modelData
+            navId: "detail:variant:" + modelData.id
+            width: parent ? parent.width : 0
+            radius: Theme.px(16)
+            icon: "apps"
+            text: modelData.kind === "web" ? qsTr("Web version")
+                  : modelData.installed ? qsTr("Installed application") : qsTr("Application to install")
+            // later: changing the application removes this button
+            onActivated: Qt.callLater(dialog.showVariant, modelData.id)
         }
     }
     Pill {

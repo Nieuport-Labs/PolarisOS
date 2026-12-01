@@ -105,6 +105,12 @@ Item {
     // ---- shared dialogs ---------------------------------------------------------------
     function toast(message, isError) { toastItem.show(message, isError === true) }
     function hideToast() { toastItem.hide() }
+    readonly property string startingId: starterItem.appId
+    function showStarting(id, text, limitSeconds) {
+        toastItem.hide()
+        starterItem.show(id, text, limitSeconds)
+    }
+    function hideStarting() { starterItem.hide() }
     function menu(title, options) { return open("menu", { title: title, options: options }) }
     function confirm(title, message, okText, onYes) {
         return open("confirm", { title: title, message: message, okText: okText, accept: onYes })
@@ -203,7 +209,8 @@ Item {
         onLoaded: if (root.stack.length === 0) Qt.callLater(function () { if (root.stack.length === 0 && root.home) root.home.focusDefault() })
     }
     Item { id: layer; anchors.fill: parent }
-    Toast { id: toastItem; anchors.fill: parent; z: 10 }
+    Starting { id: starterItem; anchors.fill: parent; z: 10 }
+    Toast { id: toastItem; anchors.fill: parent; z: 11 }
 
     Component { id: menuC; ListMenu {} }
     Component { id: confirmC; ConfirmDialog {} }

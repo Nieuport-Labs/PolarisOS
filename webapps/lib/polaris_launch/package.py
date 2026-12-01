@@ -90,6 +90,10 @@ def check(directory):
         need(raw["tile"] in TILES, "tile", f"jeden z: {', '.join(TILES)}",
              f"one of: {', '.join(TILES)}")
 
+    if "family" in raw:  # the same service as another package, e.g. its web and native app
+        need(valid_id(raw["family"]), "family", "malá písmena, číslice, - a _",
+             "lower case letters, digits, - and _")
+
     kind = raw.get("kind")
     need(kind in KINDS, "kind", f"jeden z: {', '.join(KINDS)}", f"one of: {', '.join(KINDS)}")
     section = raw.get(kind) if kind in KINDS else None

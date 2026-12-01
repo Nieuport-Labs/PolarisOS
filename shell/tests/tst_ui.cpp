@@ -1122,6 +1122,32 @@ private slots:
         QCOMPARE(screen(), "store");
     }
 
+    void installationShowsHowFarItIs()
+    {
+        qputenv("FAKE_INSTALL_STEP", "1");
+        start();
+        js("open('store')");
+        js("open('details', { appId: 'steam' })");
+        QCOMPARE(focus(), "detail:install");
+        key(Qt::Key_Return);
+        QTRY_COMPARE(m_context->apps.progress().value("steam").toInt(), 55);
+        QTRY_VERIFY(m_context->apps.app("steam")["installed"].toBool());
+        QTRY_VERIFY(m_context->apps.progress().isEmpty());
+        qunsetenv("FAKE_INSTALL_STEP");
+    }
+
+    void startingAnApplicationIsShownUntilItFails()
+    {
+        start();
+        // netflix already has a window: nothing to wait for
+        js("launch(Catalog.app('netflix'))");
+        QCOMPARE(js("startingId").toString(), "");
+        js("launch(Catalog.app('youtube'))");
+        QCOMPARE(js("startingId").toString(), "youtube");
+        m_context->apps.actionFinished("launch", "youtube", false, "nope");
+        QCOMPARE(js("startingId").toString(), "");
+    }
+
     void selfHostedAppAsksForItsServer()
     {
         start();

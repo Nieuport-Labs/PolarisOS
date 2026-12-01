@@ -3,6 +3,7 @@
   "id": "emby",
   "version": "1.0.0",
   "name": "Emby",
+  "family": "emby",
   "kind": "web",
   "category": "video",
   "color": "#1f4d2b",

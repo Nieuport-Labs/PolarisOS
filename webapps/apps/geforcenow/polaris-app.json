@@ -3,6 +3,7 @@
   "id": "geforcenow",
   "version": "1.0.0",
   "name": "GeForce NOW",
+  "family": "geforcenow",
   "kind": "flatpak",
   "category": "games",
   "color": "#16210c",

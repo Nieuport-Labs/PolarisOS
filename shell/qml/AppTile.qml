@@ -9,6 +9,9 @@ Focusable {
     readonly property bool installed: app.installed !== false
     readonly property bool running: Ui.shell && Ui.shell.runningIds ? Ui.shell.runningIds.indexOf(app.id) >= 0 : false
     readonly property bool lightTile: app.tile === "light" && art.status === Image.Ready
+    readonly property bool installing: Catalog.busy.indexOf(app.id) >= 0
+    readonly property bool working: installing || (Ui.shell !== null && Ui.shell !== undefined && Ui.shell.startingId === app.id)
+    readonly property int percent: Catalog.progress[app.id] === undefined ? -1 : Catalog.progress[app.id]
     holdable: true
     width: Theme.px(176 * Theme.tileScale)
     height: Theme.px(96 * Theme.tileScale)
@@ -72,6 +75,24 @@ Focusable {
             height: Theme.px(4)
             radius: height / 2
             color: Theme.accent
+        }
+        Rectangle { // being installed or started
+            visible: tile.working
+            anchors.fill: parent
+            radius: tile.radius
+            color: Qt.rgba(0, 0, 0, 0.6)
+            Label {
+                visible: tile.percent >= 0
+                anchors.centerIn: parent
+                text: tile.percent + " %"
+                size: 20
+                font.weight: Font.Bold
+                color: "#ffffff"
+            }
+            Busy {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.px(14) }
+                percent: tile.percent
+            }
         }
         Rectangle { // being moved
             visible: tile.moving
