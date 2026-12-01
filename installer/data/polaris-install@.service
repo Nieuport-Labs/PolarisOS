@@ -1,0 +1,9 @@
+[Unit]
+Description=Install PolarisOS to %i (erases the disk)
+# only the live system installs
+ConditionPathIsDirectory=/run/archiso
+
+[Service]
+Type=oneshot
+# neither sleep nor a restart may interrupt a half written disk
+ExecStart=/usr/bin/systemd-inhibit --what=shutdown:sleep:idle --who=PolarisOS --why="Installing PolarisOS" /usr/bin/polaris-install run %i

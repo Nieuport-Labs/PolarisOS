@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Development stand-in for polaris-install.
+
+A live system only with FAKE_INSTALL=1. State lives in $FAKE_INSTALL_STATE; every call
+is logged to calls.log. Each "status" moves a started installation on; the disk "sdc"
+fails while it is copied.
+"""
+import json
+import os
+import sys
+
+STATE = os.environ.get("FAKE_INSTALL_STATE", "/tmp/fake-install")
+FILE = os.path.join(STATE, "status.json")
+os.makedirs(STATE, exist_ok=True)
+with open(os.path.join(STATE, "calls.log"), "a") as log:
+    log.write(" ".join(sys.argv[1:]) + "\n")
+
+
+def disk(name, size, model, bus, reason=""):
+    return {"id": f"{name}-{size}", "name": name, "size": size, "model": model, "bus": bus,
+            "removable": bus == "usb", "usable": not reason, "reason": reason}
+
+
+def load():
+    try:
+        with open(FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"state": "idle"}
+
+
+def save(value):
+    with open(FILE, "w") as f:
+        json.dump(value, f)
+
+
+command = sys.argv[1]
+if command == "disks":
+    live = os.environ.get("FAKE_INSTALL") == "1"
+    print(json.dumps({"live": live, "error": "", "disks": [
+        disk("sda", 500107862016, "Samsung SSD 870 EVO", "sata"),
+        disk("sdc", 120034123776, "Old Disk", "sata"),
+        disk("sdb", 30765219840, "Flash Drive", "usb", "medium")] if live else []}))
+elif command == "start":
+    save({"state": "running", "run": load().get("run", 0) + 1, "disk": sys.argv[2],
+          "step": "partition", "percent": 1, "message": ""})
+elif command == "status":
+    now = load()
+    if now["state"] == "running":
+        percent = now["percent"] + 33
+        if now["disk"].startswith("sdc"):
+            now.update(state="failed", step="copy", message="unsquashfs: read error")
+        elif percent >= 100:
+            now.update(state="done", step="done", percent=100)
+        else:
+            now.update(step="copy", percent=percent)
+        save(now)
+    print(json.dumps(now))

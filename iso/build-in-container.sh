@@ -11,8 +11,14 @@ UBOL_URL="https://github.com/uBlockOrigin/uBOL-home/releases/download/$UBOL_VERS
 
 step() { printf '\n=== %s\n' "$*"; }
 
+# Vydání je verze PolarisOS a den archivu Arch Linuxu: obraz se skládá ze stejné sady
+# balíčků, na kterou později přejde aktualizace (updater/).
+SNAPSHOT=${SNAPSHOT:-$(date -u -d yesterday +%Y/%m/%d)}
+step "balíčky z archivu $SNAPSHOT"
+echo "Server = https://archive.archlinux.org/repos/$SNAPSHOT/\$repo/os/\$arch" >/etc/pacman.d/mirrorlist
+
 step "nástroje pro sestavení"
-pacman -Syu --noconfirm --needed archiso mkinitcpio base-devel meson ninja cmake pkgconf unzip curl \
+pacman -Syyuu --noconfirm --needed archiso mkinitcpio base-devel meson ninja cmake pkgconf unzip curl \
     wlroots0.20 wlr-protocols wayland wayland-protocols libxkbcommon pixman libdrm cairo json-c \
     libxcb xcb-util-wm xorg-xwayland qt6-base qt6-declarative qt6-svg qt6-wayland layer-shell-qt python >/tmp/pacman.log \
     || { tail -30 /tmp/pacman.log; exit 1; }
@@ -37,6 +43,8 @@ quiet make -C webapps install DESTDIR=$dest UBOL=/tmp/ubol
 quiet make -C inputd install DESTDIR=$dest
 quiet make -C accounts install DESTDIR=$dest
 quiet make -C media install DESTDIR=$dest
+quiet make -C installer install DESTDIR=$dest
+quiet make -C updater install DESTDIR=$dest
 
 step "profil archiso"
 releng=/usr/share/archiso/configs/releng
@@ -47,8 +55,18 @@ cp $releng/airootfs/etc/mkinitcpio.conf.d/archiso.conf $profile/airootfs/etc/mki
 cp $releng/airootfs/etc/{passwd,shadow} $profile/airootfs/etc/
 sed -i 's|^root:x:0:0:root:/root:.*|root:x:0:0:root:/root:/usr/bin/bash|' $profile/airootfs/etc/passwd
 cp /tmp/tree/iso/packages.x86_64 /tmp/tree/iso/profiledef.sh $profile/
-cp -r /tmp/tree/iso/airootfs/. $profile/airootfs/
-cp -r $dest/. $profile/airootfs/
+# Soubory PolarisOS patří do balíčku "polaris", aby je šlo aktualizovat; v airootfs zůstane
+# jen nastavení tohoto zařízení, které aktualizace nemění.
+umask 022
+(cd /tmp/tree/iso/airootfs && find usr etc/systemd/zram-generator.conf etc/sysctl.d etc/xdg-desktop-portal -type f) |
+while read -r file; do
+    mode=644; case "$file" in usr/local/bin/*) mode=755 ;; esac
+    install -Dm$mode "/tmp/tree/iso/airootfs/$file" "$dest/$file"
+done
+(cd /tmp/tree/iso/airootfs && find etc -type f ! -path 'etc/systemd/*' ! -path 'etc/sysctl.d/*' \
+    ! -path 'etc/xdg-desktop-portal/*') | while read -r file; do
+    install -Dm644 "/tmp/tree/iso/airootfs/$file" "$profile/airootfs/$file"
+done
 
 rm -f $profile/efiboot/loader/entries/*speech*
 
@@ -77,7 +95,7 @@ hooks=$profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf
 sed -i 's/^HOOKS=(base udev /&plymouth /' $hooks
 grep -q '^HOOKS=(base udev plymouth ' $hooks || { echo "plymouth se nepřidal do initramfs" >&2; exit 1; }
 echo 'MODULES+=(i915 virtio_gpu)' >>$hooks
-theme=$profile/airootfs/usr/share/plymouth/themes/polaris
+theme=$dest/usr/share/plymouth/themes/polaris
 cp /tmp/tree/branding/out/logo-dark.png $theme/logo.png
 python - "$theme" <<'PY'
 import struct, sys, zlib
@@ -95,6 +113,34 @@ PY
 sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' $profile/pacman.conf
 grep -A1 '^\[multilib\]' $profile/pacman.conf | grep -q '^Include' \
     || { echo "multilib se nepodařilo zapnout" >&2; exit 1; }
+
+step "balíček polaris"
+version=$(sed -n 's/^project(polaris-shell VERSION \([0-9.]*\) .*/\1/p' /tmp/tree/shell/CMakeLists.txt)
+[ -n "$version" ] || { echo "verze se nepodařilo zjistit" >&2; exit 1; }
+printf '{"version": "%s", "snapshot": "%s"}\n' "$version" "$SNAPSHOT" >$dest/usr/share/polaris/release.json
+pkg=/tmp/pkg
+mkdir -p $pkg /tmp/repo
+depends=$(grep -vE '^(#|$|mkinitcpio-archiso$)' /tmp/tree/iso/packages.x86_64 | tr '\n' ' ')
+backup=$(cd $dest && find etc -type f | sed "s/.*/'&'/" | tr '\n' ' ')
+cat >$pkg/PKGBUILD <<PKG
+pkgname=polaris
+pkgver=$version
+pkgrel=1
+pkgdesc='PolarisOS: the television interface and its parts'
+arch=(x86_64)
+url='https://github.com/Nieuport-Labs/PolarisOS'
+license=(GPL-3.0-or-later)
+options=(!strip !debug)
+depends=($depends)
+backup=($backup)
+package() { cp -a --no-preserve=ownership $dest/. "\$pkgdir/"; }
+PKG
+chown -R nobody: $pkg /tmp/repo
+(cd $pkg && quiet runuser -u nobody -- env HOME=$pkg PKGDEST=/tmp/repo PACKAGER='Nieuport Labs' makepkg --nodeps --force)
+(cd /tmp/repo && quiet repo-add polaris.db.tar.zst polaris-*.pkg.tar.zst)
+cp $dest/usr/share/polaris/release.json /tmp/repo/polaris-release.json
+printf '\n[polaris]\nSigLevel = Optional TrustAll\nServer = file:///tmp/repo\n' >>$profile/pacman.conf
+echo polaris >>$profile/packages.x86_64
 
 # Služby (odkazy se vytvářejí tady, aby repozitář neobsahoval symlinky)
 fs=$profile/airootfs
@@ -119,20 +165,19 @@ link $user/wireplumber.service        etc/systemd/user/pipewire.service.wants/wi
 link $user/polaris-inputd.service     etc/systemd/user/default.target.wants/polaris-inputd.service
 link $user/polaris-flathub.service    etc/systemd/user/default.target.wants/polaris-flathub.service
 
-# mkarchiso nezachovává práva, spustitelné soubory se musí vyjmenovat
-{
-    echo 'file_permissions+=('
-    (cd $fs && find . -type f -perm -u+x -printf '  ["/%P"]="0:0:755"\n')
-    echo '  ["/usr/local/bin/polaris-session"]="0:0:755"'
-    echo ')'
-} >>$profile/profiledef.sh
-
 step "mkarchiso"
 mkarchiso -v -w /tmp/work -o /tmp/iso-out $profile >/tmp/mkarchiso.log 2>&1 \
     || { tail -60 /tmp/mkarchiso.log; exit 1; }
 
 step "kontrola obsahu"
 root=/tmp/work/x86_64/airootfs
+arch-chroot $root pacman -Q polaris
+for program in polaris-update foot polaris-shell; do
+    arch-chroot $root sh -c "command -v $program" >/dev/null || { echo "chybí: $program" >&2; exit 1; }
+done
+test -x $root/usr/local/bin/polaris-session
+test -f $root/usr/lib/systemd/system/polaris-update.service
+test "$(stat -c %a $root/usr/share/polaris/release.json)" = 644
 for binary in polaris-compositor polarisctl polaris-shell polaris-keyboard; do
     missing=$(arch-chroot $root ldd /usr/bin/$binary | grep 'not found' || true)
     [ -z "$missing" ] || { echo "$binary: $missing"; exit 1; }
@@ -175,6 +220,17 @@ test -f $root/usr/share/polaris/webapps/ubol/manifest.json
 test -f $root/etc/systemd/zram-generator.conf
 test -x $root/usr/lib/systemd/system-generators/zram-generator
 test -x $root/usr/bin/steam
+# instalátor: program, služba a všechno, co při instalaci volá
+for program in polaris-install unsquashfs sfdisk wipefs mkfs.fat mkfs.ext4 blkid lsblk findmnt \
+    arch-chroot grub-install grub-mkconfig mkinitcpio systemd-inhibit; do
+    arch-chroot $root sh -c "command -v $program" >/dev/null \
+        || { echo "instalátoru chybí program: $program" >&2; exit 1; }
+done
+test -f $root/usr/lib/systemd/system/polaris-install@.service
+test -f $root/usr/share/polkit-1/rules.d/52-polaris-install.rules
+test -d $root/usr/lib/grub/i386-pc
+test -d $root/usr/lib/grub/x86_64-efi
+unsquashfs -help-all 2>&1 | grep -q -- -percentage || unsquashfs -help 2>&1 | grep -q -- -percentage
 # tmavý režim: výchozí hodnota se přeložila a portál ji aplikacím předá
 arch-chroot $root gsettings get org.gnome.desktop.interface color-scheme | grep -q prefer-dark
 test -x $root/usr/lib/xdg-desktop-portal-gtk
@@ -187,4 +243,8 @@ name=$(cd /tmp/iso-out && ls *.iso)
 [ "$(stat -c %s /tmp/iso-out/"$name")" -lt 2147483648 ] || echo "POZOR: ISO má přes 2 GiB"
 cp /tmp/iso-out/"$name" /out/
 (cd /out && sha256sum "$name" >"$name.sha256")
+# repozitář aktualizací: tyto soubory patří do vydání se značkou "repo" na GitHubu
+rm -rf /out/repo && mkdir /out/repo
+cp /tmp/repo/polaris-*.pkg.tar.zst /tmp/repo/polaris-release.json /out/repo/
+cp -L /tmp/repo/polaris.db /tmp/repo/polaris.files /out/repo/
 step "hotovo: $name ($(du -h /out/"$name" | cut -f1))"

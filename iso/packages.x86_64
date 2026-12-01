@@ -55,6 +55,15 @@ steam
 lib32-mesa
 lib32-vulkan-intel
 lib32-vulkan-radeon
+# instalátor na disk
+arch-install-scripts
+squashfs-tools
+dosfstools
+e2fsprogs
+grub
+efibootmgr
+# aplikace Terminál
+foot
 # komprimovaný swap v RAM
 zram-generator
 # startovní obrazovka

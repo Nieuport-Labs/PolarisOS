@@ -44,6 +44,8 @@ class TstUi : public QObject {
         QString accounts;               // "" = no account service, else the caller: greeter or an id
         QString seed = "family";
         bool greeter = false;
+        bool live = false;              // the live system, which can install
+        bool installed = false;         // an installed system, which can be updated
     };
 
     void start() { start(Setup{}); }
@@ -54,6 +56,10 @@ class TstUi : public QObject {
         const QString d = m_dir->path();
         qputenv("FAKE_POLARIS_STATE", (d + "/fake").toUtf8());
         qputenv("FAKE_MEDIA_STATE", (d + "/media").toUtf8());
+        qputenv("FAKE_INSTALL_STATE", (d + "/install").toUtf8());
+        qputenv("FAKE_INSTALL", s.live ? "1" : "0");
+        qputenv("FAKE_UPDATE_STATE", (d + "/update").toUtf8());
+        qputenv("FAKE_UPDATE", s.installed ? "1" : "0");
         if (s.media)
             qputenv("FAKE_MEDIA_ITEMS", "1");
         else
@@ -81,6 +87,8 @@ class TstUi : public QObject {
         options.runtimeDir = d;
         options.greeter = s.greeter;
         options.mediaProgram = SOURCE_DIR "/dev/fake-polaris-media";
+        options.installProgram = SOURCE_DIR "/dev/fake-polaris-install";
+        options.updateProgram = SOURCE_DIR "/dev/fake-polaris-update";
         options.accounts = {"/nonexistent/polaris-accounts", "/nonexistent/polaris-greet", "polaris-session-ctl"};
         options.devicePath = d + "/device.json";
         if (!s.accounts.isEmpty()) {
@@ -579,7 +587,7 @@ private slots:
         QFETCH(QSize, size);
         QFETCH(QString, tiles);
         const bool greeter = who == "greeter";
-        start({.size = size, .media = !greeter, .accounts = who, .greeter = greeter});
+        start({.size = size, .media = !greeter, .accounts = who, .greeter = greeter, .live = !greeter});
         QStringList scenes;
         if (greeter) {
             m_context->accounts.refreshSessions();
@@ -594,7 +602,7 @@ private slots:
                       "pin", "accountform", "setup:apps", "setup:browser", "setup:controls", "setup:media",
                       "setup:done"};
             for (const char *page : {"picture", "accounts", "wifi", "bluetooth", "audio", "browser", "media",
-                                     "remote", "appearance", "hardware", "system"})
+                                     "remote", "appearance", "hardware", "install", "updates", "system"})
                 scenes << QStringLiteral("settings:%1").arg(page);
         }
         QStringList problems;
@@ -1242,6 +1250,81 @@ private slots:
             QTest::qWait(500);
             QCOMPARE(focus(), category);
         }
+    }
+
+    void onlyTheLiveSystemOffersToInstall()
+    {
+        start();
+        js("open('settings')");
+        QTest::qWait(300);
+        QVERIFY(!navIds().contains("cat:install"));
+        js("closeAll()");
+        js("open('side')");
+        QVERIFY(!navIds().contains("side:install"));
+    }
+
+    void installingNeedsAConfirmationAndShowsItsProgress()
+    {
+        start({.accounts = "jirka", .live = true});
+        QTRY_VERIFY(m_context->installer.available());
+        js("open('side')");
+        QTRY_VERIFY(navIds().contains("side:install"));
+        activate("side:install");
+        QTRY_COMPARE(screen(), "settings");
+        QTRY_VERIFY(navIds().contains("disk:sda"));
+        // the medium itself cannot be chosen
+        QVERIFY(!navIds().contains("disk:sdb"));
+        activate("disk:sda");
+        QTRY_COMPARE(screen(), "confirm");
+        QCOMPARE(focus(), "confirm:cancel");
+        key(Qt::Key_Return);
+        QTRY_COMPARE(screen(), "settings");
+        QVERIFY(!fileText("install/calls.log").contains("start"));
+        activate("disk:sda");
+        QTRY_COMPARE(screen(), "confirm");
+        activate("confirm:ok");
+        QTRY_COMPARE_WITH_TIMEOUT(m_context->installer.state(), "done", 15000);
+        QVERIFY(fileText("install/calls.log").contains("start sda-500107862016"));
+        QTRY_VERIFY(navIds().contains("install:reboot"));
+        QVERIFY(!navIds().contains("disk:sda"));
+    }
+
+    void aFailedInstallationCanBeRepeated()
+    {
+        start({.accounts = "jirka", .live = true});
+        QTRY_VERIFY(m_context->installer.available());
+        js("open('settings', { page: 'install' })");
+        activate("disk:sdc");
+        activate("confirm:ok");
+        QTRY_COMPARE_WITH_TIMEOUT(m_context->installer.state(), "failed", 15000);
+        QVERIFY(m_context->installer.message().contains("read error"));
+        QTRY_VERIFY(navIds().contains("disk:sda"));
+    }
+
+    void anInstalledSystemIsUpdatedFromTheSettings()
+    {
+        start({.accounts = "jirka", .installed = true});
+        QTRY_VERIFY(m_context->updater.installed());
+        js("open('settings', { page: 'updates' })");
+        activate("update:check");
+        QTRY_VERIFY(navIds().contains("update:install"));
+        activate("update:install");
+        QTRY_COMPARE(screen(), "confirm");
+        QCOMPARE(focus(), "confirm:cancel");
+        activate("confirm:ok");
+        QTRY_COMPARE_WITH_TIMEOUT(m_context->updater.state(), "done", 15000);
+        QVERIFY(fileText("update/calls.log").contains("start"));
+        QTRY_VERIFY(navIds().contains("update:reboot"));
+        activate("update:apps");
+        QTRY_VERIFY(fileText("update/calls.log").contains("apps"));
+    }
+
+    void theLiveSystemOnlyUpdatesApplications()
+    {
+        start({.live = true});
+        js("open('settings', { page: 'updates' })");
+        QTRY_VERIFY(navIds().contains("update:apps"));
+        QVERIFY(!navIds().contains("update:check"));
     }
 
     // ---- accounts in a session ------------------------------------------------------

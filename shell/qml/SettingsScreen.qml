@@ -17,8 +17,10 @@ Page {
         { id: "remote", name: qsTr("Controllers") },
         { id: "appearance", name: qsTr("Appearance") },
         { id: "hardware", name: qsTr("Performance and storage") },
+        { id: "install", name: qsTr("Install PolarisOS") },
+        { id: "updates", name: qsTr("Updates") },
         { id: "system", name: qsTr("System") }
-    ]
+    ].filter(function (p) { return p.id !== "install" || Installer.available })
     defaultItem: {
         var count = categories.count
         for (var i = 0; i < count; ++i)
@@ -30,7 +32,7 @@ Page {
     function pageComponent(id) {
         return ({ picture: pictureC, accounts: accountsC, wifi: wifiC, bluetooth: bluetoothC, audio: audioC,
                   browser: browserC, media: mediaC, remote: remoteC, appearance: appearanceC,
-                  hardware: hardwareC, system: systemC })[id] || pictureC
+                  hardware: hardwareC, install: installC, updates: updatesC, system: systemC })[id] || pictureC
     }
     function inContent() {
         for (var p = Window.activeFocusItem; p; p = p.parent)
@@ -136,4 +138,6 @@ Page {
     Component { id: appearanceC; AppearancePage {} }
     Component { id: hardwareC; HardwarePage {} }
     Component { id: systemC; SystemPage {} }
+    Component { id: installC; InstallPage {} }
+    Component { id: updatesC; UpdatesPage {} }
 }

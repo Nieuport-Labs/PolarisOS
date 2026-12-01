@@ -103,7 +103,7 @@ def test_shipped_catalog_is_valid(env):
     assert yt["url"] == "https://www.youtube.com/tv" and "SMART-TV" in yt["userAgent"]
     assert yt["spatialNav"] is False
     squares = {"bazaar": "png", "browser": "svg", "emby": "png", "emby-theater": "png",
-               "moonlight": "png", "steamlink": "png"}
+               "moonlight": "png", "steamlink": "png", "terminal": "svg"}
     for ident, app in apps.items():
         icon = ROOT / "apps" / ident / f"logo.{squares.get(ident, 'svg')}"
         assert app["icon"] == str(icon) and icon.is_file(), ident

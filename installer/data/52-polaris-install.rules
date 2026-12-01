@@ -1,0 +1,10 @@
+// PolarisOS: an administrator at the television may start the installer of the live
+// system. The rule covers starting that one service and nothing else.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+            subject.local && subject.active && subject.isInGroup("polaris-admin") &&
+            action.lookup("verb") == "start" &&
+            /^polaris-install@[a-z0-9]+-[0-9]+\.service$/.test(action.lookup("unit"))) {
+        return polkit.Result.YES;
+    }
+});

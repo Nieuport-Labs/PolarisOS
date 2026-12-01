@@ -26,6 +26,8 @@ Context::Context(const Options &o, QObject *parent)
       display(&config, &compositor, xdgDir(o.cacheDir, "XDG_CACHE_HOME", "/.cache")),
       apps(&config, o.launcher),
       platform(o.runtimeDir, xdgDir(o.stateDir, "XDG_STATE_HOME", "/.local/state"), o.greeter),
+      installer(o.greeter ? QString() : o.installProgram),
+      updater(o.greeter ? QString() : o.updateProgram),
       m_greeter(o.greeter)
 {
     connect(&config, &Config::changed, this, &Context::applyLanguage);
@@ -87,6 +89,8 @@ bool Context::load(QQmlApplicationEngine &engine)
     root->setContextProperty(QStringLiteral("Accounts"), &accounts);
     root->setContextProperty(QStringLiteral("Media"), &media);
     root->setContextProperty(QStringLiteral("PointerState"), &pointer);
+    root->setContextProperty(QStringLiteral("Installer"), &installer);
+    root->setContextProperty(QStringLiteral("Updates"), &updater);
     engine.loadFromModule("Polaris", "Main");
     if (engine.rootObjects().isEmpty())
         return false;
@@ -94,5 +98,7 @@ bool Context::load(QQmlApplicationEngine &engine)
     if (!m_greeter)
         apps.refresh();
     accounts.refresh();
+    installer.refresh();
+    updater.refresh();
     return true;
 }

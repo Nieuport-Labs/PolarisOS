@@ -418,3 +418,14 @@ def test_media_server_web_client_is_signed_in(env):
     config, ext = media_config(env, "emby")
     assert config is None
     assert "media.js" not in (ext / "manifest.json").read_text()
+
+
+def test_applications_start_in_the_home_folder(env):
+    env.fake("foot", "#!/bin/sh\npwd > \"$FAKE_LOG.cwd\"\n")
+    env.manifest("terminal", kind="native", native={"command": ["foot"], "package": "foot"})
+    env.ok("terminal")
+    file = env.tmp / "spawn.log.cwd"
+    deadline = time.time() + 5
+    while not (file.exists() and file.read_text()) and time.time() < deadline:
+        time.sleep(0.05)
+    assert file.read_text().strip() == str(env.tmp)

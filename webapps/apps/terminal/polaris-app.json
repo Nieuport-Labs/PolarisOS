@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "terminal",
+  "version": "1.0.0",
+  "name": "Terminál",
+  "kind": "native",
+  "category": "tools",
+  "color": "#101418",
+  "textColor": "#d6f5d6",
+  "icon": "logo.svg",
+  "default": false,
+  "order": 205,
+  "native": {
+    "command": [
+      "foot",
+      "--font=monospace:size=16",
+      "--title=Terminal"
+    ],
+    "package": "foot",
+    "appIds": [
+      "foot"
+    ]
+  }
+}

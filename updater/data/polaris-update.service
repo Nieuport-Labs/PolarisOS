@@ -1,0 +1,11 @@
+[Unit]
+Description=Update PolarisOS
+Wants=network-online.target
+After=network-online.target
+# the live system is updated by a new image
+ConditionPathIsDirectory=!/run/archiso
+
+[Service]
+Type=oneshot
+# neither sleep nor a restart may interrupt the installation of packages
+ExecStart=/usr/bin/systemd-inhibit --what=shutdown:sleep:idle --who=PolarisOS --why="Updating PolarisOS" /usr/bin/polaris-update apply

@@ -5,11 +5,13 @@
 #include "compositor.h"
 #include "config.h"
 #include "display.h"
+#include "installer.h"
 #include "media.h"
 #include "platform.h"
 #include "pointer.h"
 #include "system.h"
 #include "translator.h"
+#include "updater.h"
 
 class QQmlApplicationEngine;
 
@@ -23,6 +25,8 @@ struct Options {
     bool greeter = false; // the login screen: nobody is signed in
     Accounts::Programs accounts = Accounts::Programs::fromEnvironment();
     QString mediaProgram = Media::defaultProgram();
+    QString installProgram = Installer::defaultProgram();
+    QString updateProgram = Updater::defaultProgram();
     QString devicePath = PictureControl::defaultDevicePath();
 };
 
@@ -42,6 +46,8 @@ public:
     System system;
     Platform platform;
     PointerWatch pointer;
+    Installer installer;
+    Updater updater;
 
 private:
     void applyLanguage();

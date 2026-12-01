@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""PolarisOS updates. Installed to /usr/bin."""
+import sys
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+# installed: /usr/lib/polaris/update; source tree: updater/lib. Nothing from the
+# environment decides what a program started as root loads.
+tree = here.parent / "lib"
+library = tree if (tree / "polaris_update").is_dir() else Path("/usr/lib/polaris/update")
+sys.path.insert(0, str(library))
+
+from polaris_update.cli import main  # noqa: E402
+
+sys.exit(main())

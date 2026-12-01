@@ -85,6 +85,11 @@ NavScope {
                     note: side.running ? String(side.running) : ""
                     onActivated: side.go("switcher")
                 }
+                Entry {
+                    navId: "side:install"; icon: "plus"; text: qsTr("Install to disk")
+                    visible: Installer.available
+                    onActivated: side.go("settings", { page: "install" })
+                }
             }
         }
     }

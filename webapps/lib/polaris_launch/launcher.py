@@ -84,7 +84,10 @@ def _spawn(app_id, argv, environment):
     try:
         with open(logs / f"{app_id}.log", "wb") as log:
             child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                     env={**os.environ, **environment}, start_new_session=True)
+                                     env={**os.environ, **environment}, start_new_session=True,
+                                     # a terminal opens where the user's files are
+                                     cwd=os.path.expanduser("~") if os.path.isdir(
+                                         os.path.expanduser("~")) else None)
     except OSError as e:
         raise LaunchError(tr(f"Aplikaci se nepodařilo spustit: {e.strerror}.",
                              f"The app could not be started: {e.strerror}.")) from None

@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""PolarisOS installer. Installed to /usr/bin; the library lies next to the system."""
+import sys
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+# installed: /usr/lib/polaris/install; source tree: installer/lib. Nothing from the
+# environment decides what a program started as root loads.
+tree = here.parent / "lib"
+library = tree if (tree / "polaris_install").is_dir() else Path("/usr/lib/polaris/install")
+sys.path.insert(0, str(library))
+
+from polaris_install.cli import main  # noqa: E402
+
+sys.exit(main())
