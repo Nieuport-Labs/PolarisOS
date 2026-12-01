@@ -49,6 +49,9 @@ Feedback and bug reports are welcome in [Issues](../../issues): please include y
 | `design/` | clickable interface mockups |
 | `docs/` | [roadmap](docs/ROADMAP.md), [status](docs/STATUS.md), interfaces (Czech) |
 
-Service names and logos are trademarks of their owners. PolarisOS is not affiliated with or endorsed by any of them.
+## Licence
+Copyright © 2026 Nieuport Labs. PolarisOS is free software under the [GNU General Public License v3.0](LICENSE), without any warranty.
+
+The licence does not cover third-party service names and logos (`design/logos/`, `webapps/apps/*/logo.svg`). They are trademarks of their owners, shown only to identify the services; the Jellyfin banner is CC BY-SA 4.0 by the Jellyfin project. PolarisOS is not affiliated with or endorsed by any of them. The ISO contains third-party software under its own licences.
 
 <sub>Built with &lt;3 by Nieuport Labs, with a lot of help from Claude (AI).</sub>

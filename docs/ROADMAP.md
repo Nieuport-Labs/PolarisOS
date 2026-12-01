@@ -49,7 +49,7 @@ Odhady jsou hrubé a nepočítají s laděním na hardwaru.
 ### Projekt
 | Co | Poznámka |
 |---|---|
-| Licence | repozitář žádnou nemá; bez ní ho nikdo nesmí legálně používat ani upravovat |
+| Licence | GPL-3.0 (hotovo); zbývá hlavička u zdrojových souborů a přehled licencí v ISO |
 | Ochranné známky | loga služeb ověřit nebo před zveřejněním odstranit |
 | Název | prověřit, že „PolarisOS“ nekoliduje s existujícím projektem či značkou |
 | Bezpečnostní kontrola | služba účtů, přihlašování a mobilní ovladač před vydáním projít nezávisle |
