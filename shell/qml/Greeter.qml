@@ -81,6 +81,12 @@ ScreenStack {
             open("setup", { greeter: true })
         } else if (!Accounts.firstRun && wizard && !wizard.creating) {
             closeAll()
+            // aim at the new account, not at "Add account", which was all there was before
+            Qt.callLater(function () {
+                home.lastNavId = ""
+                home.lastItem = null
+                home.focusDefault()
+            })
         }
     }
 

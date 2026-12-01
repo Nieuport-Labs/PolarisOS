@@ -1409,6 +1409,7 @@ private slots:
     {
         start({.accounts = "greeter", .greeter = true});
         QTRY_COMPARE(focus(), "person:anna");
+        QTest::qWait(200); // the cards are positioned with the next frame; arrows go by position
         QVERIFY2(walkTo("person:jirka", {Qt::Key_Right, Qt::Key_Right, Qt::Key_Right}), qPrintable(focus() + " of " + navIds().join(" ")));
         key(Qt::Key_Return);
         QCOMPARE(screen(), "pin");
@@ -1428,6 +1429,15 @@ private slots:
         key(Qt::Key_Return);
         QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 15000);
         QVERIFY(fileText("accounts/greetd.log").startsWith("start jirka polaris-session-run polaris"));
+    }
+    void signingInOnACzechNumberRow()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(navIds().contains("person:jirka"));
+        activate("person:jirka");
+        QTRY_COMPARE(screen(), "pin");
+        type(QStringLiteral("+ěšč"));
+        QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 15000);
     }
     void signingInWithTheMouse()
     {

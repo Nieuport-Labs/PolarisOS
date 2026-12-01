@@ -51,10 +51,14 @@ NavScope {
     }
     onLockedChanged: if (!locked) Qt.callLater(function () { screen.focusDefault() })
 
+    // Czech and Slovak keyboards give letters on the number row unless Shift is held.
+    readonly property var numberRow: ({ "+": "1", "ě": "2", "ľ": "2", "š": "3", "č": "4", "ř": "5", "ť": "5",
+                                        "ž": "6", "ý": "7", "á": "8", "í": "9", "é": "0" })
     keyHandler: function (event) {
-        if (event.text.length === 1 && event.text >= "0" && event.text <= "9") {
+        var digit = event.text >= "0" && event.text <= "9" ? event.text : numberRow[event.text]
+        if (event.text.length === 1 && digit !== undefined) {
             if (!event.isAutoRepeat)
-                press(event.text)
+                press(digit)
             return true
         }
         if (event.key === Qt.Key_Backspace) {

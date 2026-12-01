@@ -9,7 +9,7 @@ a co chybí k plnohodnotné distribuci. Uživatel spí, na nic se neptat; rozhod
 - [x] 2. Agent: účty a přihlašování (`accounts/`, `docs/ACCOUNTS.md`)
 - [x] 3. Agent: rozkoukaný obsah (`media/`, `docs/MEDIA.md`); veřejný Emby server jen bez přihlášení
 - [x] 4. Po 1–3 ověřit testy vlastním spuštěním a commitnout
-- [ ] 5. Agent: nové rozhraní v `shell/` (domů, panel, nastavení, loga, tažení, přihlašovací obrazovka, průvodce, media)
+- [x] 5. Agent: nové rozhraní v `shell/` (domů, panel, nastavení, loga, tažení, přihlašovací obrazovka, průvodce, media)
 - [ ] 6. Integrace do ISO (`iso/`, `docs/INTERFACES.md`), integrační test
 - [ ] 7. ISO build (privilegovaný kontejner – uživatel to dříve nechal na mně), zkouška ve VM (`iso/test-vm.py` ve WSL)
 - [ ] 8. Commit + push, `docs/STATUS.md`, návrhy v `docs/ROADMAP.md` a stránka pro uživatele

@@ -18,17 +18,7 @@ NavScope {
         }
         return count ? people.itemAt(0) : addCard
     }
-    property int known: 0
-    onAccountsChanged: {
-        // the first accounts have just appeared: "Add account" was only focused for want of anything else
-        if (known === 0 && accounts.length > 0) {
-            lastNavId = ""
-            lastItem = null
-        }
-        known = accounts.length
-        if (activeFocus && lastNavId.indexOf("person:") !== 0)
-            Qt.callLater(function () { if (picker.activeFocus) picker.restore() })
-    }
+    onAccountsChanged: if (activeFocus && lastNavId.indexOf("person:") !== 0) Qt.callLater(function () { if (picker.activeFocus) picker.restore() })
     onReadyChanged: Qt.callLater(function () { if (picker.activeFocus) picker.focusDefault() })
     // there is nowhere to go back to
     backHandler: function () { return true }
