@@ -136,6 +136,7 @@ struct _cairo_surface;
 struct ipc;
 struct decor;
 struct hotcorner;
+struct osd;
 
 struct polaris_server {
 	struct wl_display *display;
@@ -151,6 +152,7 @@ struct polaris_server {
 	struct wlr_scene_tree *layers[LAYER_COUNT];
 	struct wlr_scene_tree *drag_tree;
 	struct wlr_scene_tree *hotcorner_tree;
+	struct wlr_scene_tree *osd_tree;
 	struct wlr_scene_tree *cursor_tree;
 	struct wlr_scene_tree *surround_tree;
 	struct wlr_scene_tree *calibration_tree;
@@ -181,6 +183,7 @@ struct polaris_server {
 	struct decor *decor;
 	struct ipc *ipc;
 	struct hotcorner *hotcorner;
+	struct osd *osd;
 
 	/* input */
 	struct wl_list keyboards;
@@ -262,6 +265,11 @@ void decor_invalidate_image(struct polaris_server *server);
 /* copies an ARGB32 image surface; the caller drops the buffer */
 struct wlr_buffer *decor_buffer_from_cairo(struct _cairo_surface *surface);
 
+/* osd.c */
+void osd_init(struct polaris_server *server);
+void osd_finish(struct polaris_server *server);
+void osd_volume(struct polaris_server *server, const char *verb, const char *argument);
+
 /* hotcorner.c */
 void hotcorner_init(struct polaris_server *server);
 void hotcorner_finish(struct polaris_server *server);
@@ -323,5 +331,6 @@ void ipc_event_state(struct polaris_server *server);
 
 /* main.c */
 void server_spawn_detached(char *const argv[]);
+void server_prepare_child(void);
 
 #endif

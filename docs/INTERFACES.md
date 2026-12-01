@@ -34,6 +34,9 @@ Chybějící soubor, klíč nebo vadný JSON = výchozí hodnota, nikdy pád. Za
 - `overscan`: fyzické pixely výstupu. **Žádný umělý horní limit**; jediné omezení: vnitřní plocha zůstane aspoň 640×360.
 - `surround.mode`: `black` | `color` | `blur` (`image` = cesta k PNG; prázdné nebo nečitelné = černá).
 - `ui.wallpaperImage`: vlastní obrázek, má přednost před `ui.wallpaper`. Prázdné `ui.favorites` = výchozí nainstalované aplikace.
+- `ui.theme`: `dark` (výchozí) | `light`. Světlý režim platí pro obrazovky, které zakrývají domovskou (nastavení, aplikace, Store); domovská a přihlašovací obrazovka leží na tmavých obrázcích a zůstávají tmavé.
+- `ui.scale`: `small` | `medium` (výchozí) | `large` | `huge`. Velikost celého rozhraní (0,88 / 1 / 1,15 / 1,3 násobek), nezávisle na `tileSize`.
+- Kompositor sám obsluhuje klávesy hlasitosti (`wpctl`), po každé změně přečte novou hlasitost a nakreslí nad aplikacemi ukazatel (vlevo reproduktor, pruh, číslo; zmizí po 1,8 s).
 - `ui.hotCorner`: `top-left` (výchozí) | `top-right` | `off`. Aktivní roh pro myš, viz níže. Compositor ho čte při startu, shell ho po připojení a po každé změně posílá příkazem `set_hot_corner`.
 - `ui.wallpaper`: `graphite` (výchozí) | `midnight` | `lagoon`. `tileSize`: `small|medium|large`. Dřívější klíč `ui.layout` (dvě rozložení) se už nepoužívá a ignoruje.
 - `browser.engine`: `auto` (Brave, jinak Chromium) | `brave` | `chromium`. `adblockProvider`: `builtin` (Brave Shields) | `ublock` (uBlock Origin Lite).

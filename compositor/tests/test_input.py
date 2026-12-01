@@ -35,7 +35,7 @@ def test_lone_super_opens_the_overview(compositor):
     c, shell, app, events = setup(compositor)
     c.key("-k", "Super_L")
     assert events.event("overview")["from"] == c.window("app")["id"]
-    assert active(c) == "polaris-shell"
+    wait_until(lambda: active(c) == "polaris-shell")
 
 
 def test_super_used_in_a_combination_does_nothing(compositor):
@@ -70,7 +70,7 @@ def test_menu_keys(compositor):
         c.ipc.request("activate", id=c.window("app")["id"])
         c.key("-k", key)
         events.event("overview")
-        assert active(c) == "polaris-shell", key
+        wait_until(lambda: active(c) == "polaris-shell")
     time.sleep(0.2)
     assert "key Menu" not in app.text() + shell.text()
 
@@ -80,8 +80,11 @@ def test_volume_keys_call_wpctl(compositor):
     for key in ("XF86AudioRaiseVolume", "XF86AudioLowerVolume", "XF86AudioMute"):
         c.key("-k", key)
     log = c.root / "wpctl.log"
-    wait_until(lambda: log.exists() and len(log.read_text().splitlines()) == 3)
-    assert sorted(log.read_text().splitlines()) == sorted([
+    # after each change the level is read back for the indicator
+    changes = lambda: [l for l in log.read_text().splitlines() if l.startswith("set-")]
+    wait_until(lambda: log.exists() and len(changes()) == 3)
+    wait_until(lambda: log.read_text().count("get-volume @DEFAULT_AUDIO_SINK@") >= 1)
+    assert sorted(changes()) == sorted([
         "set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
         "set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-",
         "set-mute @DEFAULT_AUDIO_SINK@ toggle",

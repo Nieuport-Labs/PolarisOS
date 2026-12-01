@@ -34,6 +34,10 @@ static void prepare_child(void) {
 	signal(SIGPIPE, SIG_DFL);
 }
 
+void server_prepare_child(void) {
+	prepare_child();
+}
+
 /* run a helper without ever having to wait for it */
 void server_spawn_detached(char *const argv[]) {
 	pid_t pid = fork();
@@ -208,6 +212,7 @@ static bool server_init(struct polaris_server *server) {
 	}
 	server->drag_tree = wlr_scene_tree_create(&server->scene->tree);
 	server->hotcorner_tree = wlr_scene_tree_create(&server->scene->tree);
+	server->osd_tree = wlr_scene_tree_create(&server->scene->tree);
 	server->cursor_tree = wlr_scene_tree_create(&server->scene->tree);
 	server->surround_tree = wlr_scene_tree_create(&server->scene->tree);
 	server->calibration_tree = wlr_scene_tree_create(&server->scene->tree);
@@ -228,6 +233,7 @@ static bool server_init(struct polaris_server *server) {
 	input_init(server);
 	decor_init(server);
 	hotcorner_init(server);
+	osd_init(server);
 	return true;
 }
 
@@ -243,6 +249,7 @@ static void server_finish(struct polaris_server *server) {
 	for (size_t i = 0; i < sizeof(listeners) / sizeof(listeners[0]); i++) {
 		unlisten(listeners[i]);
 	}
+	osd_finish(server);
 	hotcorner_finish(server);
 	input_finish(server);
 	output_finish(server);

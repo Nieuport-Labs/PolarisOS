@@ -82,6 +82,26 @@ private slots:
         QCOMPARE(sinks[0].toMap()["isDefault"].toBool(), true);
         QCOMPARE(sinks[1].toMap()["name"].toString(), "TV HDMI");
     }
+    void cardProfilesOfferTheHdmiOutput()
+    {
+        const auto cards = parsers::cardProfiles(R"([
+          {"name":"alsa_card.pci","properties":{"device.description":"Built-in Audio"},"active_profile":"output:analog-stereo",
+           "profiles":{"off":{"description":"Off","available":true},
+                       "output:analog-stereo":{"description":"Analog Stereo Output","available":true},
+                       "output:hdmi-stereo":{"description":"Digital Stereo (HDMI) Output","available":false}}},
+          {"name":"alsa_card.usb","active_profile":"off",
+           "profiles":{"off":{"description":"Off"},"pro-audio":{"description":"Pro Audio"}}}])");
+        QCOMPARE(cards.size(), 1); // the second card has no real choice
+        const auto card = cards[0].toMap();
+        QCOMPARE(card["description"].toString(), "Built-in Audio");
+        const auto profiles = card["profiles"].toList();
+        QCOMPARE(profiles.size(), 2); // "off" is not offered
+        QCOMPARE(profiles[0].toMap()["name"].toString(), "output:analog-stereo");
+        QVERIFY(profiles[0].toMap()["active"].toBool());
+        QCOMPARE(profiles[1].toMap()["name"].toString(), "output:hdmi-stereo");
+        QVERIFY(!profiles[1].toMap()["available"].toBool());
+        QVERIFY(parsers::cardProfiles("not json").isEmpty());
+    }
     void missingToolsDegrade()
     {
         const auto old = qgetenv("PATH");

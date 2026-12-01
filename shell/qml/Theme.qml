@@ -8,18 +8,24 @@ QtObject {
     readonly property color accent: Cfg.ui.accent
     readonly property color onAccent: (0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b) > 0.5 ? "#06101f" : "#ffffff"
     // graphite background with light, rounded controls; focus turns a control light
-    readonly property color text: "#f2f3f5"
-    readonly property color soft: "#bfc2c9"
-    readonly property color dim: "#9a9ea7"
-    readonly property color night: "#0b0c0e"
-    readonly property color light: "#f2f3f5"
-    readonly property color ink: "#0b0c0e"
-    readonly property color chip: Qt.rgba(1, 1, 1, 0.09)
-    readonly property color card: "#17181b"
-    readonly property color raised: "#222429"
-    readonly property color panel: "#17181c"
-    readonly property color popup: "#1a1c20"
-    readonly property color line: "#2c2f35"
+    // The home and login screens lie on pictures that are dark, so they keep the dark colours;
+    // the light mode applies to the screens that cover them (settings, apps, store...).
+    property bool wall: true
+    readonly property bool bright: Cfg.ui.theme === "light" && !wall
+    readonly property real interfaceScale: Cfg.ui.scale === "small" ? 0.88 : Cfg.ui.scale === "large" ? 1.15
+                                         : Cfg.ui.scale === "huge" ? 1.3 : 1
+    readonly property color text: bright ? "#15171b" : "#f2f3f5"
+    readonly property color soft: bright ? "#4a4e57" : "#bfc2c9"
+    readonly property color dim: bright ? "#6b707a" : "#9a9ea7"
+    readonly property color night: bright ? "#eceef2" : "#0b0c0e"
+    readonly property color light: bright ? "#15171b" : "#f2f3f5"
+    readonly property color ink: bright ? "#f2f3f5" : "#0b0c0e"
+    readonly property color chip: bright ? Qt.rgba(0, 0, 0, 0.07) : Qt.rgba(1, 1, 1, 0.09)
+    readonly property color card: bright ? "#ffffff" : "#17181b"
+    readonly property color raised: bright ? "#e1e4ea" : "#222429"
+    readonly property color panel: bright ? "#f7f8fa" : "#17181c"
+    readonly property color popup: bright ? "#ffffff" : "#1a1c20"
+    readonly property color line: bright ? "#d4d8df" : "#2c2f35"
     readonly property color warn: "#ffb020"
     readonly property string displayFont: Host.displayFont
     readonly property string bodyFont: Host.bodyFont

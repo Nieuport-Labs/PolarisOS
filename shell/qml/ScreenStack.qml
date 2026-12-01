@@ -17,7 +17,7 @@ Item {
     Binding {
         target: Theme
         property: "u"
-        value: Math.max(0.1, Math.min(root.width / 1280, root.height / 720))
+        value: Math.max(0.1, Math.min(root.width / 1280, root.height / 720)) * Theme.interfaceScale
     }
 
     function componentFor(name) {
@@ -39,6 +39,7 @@ Item {
             covered = covered || stack[i].opaque
         }
         baseLoader.visible = !covered
+        Theme.wall = !covered
     }
     function open(name, props) {
         var component = componentFor(name)

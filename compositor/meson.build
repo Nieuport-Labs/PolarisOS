@@ -1,5 +1,5 @@
 project('polaris-compositor', 'c',
-  version: '0.4.1',
+  version: '0.4.2',
   default_options: ['c_std=c11', 'warning_level=2', 'buildtype=debugoptimized'],
 )
 
@@ -57,6 +57,7 @@ executable('polaris-compositor',
   'src/window.c',
   'src/layer.c',
   'src/hotcorner.c',
+  'src/osd.c',
   'src/xwayland.c',
   'src/input.c',
   'src/ipc.c',

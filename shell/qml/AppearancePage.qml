@@ -13,6 +13,21 @@ SettingsPage {
         onChosen: function (c) { Cfg.set("ui.accent", c) }
     }
     ChoiceRow {
+        navId: "theme"
+        label: qsTr("Mode")
+        options: [{ value: "dark", label: qsTr("Dark") }, { value: "light", label: qsTr("Light") }]
+        current: Cfg.ui.theme
+        onChosen: function (v) { Cfg.set("ui.theme", v) }
+    }
+    ChoiceRow {
+        navId: "scale"
+        label: qsTr("Interface size")
+        options: [{ value: "small", label: qsTr("Small") }, { value: "medium", label: qsTr("Medium") },
+                  { value: "large", label: qsTr("Large") }, { value: "huge", label: qsTr("Very large") }]
+        current: Cfg.ui.scale
+        onChosen: function (v) { Cfg.set("ui.scale", v) }
+    }
+    ChoiceRow {
         navId: "tiles"
         label: qsTr("Tile size")
         options: [{ value: "small", label: qsTr("Small") }, { value: "medium", label: qsTr("Medium") }, { value: "large", label: qsTr("Large") }]
@@ -59,7 +74,7 @@ SettingsPage {
                         text: (thumb.selected ? "✓ " : "") + thumb.modelData.name
                         size: 12
                         font.weight: Font.Bold
-                        color: thumb.selected ? Theme.onAccent : Theme.text
+                        color: thumb.selected ? Theme.onAccent : "#f2f3f5" // on a dark chip in both modes
                     }
                 }
             }

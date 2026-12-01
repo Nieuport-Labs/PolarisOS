@@ -1,0 +1,12 @@
+#!/bin/sh
+# development stand-in for the PulseAudio tool of PipeWire
+case "$1 $2 $3 $4" in
+  "-f json list cards") cat <<'END'
+[{"name":"alsa_card.pci-0000_00_1f.3","properties":{"device.description":"Built-in Audio"},
+  "active_profile":"output:analog-stereo",
+  "profiles":{"off":{"description":"Off","available":true},
+              "output:analog-stereo":{"description":"Analog Stereo Output","available":true},
+              "output:hdmi-stereo":{"description":"Digital Stereo (HDMI) Output","available":false}}}]
+END
+  ;;
+esac

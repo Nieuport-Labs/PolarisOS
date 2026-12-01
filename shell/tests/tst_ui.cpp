@@ -407,7 +407,7 @@ private slots:
         key(Qt::Key_Left); // focusing the logo opens it
         QTRY_COMPARE(screen(), "side");
         QCOMPARE(focus(), "side:home");
-        QCOMPARE(navIds(), (QStringList{"side:home", "side:apps", "side:games", "side:store", "side:running"}));
+        QCOMPARE(navIds(), (QStringList{"side:home", "side:apps", "side:games", "side:store", "side:running", "side:settings"}));
         key(Qt::Key_Right);
         QCOMPARE(screen(), "home");
         QTRY_COMPARE(focus(), "nav:home"); // not the logo, or it would open again

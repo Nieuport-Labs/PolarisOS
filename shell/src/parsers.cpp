@@ -1,5 +1,8 @@
 #include "parsers.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
 #include <QVariantMap>
@@ -166,6 +169,40 @@ QVariantList sinks(const QString &status)
                              {"isDefault", !m.captured(1).isEmpty()}};
     }
     return r;
+}
+
+QVariantList cardProfiles(const QByteArray &json)
+{
+    QVariantList cards;
+    const auto doc = QJsonDocument::fromJson(json);
+    if (!doc.isArray())
+        return cards;
+    for (const auto &c : doc.array()) {
+        const QJsonObject card = c.toObject();
+        const QString active = card.value(QLatin1String("active_profile")).toString();
+        const QJsonObject profiles = card.value(QLatin1String("profiles")).toObject();
+        QVariantList list;
+        for (auto it = profiles.begin(); it != profiles.end(); ++it) {
+            const QString name = it.key();
+            const QJsonObject p = it.value().toObject();
+            if (name == QLatin1String("off") || name.isEmpty())
+                continue;
+            // "available" is a flag in newer versions and the word "no" in older ones
+            const QJsonValue a = p.value(QLatin1String("available"));
+            const bool available = a.isBool() ? a.toBool() : a.toString() != QLatin1String("no");
+            list << QVariantMap{{"name", name}, {"description", p.value(QLatin1String("description")).toString()},
+                                {"available", available}, {"active", name == active}};
+        }
+        if (list.size() < 2)
+            continue;
+        const QJsonObject props = card.value(QLatin1String("properties")).toObject();
+        QString description = props.value(QLatin1String("device.description")).toString();
+        if (description.isEmpty())
+            description = card.value(QLatin1String("name")).toString();
+        cards << QVariantMap{{"name", card.value(QLatin1String("name")).toString()},
+                             {"description", description}, {"profiles", list}};
+    }
+    return cards;
 }
 
 QString networkKind(const QString &terse)

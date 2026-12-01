@@ -17,6 +17,7 @@
 #define ZONE 12              /* side of the sensitive square, in pixels */
 #define DWELL_MS 900
 #define TICK_MS 16
+#define OVERVIEW_DELAY_MS 90
 #define INDICATOR_RADIUS 64  /* at 720 rows, scaled with the visible height */
 #define INDICATOR_START 0.2  /* fraction of the radius when it appears */
 
@@ -31,6 +32,7 @@ struct hotcorner {
 	int dwell_ms;
 	int64_t started;
 	struct wl_event_source *timer;
+	struct wl_event_source *overview_timer; /* brings the shell forward a moment after the event */
 	struct wlr_scene_buffer *target; /* faint: how far it has to grow */
 	struct wlr_scene_buffer *fill;
 	int radius; /* the buffers were drawn for this radius, 0 = none */
@@ -49,14 +51,26 @@ void server_show_overview(struct polaris_server *server) {
 		from = NULL;
 	}
 	uint32_t from_id = from ? from->id : 0;
-	if (!server_go_home(server)) {
+	if (!window_home(server)) {
 		return;
 	}
+	/* The shell learns about it first and has its overview ready when its window
+	 * appears; the other way round the home page would flash for a moment. */
 	json_object *event = json_object_new_object();
 	json_object_object_add(event, "event", json_object_new_string("overview"));
 	json_object_object_add(event, "from",
 		from_id ? json_object_new_int64(from_id) : NULL);
 	ipc_event(server, event);
+	if (server->hotcorner && server->hotcorner->overview_timer) {
+		wl_event_source_timer_update(server->hotcorner->overview_timer, OVERVIEW_DELAY_MS);
+	} else {
+		server_go_home(server);
+	}
+}
+
+static int handle_overview_delay(void *data) {
+	server_go_home(data);
+	return 0;
 }
 
 static bool pointer_in_zone(struct polaris_server *server) {
@@ -195,6 +209,7 @@ void hotcorner_init(struct polaris_server *server) {
 	const char *dwell = getenv("POLARIS_HOT_CORNER_MS");
 	corner->dwell_ms = dwell && atoi(dwell) > 0 ? atoi(dwell) : DWELL_MS;
 	corner->timer = wl_event_loop_add_timer(server->loop, handle_tick, server);
+	corner->overview_timer = wl_event_loop_add_timer(server->loop, handle_overview_delay, server);
 	corner->target = wlr_scene_buffer_create(server->hotcorner_tree, NULL);
 	corner->fill = wlr_scene_buffer_create(server->hotcorner_tree, NULL);
 	wlr_scene_node_set_enabled(&server->hotcorner_tree->node, false);
@@ -207,6 +222,7 @@ void hotcorner_finish(struct polaris_server *server) {
 		return;
 	}
 	wl_event_source_remove(server->hotcorner->timer);
+	wl_event_source_remove(server->hotcorner->overview_timer);
 	free(server->hotcorner);
 	server->hotcorner = NULL;
 }

@@ -19,7 +19,8 @@ const QJsonObject &defaults()
       "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0},
       "surround": {"mode": "black", "color": "#2a1d14", "image": ""},
       "ui": {"accent": "#4f8cff", "wallpaper": "graphite", "language": "cs",
-             "favorites": [], "tileSize": "medium", "wallpaperImage": "", "hotCorner": "top-left"},
+             "favorites": [], "tileSize": "medium", "wallpaperImage": "", "hotCorner": "top-left",
+             "scale": "medium", "theme": "dark"},
       "browser": {"engine": "auto", "adblock": true, "adblockProvider": "builtin"},
       "remote": {"phone": false, "port": 8787},
       "experimental": {"cec": false, "cecPowerSync": false}
@@ -42,6 +43,8 @@ QJsonValue checked(const QString &section, const QString &name, const QJsonValue
         {"ui.language", {"cs", "en"}},
         {"ui.tileSize", {"small", "medium", "large"}},
         {"ui.hotCorner", {"top-left", "top-right", "off"}},
+        {"ui.scale", {"small", "medium", "large", "huge"}},
+        {"ui.theme", {"dark", "light"}},
         {"browser.engine", {"auto", "brave", "chromium"}},
         {"browser.adblockProvider", {"builtin", "ublock"}},
     };

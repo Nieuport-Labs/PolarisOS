@@ -34,7 +34,8 @@ run() {
     d="/tmp/shot/$name"
     mkdir -p "$d/config/polaris" "$d/state/polaris"
     touch "$d/state/polaris/shell-welcomed"
-    echo '{"remote":{"phone":true}}' > "$d/config/polaris/config.json"
+    # THEME=light and SCALE=huge render the other looks
+    echo "{\"remote\":{\"phone\":true},\"ui\":{\"theme\":\"${THEME:-dark}\",\"scale\":\"${SCALE:-medium}\"}}" > "$d/config/polaris/config.json"
     python3 /src/shell/dev/fake-accounts.py "$d/accounts" --as "$caller" >"$d/accounts.log" 2>&1 &
     pids="$pids $!"
     while ! grep -q ready "$d/accounts.log" 2>/dev/null; do sleep 0.2; done

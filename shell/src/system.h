@@ -34,6 +34,8 @@ public:
     Q_INVOKABLE void audioStep(int percent);
     Q_INVOKABLE void audioToggleMute();
     Q_INVOKABLE void audioSetDefault(int id);
+    // a card shows its HDMI output only while its HDMI profile is the active one
+    Q_INVOKABLE void audioSetProfile(const QString &card, const QString &profile);
 
     Q_INVOKABLE void power(const QString &action); // suspend|reboot|poweroff
     Q_INVOKABLE QVariantList about() const;

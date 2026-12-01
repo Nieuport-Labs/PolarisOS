@@ -11,6 +11,7 @@
 #include <QStorageInfo>
 #include <QSysInfo>
 #include <QThread>
+#include <QTimer>
 
 namespace {
 const QString kNmcli = QStringLiteral("nmcli");
@@ -38,7 +39,7 @@ System::System(QObject *parent) : QObject(parent)
     m_bt = {{"available", true}, {"powered", false}, {"busy", false}, {"scanning", false},
             {"error", QString()}, {"devices", QVariantList()}};
     m_audio = {{"available", true}, {"busy", false}, {"error", QString()}, {"volume", 0},
-               {"muted", false}, {"sinks", QVariantList()}};
+               {"muted", false}, {"sinks", QVariantList()}, {"cards", QVariantList()}};
 }
 
 void System::patchWifi(const QVariantMap &p) { patch(m_wifi, p); emit wifiChanged(); }
@@ -208,6 +209,9 @@ void System::audioRefresh()
         patchAudio({{"available", true}, {"error", QString()}, {"volume", qRound(v * 100)}, {"muted", muted}});
         proc::run(this, kWpctl, {"status"}, [this](const proc::Result &s) {
             patchAudio({{"busy", false}, {"sinks", parsers::sinks(s.out)}});
+            proc::run(this, QStringLiteral("pactl"), {"-f", "json", "list", "cards"}, [this](const proc::Result &c) {
+                patchAudio({{"cards", c.ok() ? parsers::cardProfiles(c.out.toUtf8()) : QVariantList()}});
+            }, 8000);
         });
     }, 8000);
 }
@@ -244,6 +248,16 @@ void System::audioSetDefault(int id)
         if (!r.ok())
             emit failed(r.message());
         audioRefresh();
+    }, 8000);
+}
+
+void System::audioSetProfile(const QString &card, const QString &profile)
+{
+    proc::run(this, QStringLiteral("pactl"), {"set-card-profile", card, profile}, [this](const proc::Result &r) {
+        if (!r.ok())
+            emit failed(r.message());
+        // the new outputs appear a moment later
+        QTimer::singleShot(600, this, [this] { audioRefresh(); });
     }, 8000);
 }
 

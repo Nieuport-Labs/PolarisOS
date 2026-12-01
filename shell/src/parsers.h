@@ -13,6 +13,9 @@ bool btPowered(const QString &show);
 bool isMac(const QString &s);
 bool volume(const QString &out, double &volume, bool &muted);
 QVariantList sinks(const QString &status);
+// the sound cards of `pactl -f json list cards`: [{name, description, profiles: [{name, description,
+// available, active}]}]; cards with a single choice are left out, the "off" profile too
+QVariantList cardProfiles(const QByteArray &json);
 // fields TYPE,STATE of "nmcli device": "wired" | "wifi" | "offline"
 QString networkKind(const QString &terse);
 // first line of /proc/stat: time spent working and in total since boot

@@ -355,21 +355,6 @@ void input_geometry_changed(struct polaris_server *server) {
 
 /* ----------------------------------------------------------- keyboard */
 
-static void run_wpctl(const char *verb, const char *argument) {
-	char *argv[8];
-	int n = 0;
-	argv[n++] = "wpctl";
-	argv[n++] = (char *)verb;
-	if (strcmp(verb, "set-volume") == 0) {
-		argv[n++] = "-l";
-		argv[n++] = "1.0";
-	}
-	argv[n++] = "@DEFAULT_AUDIO_SINK@";
-	argv[n++] = (char *)argument;
-	argv[n] = NULL;
-	server_spawn_detached(argv);
-}
-
 /* returns true when the key belongs to the compositor */
 static bool handle_global_key(struct polaris_server *server, xkb_keysym_t sym,
 		uint32_t modifiers) {
@@ -390,13 +375,13 @@ static bool handle_global_key(struct polaris_server *server, xkb_keysym_t sym,
 		server_show_overview(server);
 		return true;
 	case XKB_KEY_XF86AudioRaiseVolume:
-		run_wpctl("set-volume", VOLUME_STEP "+");
+		osd_volume(server, "set-volume", VOLUME_STEP "+");
 		return true;
 	case XKB_KEY_XF86AudioLowerVolume:
-		run_wpctl("set-volume", VOLUME_STEP "-");
+		osd_volume(server, "set-volume", VOLUME_STEP "-");
 		return true;
 	case XKB_KEY_XF86AudioMute:
-		run_wpctl("set-mute", "toggle");
+		osd_volume(server, "set-mute", "toggle");
 		return true;
 	case XKB_KEY_q:
 	case XKB_KEY_Q:

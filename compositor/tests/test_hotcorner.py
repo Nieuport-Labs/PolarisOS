@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from conftest import BLACK, CYAN, RED, WHITE, YELLOW, overscan
+from conftest import BLACK, CYAN, RED, WHITE, YELLOW, overscan, wait_until
 
 MARGINS = overscan(top=40, right=20, bottom=30, left=60)
 RECT = (60, 40, 1200, 650)
@@ -50,7 +50,8 @@ def test_resting_in_the_corner_opens_the_overview(compositor):
     event = events.event("overview")
     assert 0.8 <= time.monotonic() - started < 3
     assert event["from"] == app_id
-    assert active(c) == "polaris-shell"
+    # the shell is brought forward a moment after the event, so it has its overview ready
+    wait_until(lambda: active(c) == "polaris-shell")
 
 
 def test_overview_from_the_shell_has_no_origin(compositor):
@@ -81,6 +82,7 @@ def test_no_second_trigger_until_the_pointer_leaves(compositor):
     c, shell, app, events = setup(compositor)
     c.pointer(*TOP_LEFT)
     events.event("overview")
+    wait_until(lambda: active(c) == "polaris-shell")
     c.ipc.request("activate", id=c.window("app")["id"])
     c.pointer("move", "2", "2", "sleep", "100", "move", "-1", "-1")
     assert overviews(events) == []
