@@ -1,0 +1,25 @@
+// PolarisOS: vypnutí zařízení smí každý u televize, síť jen správci a přihlašovací
+// obrazovka (průvodce). Nahrazuje 50-polaris.rules pro uživatele "polaris".
+polkit.addRule(function(action, subject) {
+    if (!subject.local || !subject.active) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var greeter = subject.user == "greeter";
+    if (/^org\.freedesktop\.login1\.(suspend|reboot|power-off)(-multiple-sessions)?$/.test(action.id) &&
+            (greeter || subject.isInGroup("polaris-users"))) {
+        return polkit.Result.YES;
+    }
+    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 &&
+            (greeter || subject.isInGroup("polaris-admin"))) {
+        return polkit.Result.YES;
+    }
+});
+
+// Děti nesmějí měnit síť ani se znalostí cizího hesla.
+polkit.addRule(function(action, subject) {
+    if (subject.isInGroup("polaris-child") &&
+            action.id.indexOf("org.freedesktop.NetworkManager.") == 0 &&
+            action.id != "org.freedesktop.NetworkManager.network-control") {
+        return polkit.Result.NO;
+    }
+});

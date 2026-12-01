@@ -1,0 +1,23 @@
+#%PAM-1.0
+# Služba greetd pro účty PolarisOS ([general] service): přihlášení z obrazovky
+# účtů i automatické přihlášení po zapnutí.
+# Jen tato služba umí otevřít účet bez PINu; su, sudo, ssh, konzole ani polkit
+# tyto moduly nepoužívají a účty mají zamčené unixové heslo.
+#
+# POZOR, pořadí i řídicí pole jsou ověřené testem, neupravovat bez něj. greetd
+# volá pam_setcred i bez ověření (automatické přihlášení), proto env na začátku,
+# ignore=ignore, cred_err=ignore a pam_permit na konci.
+
+auth       required    pam_env.so
+auth       requisite   pam_nologin.so
+# účet PolarisOS bez PINu: projde bez dotazu (skok na pam_permit)
+auth       [success=2 default=ignore]                pam_exec.so quiet @LIBEXECDIR@/polaris-pam nopin
+# účet s PINem: zeptá se a ověří (s ochranou proti hádání); každé selhání končí
+auth       [success=1 ignore=ignore default=die]     pam_exec.so quiet expose_authtok @LIBEXECDIR@/polaris-pam pin
+# při ověřování sem dojde jen chyba: vrací auth_err a končí
+auth       [cred_err=ignore default=die]             pam_deny.so
+auth       required    pam_permit.so
+
+account    include     system-local-login
+password   required    pam_deny.so
+session    include     system-local-login

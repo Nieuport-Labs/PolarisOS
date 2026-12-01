@@ -1,0 +1,17 @@
+#!/bin/sh
+# Přihlašovací obrazovka a průvodce: běží pod uživatelem "greeter".
+# Vyžaduje, aby polaris-shell uměl režim --greeter (viz docs/ACCOUNTS.md).
+export XDG_CURRENT_DESKTOP=Polaris XDG_SESSION_TYPE=wayland
+export XCURSOR_THEME=Adwaita
+export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-cz}"
+export QT_QPA_PLATFORM=wayland
+export HOME=/var/lib/polaris-greeter
+
+if systemd-detect-virt --vm --quiet; then
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    if ! grep -qw polaris.gl /proc/cmdline; then
+        export WLR_RENDERER=pixman QT_QUICK_BACKEND=software
+    fi
+fi
+
+exec polaris-compositor -- polaris-shell --greeter >"$HOME/greeter.log" 2>&1

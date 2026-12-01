@@ -1,0 +1,7 @@
+d /var/lib/polaris          0755 root    root    -
+d /var/lib/polaris/accounts 0700 root    root    -
+d /var/lib/polaris/auth     0700 root    root    -
+d /var/lib/polaris/avatars  0755 root    root    -
+d /var/lib/polaris/surround 0755 root    root    -
+d /var/lib/polaris-greeter  0700 greeter greeter -
+d /run/polaris              0755 root    root    -

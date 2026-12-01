@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=PolarisOS
+Name[cs]=PolarisOS
+Comment=TV interface with picture overscan
+Comment[cs]=TV rozhraní s ořezem obrazu
+Exec=polaris-session
+TryExec=polaris-session
+Type=Application
+DesktopNames=Polaris
