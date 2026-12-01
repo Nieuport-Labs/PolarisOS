@@ -21,13 +21,27 @@ Context::Context(const Options &o, QObject *parent)
     : QObject(parent),
       config(o.configPath),
       compositor(o.socketPath),
+      accounts(o.accounts),
+      media(o.greeter ? QString() : o.mediaProgram),
       display(&config, &compositor, xdgDir(o.cacheDir, "XDG_CACHE_HOME", "/.cache")),
       apps(&config, o.launcher),
-      platform(o.runtimeDir, xdgDir(o.stateDir, "XDG_STATE_HOME", "/.local/state"))
+      platform(o.runtimeDir, xdgDir(o.stateDir, "XDG_STATE_HOME", "/.local/state"), o.greeter),
+      m_greeter(o.greeter)
 {
     connect(&config, &Config::changed, this, &Context::applyLanguage);
     connect(&config, &Config::changed, this, &Context::applyHotCorner);
     connect(&compositor, &CompositorClient::connectedChanged, this, &Context::applyHotCorner);
+    connect(&display, &PictureControl::deviceLanguageChanged, this, &Context::applyDeviceLanguage);
+    display.setDevice(&accounts, o.devicePath);
+}
+
+// The user's own choice wins in a session; the login screen follows the device.
+void Context::applyDeviceLanguage()
+{
+    const QString language = display.deviceLanguage();
+    if (m_greeter && !language.isEmpty() && config.value("ui.language").toString() != language)
+        config.set("ui.language", language);
+    config.setFallback("ui.language", language.isEmpty() ? QVariant() : QVariant(language));
 }
 
 void Context::applyHotCorner()
@@ -36,7 +50,8 @@ void Context::applyHotCorner()
         m_hotCorner.clear();
         return;
     }
-    const QString corner = config.value("ui.hotCorner").toString();
+    // there is nothing to leave on the login screen
+    const QString corner = m_greeter ? QStringLiteral("off") : config.value("ui.hotCorner").toString();
     if (corner == m_hotCorner)
         return;
     m_hotCorner = corner;
@@ -68,10 +83,14 @@ bool Context::load(QQmlApplicationEngine &engine)
     root->setContextProperty(QStringLiteral("Catalog"), &apps);
     root->setContextProperty(QStringLiteral("Sys"), &system);
     root->setContextProperty(QStringLiteral("Host"), &platform);
+    root->setContextProperty(QStringLiteral("Accounts"), &accounts);
+    root->setContextProperty(QStringLiteral("Media"), &media);
     engine.loadFromModule("Polaris", "Main");
     if (engine.rootObjects().isEmpty())
         return false;
     compositor.start();
-    apps.refresh();
+    if (!m_greeter)
+        apps.refresh();
+    accounts.refresh();
     return true;
 }

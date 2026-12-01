@@ -4,7 +4,6 @@ import QtQuick
 Page {
     id: page
     title: qsTr("Store")
-    icon: "store"
     property string category: "all"
     readonly property var categories: [
         { id: "all", name: qsTr("All") }, { id: "video", name: qsTr("Video") }, { id: "music", name: qsTr("Music") },
@@ -36,6 +35,8 @@ Page {
                 navId: "tab:" + modelData.id
                 text: modelData.name
                 textSize: 14
+                flat: true
+                selectedFill: Theme.raised
                 selected: page.category === modelData.id
                 onActivated: {
                     page.category = modelData.id

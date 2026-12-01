@@ -72,21 +72,61 @@ QImage wallpaper(const QString &name, const QSize &size)
     return img;
 }
 
-// Rounded "poster" for an application: hero art with a darkened foot for the label.
-QImage card(const QColor &base, const QColor &accent, const QSize &size, int radius)
+// radial blobs only: cheap to paint and it scales up without visible detail loss
+QImage glow(const QColor &base, const QColor &accent, const QSize &size)
 {
-    const QImage art = hero(base, accent, size);
-    QImage img(size, QImage::Format_ARGB32_Premultiplied);
+    const QSize s = size.isEmpty() ? QSize(640, 360) : size;
+    QImage img(s, QImage::Format_ARGB32_Premultiplied);
+    img.fill(Qt::transparent);
+    QColor key = base.hsvSaturationF() > 0.25f && base.valueF() > 0.18f ? base : accent;
+    if (key.hsvSaturationF() <= 0.25f)
+        key = QColor("#4f6fb5");
+    const int hue = qMax(0, key.hsvHue());
+    const qreal w = s.width(), h = s.height();
+    const QRectF all(0, 0, w, h);
+    QPainter p(&img);
+    glow(p, all, QPointF(w * 0.92, h * 0.42), w * 0.42, h * 0.75, QColor::fromHsv(hue, 175, 150, 150));
+    glow(p, all, QPointF(w * 0.62, h * 0.12), w * 0.34, h * 0.55, QColor::fromHsv((hue + 335) % 360, 140, 120, 105));
+    glow(p, all, QPointF(w * 0.74, h * 0.78), w * 0.30, h * 0.50, QColor::fromHsv((hue + 30) % 360, 150, 110, 90));
+    return img;
+}
+
+QImage picture(const QString &path, const QSize &size, int radius, int progress, const QColor &accent)
+{
+    const QSize s = size.isEmpty() ? QSize(472, 196) : size;
+    QImage source = path.startsWith(QLatin1Char('/')) ? loadScaled(path, s) : QImage();
+    if (source.isNull()) {
+        // a muted film-like stand-in, always the same for the same title
+        const uint hash = uint(qHash(path, 17u));
+        const int hue = int(hash % 360);
+        source = QImage(s, QImage::Format_RGB32);
+        source.fill(QColor::fromHsv(hue, 70, 34));
+        QPainter p(&source);
+        const QRectF all(source.rect());
+        glow(p, all, QPointF(s.width() * (0.45 + (hash % 50) / 100.0), s.height() * 0.3),
+             s.width() * 0.45, s.height() * 0.9, QColor::fromHsv(hue, 120, 140, 130));
+        glow(p, all, QPointF(s.width() * 0.2, s.height() * 0.95), s.width() * 0.4, s.height() * 0.8,
+             QColor::fromHsv((hue + 150) % 360, 90, 110, 90));
+    }
+    QImage content(s, QImage::Format_ARGB32_Premultiplied);
+    content.fill(Qt::transparent);
+    {
+        QPainter p(&content);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawImage(QPointF((s.width() - source.width()) / 2.0, (s.height() - source.height()) / 2.0), source);
+        if (progress >= 0) {
+            const qreal bar = qMax(2.0, s.height() / 33.0);
+            p.fillRect(QRectF(0, s.height() - bar, s.width(), bar), QColor(255, 255, 255, 50));
+            p.fillRect(QRectF(0, s.height() - bar, s.width() * qBound(0, progress, 1000) / 1000.0, bar), accent);
+        }
+    }
+    // a textured brush gives antialiased rounded corners
+    QImage img(s, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
     QPainter p(&img);
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
-    p.setBrush(QBrush(art));
-    p.drawRoundedRect(QRectF(img.rect()), radius, radius);
-    QLinearGradient foot(0, size.height() * 0.35, 0, size.height());
-    foot.setColorAt(0, QColor(5, 7, 12, 0));
-    foot.setColorAt(1, QColor(5, 7, 12, 225));
-    p.setBrush(foot);
+    p.setBrush(QBrush(content));
     p.drawRoundedRect(QRectF(img.rect()), radius, radius);
     return img;
 }
@@ -188,16 +228,48 @@ QImage icon(const QString &name, const QColor &color, int size)
     } else if (name == "windows") {
         box(3, 7.5, 14, 12);
         poly({{7, 4.5}, {21, 4.5}, {21, 15.5}});
-    } else if (name == "settings") {
-        p.drawEllipse(QPointF(12, 12), 3, 3);
-        p.drawEllipse(QPointF(12, 12), 7, 7);
-        for (int i = 0; i < 8; ++i) {
-            p.save();
-            p.translate(12, 12);
-            p.rotate(i * 45);
-            line(0, -7.2, 0, -9.6);
-            p.restore();
-        }
+    } else if (name == "settings") { // a cog wheel, as in the design
+        p.setPen(QPen(color, 1.7, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        poly({{10.2, 2.8}, {13.8, 2.8}, {14.3, 5.4}, {16.0, 6.4}, {18.5, 5.5}, {20.3, 8.6}, {18.3, 10.3},
+              {18.3, 12.3}, {20.3, 14.0}, {18.5, 17.1}, {16.0, 16.2}, {14.3, 17.2}, {13.8, 19.8},
+              {10.2, 19.8}, {9.7, 17.2}, {8.0, 16.2}, {5.5, 17.1}, {3.7, 14.0}, {5.7, 12.3}, {5.7, 10.3},
+              {3.7, 8.6}, {5.5, 5.5}, {8.0, 6.4}, {9.7, 5.4}}, true);
+        p.drawEllipse(QPointF(12, 11.3), 3.1, 3.1);
+    } else if (name == "user") {
+        p.drawEllipse(QPointF(12, 8), 4, 4);
+        QPainterPath body(QPointF(4, 21));
+        body.cubicTo(5, 16.5, 8, 14.5, 12, 14.5);
+        body.cubicTo(16, 14.5, 19, 16.5, 20, 21);
+        p.drawPath(body);
+    } else if (name == "swap") {
+        poly({{5, 7.5}, {19, 7.5}});
+        poly({{15.5, 4}, {19, 7.5}, {15.5, 11}});
+        poly({{19, 16.5}, {5, 16.5}});
+        poly({{8.5, 13}, {5, 16.5}, {8.5, 20}});
+    } else if (name == "logout") {
+        poly({{10, 4}, {5, 4}, {5, 20}, {10, 20}});
+        poly({{15, 8}, {19, 12}, {15, 16}});
+        line(19, 12, 9, 12);
+    } else if (name == "ethernet") {
+        box(4, 4, 16, 11);
+        poly({{8, 15}, {8, 19.5}, {16, 19.5}, {16, 15}});
+        for (qreal x : {8.5, 12.0, 15.5})
+            line(x, 7.5, x, 10.5);
+    } else if (name == "offline") {
+        for (qreal r : {10.0, 6.0})
+            p.drawArc(QRectF(12 - r * 1.15, 18 - r * 1.15, r * 2.3, r * 2.3), 45 * 16, 90 * 16);
+        dot(12, 18, 1.8);
+        line(4, 3.5, 20, 20.5);
+    } else if (name == "chevron-left") {
+        poly({{15, 5}, {8, 12}, {15, 19}});
+    } else if (name == "play") {
+        p.setBrush(color);
+        poly({{8, 5}, {19, 12}, {8, 19}}, true);
+    } else if (name == "server") {
+        box(3.5, 4, 17, 7);
+        box(3.5, 13, 17, 7);
+        dot(7.5, 7.5);
+        dot(7.5, 16.5);
     } else if (name == "power") {
         p.drawArc(QRectF(4, 4.5, 16, 16), 125 * 16, 290 * 16);
         line(12, 2.8, 12, 11);
@@ -366,13 +438,31 @@ QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &re
         ? requested.boundedTo(QSize(1920, 1080)) : QSize(1280, 720);
     const int square = requested.width() > 0 ? requested.width() : 64;
     QImage img;
-    if (kind == QLatin1String("wall"))
+    if (kind == QLatin1String("wall")) {
         img = art::wallpaper(parts.value(1), bounded);
+        const int radius = parts.value(2).toInt(); // thumbnails have rounded corners
+        if (radius > 0) {
+            QImage rounded(img.size(), QImage::Format_ARGB32_Premultiplied);
+            rounded.fill(Qt::transparent);
+            QPainter p(&rounded);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QBrush(img));
+            p.drawRoundedRect(QRectF(img.rect()), radius, radius);
+            p.end();
+            img = rounded;
+        }
+    }
     else if (kind == QLatin1String("art"))
         img = art::hero(QColor(QLatin1Char('#') + parts.value(1)), QColor(QLatin1Char('#') + parts.value(2)), bounded);
-    else if (kind == QLatin1String("card"))
-        img = art::card(QColor(QLatin1Char('#') + parts.value(1)), QColor(QLatin1Char('#') + parts.value(2)),
-                        bounded, parts.value(3).toInt());
+    else if (kind == QLatin1String("glow"))
+        img = art::glow(QColor(QLatin1Char('#') + parts.value(1)), QColor(QLatin1Char('#') + parts.value(2)),
+                        bounded.boundedTo(QSize(960, 540)));
+    else if (kind == QLatin1String("pic"))
+        img = art::picture(QString::fromUtf8(QByteArray::fromBase64(parts.value(4).toLatin1(),
+                                                                    QByteArray::Base64UrlEncoding)),
+                           bounded, parts.value(1).toInt(), parts.value(2).toInt(),
+                           QColor(QLatin1Char('#') + parts.value(3)));
     else if (kind == QLatin1String("icon"))
         img = art::icon(parts.value(1), QColor(QLatin1Char('#') + parts.value(2)), square);
     else if (kind == QLatin1String("qr"))

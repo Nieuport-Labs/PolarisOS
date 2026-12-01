@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Nabootuje ISO v QEMU, zkontroluje běh PolarisOS a uloží snímky obrazovky.
+"""Nabootuje ISO v QEMU, projde přihlášením do PolarisOS a uloží snímky obrazovky.
+
+Postup: přihlašovací obrazovka s průvodcem → účet vytvořený přes službu účtů (jako root) →
+přihlášení PINem → přeskočení zbytku průvodce → domovská obrazovka → aplikace → přehled
+z aktivního rohu → odhlášení.
 
 Použití (Linux s qemu): test-vm.py <iso> <výstupní složka>
 Jádro startuje přímo, aby šlo přidat sériovou konzoli pro kontroly.
@@ -35,6 +39,7 @@ qemu = subprocess.Popen([
     "-initrd", f"{work}/arch/boot/x86_64/initramfs-linux.img",
     "-append", f"archisobasedir=arch archisosearchuuid={uuid} console=tty0 console=ttyS0,115200",
     "-cdrom", iso, "-vga", "none", "-device", "virtio-vga,xres=1280,yres=720",
+    "-device", "virtio-tablet-pci",  # myš s absolutní polohou pro aktivní roh
     "-display", "none", "-nic", "user,model=virtio-net-pci",
     "-serial", f"unix:{work}/serial,server=on,wait=off",
     "-qmp", f"unix:{work}/qmp,server=on,wait=off"])
@@ -143,37 +148,114 @@ def keys(*names):
         time.sleep(0.7 * slow / 2)
 
 
+def pointer(x, y):
+    """Přesune ukazatel na bod obrazu 1280x720."""
+    command("input-send-event", events=[
+        {"type": "abs", "data": {"axis": axis, "value": value * 32767 // size}}
+        for axis, value, size in (("x", x, 1280), ("y", y, 720))])
+    time.sleep(0.4 * slow)
+
+
+def pause(seconds):
+    time.sleep(seconds * slow)
+
+
+def accounts(request):
+    """Požadavek službě účtů jako root; PIN jde standardním vstupem."""
+    return f"echo '{json.dumps(request)}' | polaris-accounts request"
+
+
+def as_user(name):
+    return f"runuser -u {name} -- env XDG_RUNTIME_DIR=/run/user/$(id -u {name})"
+
+
 try:
     expect(r"login: ", 180)
     serial.sendall(b"root\n")
     time.sleep(2 * slow)
     sh("stty -echo; export PS1= SYSTEMD_PAGER= TERM=dumb", 60)
     print("OK  systém nabootoval")
-    user = "runuser -u polaris -- env XDG_RUNTIME_DIR=/run/user/$(id -u polaris)"
+    greeter, user = as_user("greeter"), as_user("test")
     check("greetd běží", "systemctl is-active greetd", r"^active", 90)
-    check("compositor a rozhraní běží", f"{user} polarisctl list_windows", "polaris-shell", 180)
-    check("síť", "nmcli -t -f STATE general", "^connected", 60)
+    check("soket služby účtů", "systemctl is-active polaris-accounts.socket", r"^active", 30)
+    check("přihlašovací obrazovka běží", f"{greeter} polarisctl list_windows", "polaris-shell", 180)
+    check("zatím žádný účet", "polaris-accounts list", '"first_run": ?true', 60)
+    check("síť", "nmcli -t -f STATE general", "^connected", 90)
+    check("přihlašovací obrazovka smí ovládat síť", f"{greeter} nmcli general permissions",
+          r"network-control\s+yes", 30)
+    pause(10)
+    screenshot("01-wizard-language")
+    keys("down", "down", "ret")  # přes druhý jazyk na tlačítko Dál
+    pause(3)
+    screenshot("02-wizard-next")
+
+    # ořez zapsaný službou se hned projeví na běžící přihlašovací obrazovce
+    check("ořez zařízení", accounts({"op": "set_device",
+          "overscan": {"top": 30, "right": 40, "bottom": 30, "left": 40}}), '"ok": ?true')
+    check("přihlašovací obrazovka ořez převzala", f"{greeter} polarisctl get_state",
+          r'"overscan":\s*\{\s*"top":\s*30', 30)
+    check("účet vytvořen přes službu", accounts({"op": "create_first_admin", "name": "Test",
+          "pin": "1234"}), '"id": ?"test"', 90)
+    pause(12)  # obrazovka si seznam účtů načítá po pěti sekundách
+    screenshot("03-login")
+    keys("ret")
+    pause(3)
+    screenshot("04-pin")
+    keys("1", "2", "3", "4")
+    check("relace účtu běží", f"{user} polarisctl list_windows", "polaris-shell", 180)
+    check("ořez platí i v relaci", f"{user} polarisctl get_state",
+          r'"overscan":\s*\{\s*"top":\s*30', 30)
     check("ovladač vstupů", f"{user} systemctl --user is-active polaris-inputd", "^active", 60)
     check("zvuk", f"{user} wpctl status", "PipeWire", 60)
-    check("katalog", f"{user} polaris-launch list --json", '"netflix"', 60)
-    time.sleep(10 * slow)
-    screenshot("01-home")
-    check("ořez za běhu", f"{user} polarisctl set_overscan top=60 left=80 right=80 bottom=60",
-          '"ok": ?true')
-    time.sleep(5 * slow)
-    screenshot("02-overscan")
-    keys("down", "right")
-    time.sleep(3 * slow)
-    screenshot("03-navigation")
-    check("spuštění webové aplikace", f"{user} env WAYLAND_DISPLAY=wayland-0 polaris-launch youtube"
+    check("katalog", f"{user} env HOME=/home/test polaris-launch list --json", '"netflix"', 60)
+    check("rozkoukaný obsah", f"{user} env HOME=/home/test polaris-media continue --json",
+          '"items": ?\\[\\]', 60)
+    check("seznam účtů zná přihlášeného", f"{user} polaris-accounts list",
+          '"role": ?"admin", ?"id": ?"test"', 30)
+    check("vypnutí smí účet", f"{user} busctl call org.freedesktop.login1 /org/freedesktop/login1 "
+          "org.freedesktop.login1.Manager CanPowerOff", '"yes"', 30)
+    pause(10)
+    screenshot("05-setup")
+    keys("esc")                  # přeskočit zbytek průvodce: otázka, výchozí je Zrušit
+    pause(2)
+    keys("right", "ret")
+    check("průvodce dokončen", "test -f /home/test/.local/state/polaris/shell-welcomed && echo hotovo",
+          "hotovo", 30)
+    check("zrušení ořezu", accounts({"op": "set_device",
+          "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0}}), '"ok": ?true')
+    check("relace změnu ořezu převzala", f"{user} polarisctl get_state",
+          r'"overscan":\s*\{\s*"top":\s*0', 30)
+    pause(5)
+    screenshot("06-home")
+    keys("down", "right", "right")
+    pause(3)
+    screenshot("07-home-scrolled")
+    check("spuštění webové aplikace", f"{user} env HOME=/home/test WAYLAND_DISPLAY=wayland-0 polaris-launch youtube"
           f" && sleep {15 * slow} && {user} polarisctl list_windows", "polaris-youtube", 90)
-    time.sleep(15 * slow)
-    screenshot("04-youtube")
-    check("uživatel smí ovládat síť", f"{user} nmcli general permissions", "network-control", 30)
+    pause(15)
+    screenshot("08-youtube")
+    pointer(640, 360)
+    pointer(3, 3)
+    pause(3)
+    check("aktivní roh vede do rozhraní", f"{user} polarisctl get_state", '"active": ?[0-9]+', 30)
+    check("v popředí je rozhraní",
+          f"{user} polarisctl list_windows | python -c 'import json,sys; "
+          "print([w[\"app_id\"] for w in json.load(sys.stdin)[\"windows\"] if w[\"active\"]])'",
+          "polaris-shell", 30)
+    screenshot("09-overview")
+    check("odhlášení", "loginctl list-sessions --no-legend | awk '$3==\"test\"{print $1}' | head -1 "
+          "| xargs -r loginctl terminate-session && echo ok", "ok", 30)
+    check("přihlašovací obrazovka se vrátila", f"{greeter} polarisctl list_windows", "polaris-shell", 120)
+    pause(10)
+    screenshot("10-login-again")
     _, failed = sh("systemctl --failed --no-legend")
-    _, journal = sh(f"cat /home/polaris/.local/state/polaris/session.log | tail -30")
+    _, greeter_log = sh("tail -30 /var/lib/polaris-greeter/greeter.log")
+    _, journal = sh("tail -30 /home/test/.local/state/polaris/session.log")
+    _, service = sh("journalctl -u polaris-accounts -u greetd --no-pager | tail -30")
     print("neúspěšné služby:", failed or "žádné")
+    print("--- log přihlašovací obrazovky ---\n" + greeter_log)
     print("--- konec logu relace ---\n" + journal)
+    print("--- služba účtů a greetd ---\n" + service)
     print("ISO TEST PROŠEL")
 finally:
     try:

@@ -10,7 +10,7 @@ Znak: rohy obrazu stažené dovnitř (ořez okrajů) a čtyřcípá Polárka. N�
 | `wallpaper-{midnight,lagoon,graphite}.*` | tapety 4K (id odpovídají `ui.wallpaper`) |
 | `boot-splash.*` | úvodní obrazovka; obsah je uprostřed, aby ho ořez TV neusekl |
 | `banner.*` | náhled repozitáře 1280×640 |
-| `credit.svg` | „Built with <3 by Nieuport Labs“ s průhledným pozadím |
+| `credit.svg` (jen Nastavení → Systém) | „Built with <3 by Nieuport Labs“ s průhledným pozadím |
 
 Barvy: akcent `#4f8cff`, světlý akcent `#a6e4ff`, noc `#0a0d16`, text `#f3f5fa`.
 

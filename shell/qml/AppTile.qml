@@ -1,4 +1,5 @@
-// Application tile: its icon if it has one, otherwise the name set on the brand colour.
+// Application tile. A package with a wide logo ("tile": "light") gets a white tile;
+// one with a square icon shows it on its colour; without an icon the name is set in text.
 import QtQuick
 
 Focusable {
@@ -6,23 +7,27 @@ Focusable {
     property var app: ({})
     property bool moving: false
     readonly property bool installed: app.installed !== false
-    readonly property bool running: Ui.shell ? Ui.shell.runningIds.indexOf(app.id) >= 0 : false
+    readonly property bool running: Ui.shell && Ui.shell.runningIds ? Ui.shell.runningIds.indexOf(app.id) >= 0 : false
+    readonly property bool lightTile: app.tile === "light" && art.status === Image.Ready
     holdable: true
-    width: Theme.px(168 * Theme.tileScale)
-    height: Theme.px(94 * Theme.tileScale)
+    width: Theme.px(176 * Theme.tileScale)
+    height: Theme.px(96 * Theme.tileScale)
+    radius: Theme.px(20)
 
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
-        color: tile.app.color || "#2a2f3b"
-        border.width: 1
+        color: tile.lightTile ? "#ffffff" : tile.app.color || "#2a2f3b"
+        border.width: tile.lightTile ? 0 : 1
         border.color: Qt.rgba(1, 1, 1, 0.14)
         antialiasing: true
         Image {
             id: art
             visible: status === Image.Ready
-            anchors.fill: parent
-            anchors.margins: Math.round(parent.height * 0.14)
+            anchors.centerIn: parent
+            // logo: at most 128 x 48 on a 176 x 96 tile
+            width: Math.round(parent.width * (tile.app.tile === "light" ? 0.73 : 0.84))
+            height: Math.round(parent.height * (tile.app.tile === "light" ? 0.50 : 0.72))
             source: tile.app.icon || ""
             sourceSize: Qt.size(width, height)
             fillMode: Image.PreserveAspectFit
@@ -31,13 +36,13 @@ Focusable {
         Text {
             visible: !art.visible
             anchors.fill: parent
-            anchors.margins: Theme.px(10)
+            anchors.margins: Theme.px(12)
             text: tile.app.name || ""
             textFormat: Text.PlainText
             color: tile.app.textColor || "#ffffff"
             font.family: Theme.displayFont
-            font.weight: Font.Bold
-            font.pixelSize: Theme.px(21 * Theme.tileScale)
+            font.weight: Font.DemiBold
+            font.pixelSize: Theme.px(19 * Theme.tileScale)
             minimumPixelSize: Theme.px(10)
             fontSizeMode: Text.Fit
             wrapMode: Text.WordWrap
@@ -52,11 +57,11 @@ Focusable {
             radius: tile.radius
             color: Qt.rgba(0, 0, 0, 0.45)
             Rectangle {
-                anchors { right: parent.right; top: parent.top; margins: Theme.px(7) }
+                anchors { right: parent.right; top: parent.top; margins: Theme.px(8) }
                 width: Theme.px(24)
                 height: width
                 radius: width / 2
-                color: Qt.rgba(0, 0, 0, 0.65)
+                color: Qt.rgba(0, 0, 0, 0.7)
                 Icon { anchors.centerIn: parent; name: "plus"; size: 15 }
             }
         }

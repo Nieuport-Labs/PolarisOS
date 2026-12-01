@@ -15,6 +15,8 @@ polaris_test(tst_apps)
 polaris_test(tst_system)
 polaris_test(tst_i18n)
 polaris_test(tst_ui fakecompositor.h)
+# the interface test walks every screen in many sizes
+set_tests_properties(tst_ui PROPERTIES TIMEOUT 1500)
 target_link_libraries(tst_ui PRIVATE polaris_uiplugin)
 polaris_test(tst_keyboard fakecompositor.h)
 target_link_libraries(tst_keyboard PRIVATE polaris_kbd polaris_kbd_uiplugin)

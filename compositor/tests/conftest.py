@@ -195,6 +195,8 @@ class Compositor:
             "HOME": str(self.root),
             "XDG_RUNTIME_DIR": str(self.runtime),
             "XDG_CONFIG_HOME": str(self.root / "config"),
+            # never the real device settings of the machine running the tests
+            "POLARIS_DEVICE_CONFIG": str(self.root / "device.json"),
             "WLR_BACKENDS": "headless",
             "WLR_RENDERER": "pixman",
             "WLR_LIBINPUT_NO_DEVICES": "1",

@@ -9,8 +9,9 @@ Item {
     property bool holdable: false        // long OK / right click emits held()
     property bool spaceActivates: true
     property bool enterActivates: true
-    property real radius: Theme.px(14)
-    property real focusScale: 1.07
+    property real radius: Theme.px(18)
+    property real focusScale: 1.06
+    property bool ring: true             // white ring around the focused item
     default property alias content: body.data
     signal activated()
     signal held()
@@ -39,24 +40,24 @@ Item {
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         Item { id: body; anchors.fill: parent }
-        Rectangle { // accent halo
-            visible: root.activeFocus
-            anchors.fill: parent
-            anchors.margins: -Theme.px(6)
-            radius: root.radius + Theme.px(6)
-            color: "transparent"
-            border.width: Theme.px(3)
-            border.color: Theme.accent
-            antialiasing: true
-        }
-        Rectangle {
-            visible: root.activeFocus
+        Rectangle { // dark gap, then the white ring of the design
+            visible: root.ring && root.activeFocus
             anchors.fill: parent
             anchors.margins: -Theme.px(3)
             radius: root.radius + Theme.px(3)
             color: "transparent"
             border.width: Theme.px(3)
-            border.color: "#ffffff"
+            border.color: Theme.ink
+            antialiasing: true
+        }
+        Rectangle {
+            visible: root.ring && root.activeFocus
+            anchors.fill: parent
+            anchors.margins: -Theme.px(6)
+            radius: root.radius + Theme.px(6)
+            color: "transparent"
+            border.width: Theme.px(3)
+            border.color: Theme.light
             antialiasing: true
         }
     }
@@ -102,7 +103,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         // only real pointer movement selects, so scrolling under a resting pointer does not
-        onPositionChanged: if (!root.activeFocus) root.forceActiveFocus()
+        onPositionChanged: if (!root.activeFocus && !Ui.dragging) root.forceActiveFocus()
         onClicked: function (mouse) {
             root.forceActiveFocus()
             if (mouse.button === Qt.RightButton)

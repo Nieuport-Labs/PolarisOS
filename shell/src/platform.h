@@ -12,8 +12,10 @@ class Platform : public QObject {
     Q_PROPERTY(QString remotePin READ remotePin NOTIFY remoteChanged)
     Q_PROPERTY(QString remoteQr READ remoteQr NOTIFY remoteChanged)
     Q_PROPERTY(bool welcomed READ welcomed NOTIFY welcomedChanged)
+    Q_PROPERTY(bool greeter READ greeter CONSTANT)
 public:
-    Platform(const QString &runtimeDir, const QString &stateDir, QObject *parent = nullptr);
+    Platform(const QString &runtimeDir, const QString &stateDir, bool greeter = false, QObject *parent = nullptr);
+    bool greeter() const { return m_greeter; }
 
     QString displayFont() const { return m_displayFont; }
     QString bodyFont() const { return m_bodyFont; }
@@ -34,6 +36,12 @@ public:
     Q_INVOKABLE QString parentDir(const QString &dir) const;
     Q_INVOKABLE QString fileUrl(const QString &path) const;
     Q_INVOKABLE bool isReadableImage(const QString &path) const;
+    // image URL: the file cropped to the requested size with rounded corners;
+    // progress 0..1 draws a progress line, a negative value none
+    // image URL of a QR code for the text, "" if it is too long
+    Q_INVOKABLE QString qrUrl(const QString &text) const;
+    Q_INVOKABLE QString pictureUrl(const QString &path, int radius, double progress,
+                                   const QString &accent) const;
 
 signals:
     void remoteChanged();
@@ -42,4 +50,5 @@ signals:
 private:
     QStringList roots() const;
     QString m_runtimeDir, m_stateDir, m_displayFont, m_bodyFont, m_url, m_pin;
+    bool m_greeter = false;
 };

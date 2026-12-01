@@ -146,7 +146,7 @@ THEMES = {
 }
 
 
-def wallpaper(name, credit=True, w=3840, h=2160, accent_star=True):
+def wallpaper(name, w=3840, h=2160, accent_star=True):
     base, top, low, ridge = THEMES[name]
     defs = "".join(
         f'<radialGradient id="{i}" cx="{cx}" cy="{cy}" r="{r}" gradientUnits="objectBoundingBox">'
@@ -156,8 +156,6 @@ def wallpaper(name, credit=True, w=3840, h=2160, accent_star=True):
             f'<rect width="{w}" height="{h}" fill="url(#g1)"/><rect width="{w}" height="{h}" fill="url(#g2)"/>'
             + stars(w, h, 150, 1234 + len(name))
             + (star(w * .78, h * .24, w * .022, w * .014) if accent_star else "") + ridges(w, h, ridge))
-    if credit:  # 5 % od okraje, aby ho neusekla televize
-        body += text(CREDIT, 34, w * .95, h * .95, INK, "end", 0.42, 0.01)
     return svg(w, h, body, defs)
 
 
@@ -167,7 +165,8 @@ def centred(w, h, scale, base_y, tagline=None, credit_y=None, credit_size=26):
     body = lockup(INK, (w - width) / 2, base_y, scale)[0]
     if tagline:
         body += text(tagline, 40 * w / 1280, w / 2, base_y + 330 * scale, INK, "middle", 0.72)
-    body += text(CREDIT, credit_size, w / 2, credit_y, INK, "middle", 0.5, 0.01)
+    if credit_y is not None:  # only on the repository banner, never in the product
+        body += text(CREDIT, credit_size, w / 2, credit_y, INK, "middle", 0.5, 0.01)
     return body
 
 
@@ -185,8 +184,8 @@ def build():
 
     bg = '<rect width="{w}" height="{h}" fill="' + NIGHT + '"/>'
     files["boot-splash.svg"] = (svg(1920, 1080, bg.format(w=1920, h=1080)
-                                    + centred(1920, 1080, .62, 420, credit_y=720)), (1920,))
-    banner_bg = wallpaper("midnight", credit=False, w=1280, h=640, accent_star=False)
+                                    + centred(1920, 1080, .62, 420)), (1920,))
+    banner_bg = wallpaper("midnight", w=1280, h=640, accent_star=False)
     inner = banner_bg.split("</defs>", 1)[1].rsplit("</svg>", 1)[0]
     defs = banner_bg.split("<defs>", 1)[1].split("</defs>", 1)[0][len(DEFS):]
     files["banner.svg"] = (svg(1280, 640, inner + centred(

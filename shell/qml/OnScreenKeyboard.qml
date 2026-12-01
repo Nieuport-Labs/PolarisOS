@@ -20,7 +20,8 @@ Dialog {
         return ["1234567890", qwertz ? "qwertzuiop" : "qwertyuiop", "asdfghjkl@",
                 (qwertz ? "yxcvbnm" : "zxcvbnm") + ".-_"]
     }
-    cardWidth: 760
+    cardWidth: 860
+    atBottom: true
     defaultItem: {
         var items = keyboard.items()
         return items.length > 10 ? items[10] : null
@@ -66,10 +67,8 @@ Dialog {
     Rectangle {
         width: parent.width
         height: Theme.px(52)
-        radius: Theme.px(12)
-        color: Qt.rgba(0, 0, 0, 0.45)
-        border.width: Theme.px(2)
-        border.color: Theme.accent
+        radius: Theme.px(16)
+        color: "#0f1013"
         Text {
             anchors { fill: parent; leftMargin: Theme.px(16); rightMargin: Theme.px(16) }
             text: (keyboard.password && !keyboard.revealed ? "•".repeat(keyboard.value.length) : keyboard.value) + "▏"
@@ -97,11 +96,11 @@ Dialog {
                     readonly property string ch: keyboard.shift ? keyRow.keys.charAt(index).toUpperCase() : keyRow.keys.charAt(index)
                     navId: "key:" + keyRow.index + ":" + index
                     text: ch
-                    width: Theme.px(62)
+                    width: Theme.px(68)
                     height: Theme.px(44)
                     pad: 2
                     textSize: 19
-                    radius: Theme.px(10)
+                    radius: Theme.px(16)
                     spaceActivates: false
                     enterActivates: !keyboard.typing
                     onActivated: keyboard.insert(ch)
@@ -113,32 +112,32 @@ Dialog {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Theme.px(9)
         Pill {
-            navId: "key:shift"; icon: "shift"; width: Theme.px(86); height: Theme.px(44); radius: Theme.px(10)
+            navId: "key:shift"; icon: "shift"; width: Theme.px(86); height: Theme.px(44); radius: Theme.px(16)
             selected: keyboard.shift; spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.shift = !keyboard.shift
         }
         Pill {
             navId: "key:accents"; text: keyboard.keyLayer === "accents" ? "abc" : "ěšč"; width: Theme.px(86); height: Theme.px(44)
-            radius: Theme.px(10); spaceActivates: false; enterActivates: !keyboard.typing
+            radius: Theme.px(16); spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.keyLayer = keyboard.keyLayer === "accents" ? "abc" : "accents"
         }
         Pill {
             navId: "key:symbols"; text: keyboard.keyLayer === "symbols" ? "abc" : "#+="; width: Theme.px(86); height: Theme.px(44)
-            radius: Theme.px(10); spaceActivates: false; enterActivates: !keyboard.typing
+            radius: Theme.px(16); spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.keyLayer = keyboard.keyLayer === "symbols" ? "abc" : "symbols"
         }
         Pill {
-            navId: "key:space"; text: qsTr("Space"); width: Theme.px(220); height: Theme.px(44); radius: Theme.px(10)
+            navId: "key:space"; text: qsTr("Space"); width: Theme.px(220); height: Theme.px(44); radius: Theme.px(16)
             spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.insert(" ")
         }
         Pill {
-            navId: "key:slash"; text: "/"; width: Theme.px(62); height: Theme.px(44); radius: Theme.px(10); pad: 2
+            navId: "key:slash"; text: "/"; width: Theme.px(62); height: Theme.px(44); radius: Theme.px(16); pad: 2
             spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.insert("/")
         }
         Pill {
-            navId: "key:erase"; icon: "backspace"; width: Theme.px(100); height: Theme.px(44); radius: Theme.px(10)
+            navId: "key:erase"; icon: "backspace"; width: Theme.px(100); height: Theme.px(44); radius: Theme.px(16)
             spaceActivates: false; enterActivates: !keyboard.typing
             onActivated: keyboard.erase()
         }

@@ -12,4 +12,6 @@ bool btPowered(const QString &show);
 bool isMac(const QString &s);
 bool volume(const QString &out, double &volume, bool &muted);
 QVariantList sinks(const QString &status);
+// fields TYPE,STATE of "nmcli device": "wired" | "wifi" | "offline"
+QString networkKind(const QString &terse);
 }

@@ -27,6 +27,9 @@ polaris-compositor [--config PATH] [--mode WxH[@Hz]] [--debug] -- polaris-shell
   restart the whole session. On SIGTERM/SIGINT it stops the shell and exits with 0.
 * The shell is started once Xwayland is ready (10 s at most) and gets
   `WAYLAND_DISPLAY`, `DISPLAY`, `POLARIS_SOCKET`, `XDG_CURRENT_DESKTOP=Polaris`.
+* `device.json` (`$POLARIS_DEVICE_CONFIG`, default `/var/lib/polaris/device.json`) is
+  read at start as well; its `overscan` and `surround` sections replace those of the
+  config file as a whole.
 * The config file is only read, at start. Saving is the shell's job; it applies
   changes over IPC.
 * Keyboard layout comes from `XKB_DEFAULT_LAYOUT` etc. (e.g. `cz`); cursor from

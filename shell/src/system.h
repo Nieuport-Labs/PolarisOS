@@ -8,12 +8,17 @@ class System : public QObject {
     Q_PROPERTY(QVariantMap wifi READ wifi NOTIFY wifiChanged)
     Q_PROPERTY(QVariantMap bluetooth READ bluetooth NOTIFY bluetoothChanged)
     Q_PROPERTY(QVariantMap audio READ audio NOTIFY audioChanged)
+    Q_PROPERTY(QString network READ network NOTIFY networkChanged)
 public:
     explicit System(QObject *parent = nullptr);
 
     QVariantMap wifi() const { return m_wifi; }
     QVariantMap bluetooth() const { return m_bt; }
     QVariantMap audio() const { return m_audio; }
+
+    // "wired" | "wifi" | "offline" | "unknown" (no NetworkManager)
+    QString network() const { return m_network; }
+    Q_INVOKABLE void networkRefresh();
 
     Q_INVOKABLE void wifiRefresh();
     Q_INVOKABLE void wifiSetEnabled(bool on);
@@ -37,6 +42,7 @@ signals:
     void wifiChanged();
     void bluetoothChanged();
     void audioChanged();
+    void networkChanged();
     void failed(const QString &message);
     // connecting failed; the UI may ask for the password again
     void wifiConnectFailed(const QString &ssid, const QString &message);
@@ -47,4 +53,6 @@ private:
     void patchAudio(const QVariantMap &p);
 
     QVariantMap m_wifi, m_bt, m_audio;
+    QString m_network = QStringLiteral("unknown");
+    bool m_networkBusy = false;
 };

@@ -10,17 +10,17 @@ Rectangle {
     property bool enabledChoice: true
     signal chosen(var value)
     width: parent ? parent.width : 0
-    height: Math.max(Theme.px(56), flow.height + Theme.px(18))
-    radius: Theme.px(12)
+    height: Math.max(Theme.px(54), flow.height + Theme.px(16))
+    radius: Theme.px(18)
     color: Theme.card
 
     Label {
-        x: Theme.px(16)
+        x: Theme.px(18)
         width: Math.max(0, flow.x - x - Theme.px(10))
         anchors.verticalCenter: parent.verticalCenter
         text: row.label
-        size: 16
-        font.weight: Font.DemiBold
+        size: 15
+        font.weight: Font.Medium
         wrapMode: Text.WordWrap
         maximumLineCount: 2
     }
@@ -50,6 +50,7 @@ Rectangle {
                 text: modelData.label
                 textSize: 13
                 pad: 15
+                height: Theme.px(38)
                 navEnabled: row.enabledChoice
                 selected: row.current === modelData.value
                 onWidthChanged: Qt.callLater(flow.measure)

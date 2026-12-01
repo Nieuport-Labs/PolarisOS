@@ -7,7 +7,8 @@
   "category": "video",
   "color": "#31105c",
   "textColor": "#ffffff",
-  "icon": "",
+  "icon": "logo.svg",
+  "tile": "light",
   "default": true,
   "order": 70,
   "web": {

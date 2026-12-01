@@ -3,7 +3,7 @@ import QtQuick
 
 SettingsPage {
     id: page
-    heading: qsTr("Remote control")
+    heading: qsTr("Controllers")
 
     Timer {
         interval: 1500
@@ -66,6 +66,36 @@ SettingsPage {
         text: qsTr("Rest the pointer in this corner for a moment to see running applications, Home and the keyboard, even over a full screen application.")
     }
     Notice {
-        text: qsTr("A keyboard works too: arrows, Enter, Esc, the Home key and the Menu key. A TV remote over HDMI is under Experimental.")
+        text: qsTr("A keyboard works too: arrows, Enter, Esc, the Home key and the Menu key.")
+    }
+    Label {
+        width: parent.width
+        height: Theme.px(34)
+        verticalAlignment: Text.AlignBottom
+        text: qsTr("Experimental features")
+        size: 14
+        font.weight: Font.DemiBold
+    }
+    Notice {
+        warning: true
+        text: qsTr("Experimental: these may not work with your equipment. Both need HDMI-CEC hardware. Most PC graphics cards, including Intel Skylake, have no CEC; a USB-CEC adapter is usually required.")
+    }
+    ActionRow {
+        navId: "experimental:cec"
+        icon: "flask"
+        label: qsTr("TV remote over HDMI-CEC (experimental)")
+        description: qsTr("Control PolarisOS with the remote of your TV. Needs CEC hardware.")
+        toggle: true
+        on: Cfg.experimental.cec
+        onActivated: Cfg.set("experimental.cec", !Cfg.experimental.cec)
+    }
+    ActionRow {
+        navId: "experimental:power"
+        icon: "flask"
+        label: qsTr("Sleep and wake with the TV (experimental)")
+        description: qsTr("Turns the device and the TV on and off together. Needs CEC hardware.")
+        toggle: true
+        on: Cfg.experimental.cecPowerSync
+        onActivated: Cfg.set("experimental.cecPowerSync", !Cfg.experimental.cecPowerSync)
     }
 }

@@ -8,19 +8,20 @@ Rectangle {
     property var colors: []
     property string current
     property bool custom: false
+    property bool active: true
     signal chosen(string color)
     width: parent ? parent.width : 0
     height: Theme.px(60)
-    radius: Theme.px(12)
+    radius: Theme.px(18)
     color: Theme.card
 
     Label {
-        x: Theme.px(16)
+        x: Theme.px(18)
         width: Math.max(0, swatches.x - x - Theme.px(8))
         anchors.verticalCenter: parent.verticalCenter
         text: row.label
-        size: 16
-        font.weight: Font.DemiBold
+        size: 15
+        font.weight: Font.Medium
     }
     Row {
         id: swatches
@@ -32,6 +33,7 @@ Rectangle {
                 id: swatch
                 required property string modelData
                 navId: row.navId + ":" + modelData
+                navEnabled: row.active
                 width: Theme.px(34)
                 height: width
                 radius: width / 2
@@ -49,6 +51,7 @@ Rectangle {
         Pill {
             visible: row.custom
             navId: row.navId + ":custom"
+            navEnabled: row.active
             textSize: 13
             pad: 14
             height: Theme.px(34)

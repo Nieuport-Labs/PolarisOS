@@ -4,6 +4,9 @@
 rozšíření „PolarisOS“ pro ovládání dálkovým ovladačem. Závazné rozhraní je v
 `../docs/INTERFACES.md`.
 
+Loga v `apps/<id>/logo.svg` (pole `icon` a `tile`) jsou z Wikimedia Commons a jsou to
+ochranné známky svých vlastníků; před zveřejněním viz `../design/logos/README.md`.
+
 ## Instalace
 
 ```sh

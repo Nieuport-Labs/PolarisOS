@@ -4,6 +4,7 @@ import QtQuick
 Dialog {
     id: picker
     property string dir: ""
+    property var chosen: null            // function(path); without it the picture becomes the wallpaper
     readonly property var entries: Host.listPictures(dir)
     title: qsTr("Choose a picture")
     cardWidth: 640
@@ -44,8 +45,12 @@ Dialog {
                 if (modelData.dir) {
                     picker.enter(modelData.path)
                 } else if (Host.isReadableImage(modelData.path)) {
-                    Cfg.set("ui.wallpaperImage", modelData.path)
+                    var path = modelData.path, then = picker.chosen
                     picker.closeRequested()
+                    if (then)
+                        then(path)
+                    else
+                        Cfg.set("ui.wallpaperImage", path)
                 } else {
                     Ui.shell.toast(qsTr("This picture cannot be read."), true)
                 }

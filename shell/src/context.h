@@ -1,9 +1,11 @@
 // Owns the back-end objects and hands them to the QML engine.
 #pragma once
+#include "accounts.h"
 #include "apps.h"
 #include "compositor.h"
 #include "config.h"
 #include "display.h"
+#include "media.h"
 #include "platform.h"
 #include "system.h"
 #include "translator.h"
@@ -17,6 +19,10 @@ struct Options {
     QString cacheDir;   // default: $XDG_CACHE_HOME/polaris
     QString stateDir;   // default: $XDG_STATE_HOME/polaris
     QString runtimeDir = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    bool greeter = false; // the login screen: nobody is signed in
+    Accounts::Programs accounts = Accounts::Programs::fromEnvironment();
+    QString mediaProgram = Media::defaultProgram();
+    QString devicePath = PictureControl::defaultDevicePath();
 };
 
 class Context : public QObject {
@@ -28,6 +34,8 @@ public:
 
     Config config;
     CompositorClient compositor;
+    Accounts accounts;
+    Media media;
     PictureControl display;
     Apps apps;
     System system;
@@ -36,6 +44,8 @@ public:
 private:
     void applyLanguage();
     void applyHotCorner();
+    void applyDeviceLanguage();
+    const bool m_greeter;
     QString m_hotCorner; // last value sent to the connected compositor
     Translator m_translator;
     QString m_language;

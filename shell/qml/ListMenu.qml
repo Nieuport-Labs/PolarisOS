@@ -13,7 +13,8 @@ Dialog {
             navId: "menu:" + index
             width: parent ? parent.width : 0
             alignLeft: true
-            radius: Theme.px(12)
+            radius: Theme.px(16)
+            flat: true
             text: menu.options[index].text
             icon: menu.options[index].icon || ""
             onActivated: {

@@ -24,35 +24,47 @@ int takeScreenshots(Context &context, QQuickWindow *window, const QString &dir,
     QTextStream out(stdout);
     if (!QDir().mkpath(dir))
         return 2;
-    QObject *shell = window->findChild<QObject *>(QStringLiteral("shell"));
-    if (!shell)
-        shell = window->contentItem()->findChild<QObject *>(QStringLiteral("shell"));
+    const bool greeter = context.platform.greeter();
+    const QString root = greeter ? QStringLiteral("greeter") : QStringLiteral("shell");
+    QElapsedTimer clock;
+    clock.start();
+    QObject *shell = nullptr;
+    while (!shell && clock.elapsed() < 5000) {
+        shell = window->findChild<QObject *>(root);
+        if (!shell)
+            shell = window->contentItem()->findChild<QObject *>(root);
+        wait(20);
+    }
     if (!shell)
         return 3;
     window->show();
 
-    QElapsedTimer clock;
-    clock.start();
-    while (!context.apps.loaded() && clock.elapsed() < 5000)
+    // wait for the tools behind the interface (fakes in development) to answer
+    while ((!context.accounts.loaded() || (!greeter && !context.apps.loaded())) && clock.elapsed() < 8000)
         wait(50);
+    wait(700);
 
-    // name, layout, language
-    struct Scene { const char *name; const char *layout; const char *language; };
-    const QList<Scene> all{
-        {"home", "kino", "cs"}, {"home", "panel", "cs"}, {"home-empty", "kino", "cs"},
-        {"home-edit", "kino", "cs"}, {"apps", "kino", "cs"}, {"app-menu", "kino", "cs"},
-        {"panel-games", "panel", "cs"},
-        {"settings-picture", "kino", "cs"}, {"settings-wifi", "kino", "cs"},
-        {"settings-bluetooth", "kino", "cs"}, {"settings-audio", "kino", "cs"},
-        {"settings-browser", "kino", "cs"}, {"settings-remote", "kino", "cs"},
-        {"settings-appearance", "panel", "cs"}, {"settings-language", "kino", "cs"},
-        {"settings-experimental", "kino", "cs"}, {"settings-power", "kino", "cs"},
-        {"settings-about", "kino", "cs"}, {"wizard", "kino", "cs"}, {"wizard-confirm", "kino", "cs"},
-        {"store", "kino", "cs"}, {"store-detail", "kino", "cs"}, {"store-add", "kino", "cs"},
-        {"keyboard", "kino", "cs"}, {"switcher", "kino", "cs"}, {"quick", "kino", "cs"},
-        {"confirm", "panel", "cs"}, {"picker", "kino", "cs"}, {"welcome", "kino", "cs"},
-        {"custom-wallpaper", "panel", "cs"}, {"home", "kino", "en"},
+    // name, language
+    struct Scene { const char *name; const char *language; };
+    const QList<Scene> session{
+        {"home", "cs"}, {"home-rows", "cs"}, {"home-scrolled", "cs"}, {"home-apps", "cs"}, {"home-lastused", "cs"},
+        {"home-empty", "cs"}, {"home-edit", "cs"}, {"side", "cs"}, {"account", "cs"}, {"media-details", "cs"},
+        {"media-add", "cs"}, {"plex-link", "cs"}, {"apps", "cs"}, {"app-menu", "cs"},
+        {"settings-picture", "cs"}, {"settings-accounts", "cs"}, {"settings-wifi", "cs"},
+        {"settings-bluetooth", "cs"}, {"settings-audio", "cs"}, {"settings-browser", "cs"},
+        {"settings-media", "cs"}, {"settings-remote", "cs"}, {"settings-appearance", "cs"},
+        {"settings-system", "cs"}, {"wizard", "cs"}, {"wizard-confirm", "cs"},
+        {"store", "cs"}, {"store-detail", "cs"}, {"store-add", "cs"}, {"keyboard", "cs"}, {"switcher", "cs"},
+        {"quick", "cs"}, {"confirm", "cs"}, {"picker", "cs"}, {"pin", "cs"}, {"account-form", "cs"},
+        {"setup-apps", "cs"}, {"setup-browser", "cs"}, {"setup-controls", "cs"}, {"setup-media", "cs"},
+        {"setup-done", "cs"}, {"custom-wallpaper", "cs"}, {"home", "en"}, {"settings-accounts", "en"},
     };
+    const QList<Scene> login{
+        {"login", "cs"}, {"login-pin", "cs"}, {"login-locked", "cs"}, {"login-sessions", "cs"},
+        {"login-add", "cs"}, {"login-admin", "cs"}, {"wizard-language", "cs"}, {"wizard-picture", "cs"},
+        {"wizard-network", "cs"}, {"wizard-account", "cs"}, {"login", "en"},
+    };
+    const QList<Scene> &all = greeter ? login : session;
 
     int failures = 0;
     for (const QString &size : sizes) {
@@ -66,17 +78,14 @@ int takeScreenshots(Context &context, QQuickWindow *window, const QString &dir,
             QString name = QString::fromLatin1(s.name);
             if (!only.isEmpty() && !only.contains(name))
                 continue;
-            context.config.set("ui.layout", s.layout);
             context.config.set("ui.language", s.language);
             // a custom picture comes from the environment, so the test data stays outside the binary
             context.config.set("ui.wallpaperImage", name == QLatin1String("custom-wallpaper")
                                    ? qEnvironmentVariable("POLARIS_SHOT_WALLPAPER") : QString());
             QMetaObject::invokeMethod(shell, "showScene", Q_ARG(QVariant, name));
-            wait(900);
+            wait(1300);
             const QImage image = window->grabWindow();
             QString file = name;
-            if (name == QLatin1String("home"))
-                file += QStringLiteral("-%1").arg(s.layout);
             if (QString::fromLatin1(s.language) != QLatin1String("cs"))
                 file += QStringLiteral("-%1").arg(s.language);
             const QString path = QStringLiteral("%1/%2-%3.png").arg(dir, file, size);

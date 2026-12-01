@@ -23,13 +23,14 @@ QString Result::message() const
 }
 
 void run(QObject *context, const QString &program, const QStringList &args,
-         std::function<void(const Result &)> done, int timeoutMs)
+         std::function<void(const Result &)> done, int timeoutMs, const QByteArray &input)
 {
     auto *p = new QProcess(context);
     auto env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8")); // parsers expect untranslated output
     p->setProcessEnvironment(env);
-    p->setStandardInputFile(QProcess::nullDevice());
+    if (input.isNull())
+        p->setStandardInputFile(QProcess::nullDevice());
 
     // ~QProcess still reports "finished" while its context is being destroyed
     auto finish = [p, program, done, owner = QPointer<QObject>(context)](bool started) {
@@ -58,6 +59,10 @@ void run(QObject *context, const QString &program, const QStringList &args,
             p->kill();
         });
     p->start(program, args);
+    if (!input.isNull()) {
+        p->write(input);
+        p->closeWriteChannel();
+    }
 }
 
 } // namespace proc

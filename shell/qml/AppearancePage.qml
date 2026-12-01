@@ -4,13 +4,6 @@ SettingsPage {
     id: page
     heading: qsTr("Appearance")
 
-    ChoiceRow {
-        navId: "layout"
-        label: qsTr("Home screen layout")
-        options: [{ value: "kino", label: qsTr("Cinema") }, { value: "panel", label: qsTr("Panel") }]
-        current: Cfg.ui.layout
-        onChosen: function (v) { Cfg.set("ui.layout", v) }
-    }
     SwatchRow {
         navId: "accent"
         label: qsTr("Accent colour")
@@ -26,7 +19,7 @@ SettingsPage {
         current: Cfg.ui.tileSize
         onChosen: function (v) { Cfg.set("ui.tileSize", v) }
     }
-    Notice { text: qsTr("Wallpaper") }
+    Notice { text: qsTr("Wallpaper (shown behind the home screen when there is no picture of a title)") }
     Row {
         id: thumbs
         readonly property real thumbWidth: Math.floor((page.width - spacing * 2 - Theme.px(8)) / 3)
@@ -35,7 +28,7 @@ SettingsPage {
         topPadding: Theme.px(4)
         bottomPadding: Theme.px(6)
         Repeater {
-            model: [{ id: "midnight", name: qsTr("Midnight") }, { id: "lagoon", name: qsTr("Lagoon") }, { id: "graphite", name: qsTr("Graphite") }]
+            model: [{ id: "graphite", name: qsTr("Graphite") }, { id: "midnight", name: qsTr("Midnight") }, { id: "lagoon", name: qsTr("Lagoon") }]
             Focusable {
                 id: thumb
                 required property var modelData
@@ -43,7 +36,7 @@ SettingsPage {
                 navId: "wallpaper:" + modelData.id
                 width: Math.min(thumbs.thumbWidth, Theme.px(220))
                 height: Math.round(width * 9 / 16)
-                radius: Theme.px(6)
+                radius: Theme.px(12)
                 focusScale: 1.05
                 onActivated: {
                     Cfg.set("ui.wallpaperImage", "")
@@ -51,8 +44,8 @@ SettingsPage {
                 }
                 Image {
                     anchors.fill: parent
-                    sourceSize: Qt.size(320, 180)
-                    source: "image://polaris/wall/" + thumb.modelData.id
+                    sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
+                    source: width > 1 ? "image://polaris/wall/" + thumb.modelData.id + "/" + Math.round(thumb.radius) : ""
                 }
                 Rectangle {
                     anchors { left: parent.left; bottom: parent.bottom; margins: Theme.px(6) }
@@ -83,12 +76,5 @@ SettingsPage {
         visible: Cfg.ui.wallpaperImage !== ""
         label: qsTr("Remove your picture")
         onActivated: Cfg.set("ui.wallpaperImage", "")
-    }
-    ActionRow {
-        navId: "appearance:edit"
-        icon: "apps"
-        label: qsTr("Arrange the home screen")
-        description: qsTr("Tip: holding OK on a tile offers the same actions.")
-        onActivated: Ui.shell.editHome()
     }
 }

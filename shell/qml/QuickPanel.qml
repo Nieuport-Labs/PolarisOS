@@ -15,14 +15,15 @@ NavScope {
         onWheel: function (wheel) { wheel.accepted = true }
     }
     Rectangle {
-        anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-        width: Math.min(parent.width, Theme.px(420))
+        anchors { top: parent.top; bottom: parent.bottom; right: parent.right; margins: Theme.px(14) }
+        width: Math.min(parent.width - Theme.px(28), Theme.px(400))
+        radius: Theme.px(28)
         color: Theme.panel
         MouseArea { anchors.fill: parent }
 
         TvFlick {
             id: flick
-            anchors { fill: parent; bottomMargin: Theme.footer }
+            anchors { fill: parent; topMargin: Theme.px(8); bottomMargin: Theme.px(10) }
             contentWidth: width
             contentHeight: column.height + Theme.px(32)
             Column {
@@ -63,44 +64,39 @@ NavScope {
                 Notice { visible: !quick.audio.available; text: quick.audio.error }
                 Pill {
                     id: homeButton
-                    navId: "quick:home"; width: parent.width; alignLeft: true; radius: Theme.px(12)
+                    navId: "quick:home"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true
                     icon: "home"; text: qsTr("Home"); onActivated: Ui.shell.goHome()
                 }
                 Pill {
-                    navId: "quick:running"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "windows"
+                    navId: "quick:running"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "windows"
                     text: Ui.shell && Ui.shell.openWindows.length ? qsTr("Running (%1)").arg(Ui.shell.openWindows.length) : qsTr("Running")
                     onActivated: { Ui.shell.close(quick); Ui.shell.open("switcher") }
                 }
                 Pill {
-                    navId: "quick:keyboard"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "keyboard"
+                    navId: "quick:keyboard"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "keyboard"
                     text: qsTr("Keyboard"); onActivated: Ui.shell.openKeyboard()
                 }
                 Pill {
-                    navId: "quick:layout"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "apps"
-                    text: qsTr("Layout: %1").arg(Cfg.ui.layout === "panel" ? qsTr("Panel") : qsTr("Cinema"))
-                    onActivated: Cfg.set("ui.layout", Cfg.ui.layout === "panel" ? "kino" : "panel")
-                }
-                Pill {
-                    navId: "quick:picture"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "display"
+                    navId: "quick:picture"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "display"
                     text: qsTr("Picture and edges")
                     onActivated: { Ui.shell.close(quick); Ui.shell.open("settings", { page: "picture" }) }
                 }
                 Pill {
-                    navId: "quick:settings"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "settings"
+                    navId: "quick:settings"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "settings"
                     text: qsTr("Settings")
                     onActivated: { Ui.shell.close(quick); Ui.shell.open("settings") }
                 }
                 Item { width: 1; height: Theme.px(8) }
                 Pill {
-                    navId: "quick:suspend"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "sleep"
+                    navId: "quick:suspend"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "sleep"
                     text: qsTr("Sleep"); onActivated: Ui.shell.powerAction("suspend")
                 }
                 Pill {
-                    navId: "quick:reboot"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "restart"
+                    navId: "quick:reboot"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "restart"
                     text: qsTr("Restart"); onActivated: Ui.shell.powerAction("reboot")
                 }
                 Pill {
-                    navId: "quick:poweroff"; width: parent.width; alignLeft: true; radius: Theme.px(12); icon: "power"
+                    navId: "quick:poweroff"; width: parent.width; alignLeft: true; radius: Theme.px(16); flat: true; icon: "power"
                     text: qsTr("Shut down"); onActivated: Ui.shell.powerAction("poweroff")
                 }
             }

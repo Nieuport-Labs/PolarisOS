@@ -5,7 +5,7 @@ TvFlick {
     id: view
     property var apps: []
     property bool showStatus: false
-    property real side: Theme.px(40)
+    property real side: Theme.px(56)
     readonly property real gap: Theme.px(18)
     readonly property real minTile: Theme.px(176 * Theme.tileScale)
     readonly property real inner: width - side * 2

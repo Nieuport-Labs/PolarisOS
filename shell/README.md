@@ -1,16 +1,19 @@
-# polaris-shell – domovská obrazovka PolarisOS
+# polaris-shell – domovská obrazovka a přihlašovací obrazovka PolarisOS
 
 Dva programy: `polaris-shell` a klávesnice nad aplikacemi `polaris-keyboard` (níže).
 
-Qt 6 (C++ a QML). Domovská obrazovka ve dvou rozloženích (`kino`, `panel`), nastavení, Store,
-přepínač aplikací, rychlé nastavení a klávesnice na obrazovce. Vše se ovládá šipkami, OK (Enter)
-a Zpět (Esc), funguje i myš. Wayland `app_id` je `polaris-shell`. Čeština je výchozí, druhý jazyk
-je angličtina. Rozhraní popisuje `../docs/INTERFACES.md`.
+Qt 6 (C++ a QML). `polaris-shell` je domovská obrazovka relace (hrdina s rozkoukaným obsahem,
+řady, postranní nabídka, účet a napájení, nastavení, Store, přehled aplikací, rychlé nastavení,
+klávesnice na obrazovce) a s `--greeter` přihlašovací obrazovka s průvodcem prvním nastavením.
+Vše se ovládá šipkami, OK (Enter) a Zpět (Esc) i jen myší. Wayland `app_id` je `polaris-shell`.
+Čeština je výchozí, druhý jazyk je angličtina. Vzhled: `../design/polarisos-redesign.html`,
+rozhraní: `../docs/INTERFACES.md`, `../docs/ACCOUNTS.md`, `../docs/MEDIA.md`.
 
 ## Sestavení a instalace
 
-Závislosti: `qt6-base`, `qt6-declarative`, `qt6-svg`, `qt6-wayland` (běh pod Waylandem),
-`layer-shell-qt`, CMake, Ninja. Za běhu potřebuje klávesnice program `wtype`.
+Závislosti: `qt6-base`, `qt6-declarative` (i modul QtQuick.Effects), `qt6-svg`, `qt6-wayland`
+(běh pod Waylandem), `qt6-imageformats` (obrázky WebP ze serverů), `layer-shell-qt`, CMake,
+Ninja. Za běhu potřebuje klávesnice program `wtype`.
 Při sestavení je potřeba grafika z `../branding/out` (jinou cestu nastaví `-DPOLARIS_BRANDING_DIR=`).
 
 ```sh
@@ -22,10 +25,36 @@ DESTDIR="$DESTDIR" cmake --install /tmp/build
 Instaluje `/usr/bin/polaris-shell`, `/usr/bin/polaris-keyboard`, `.desktop` soubor, ikonu a tapety do
 `/usr/share/polaris/shell/wallpapers`. QML, překlady i grafika jsou zároveň součástí binárky.
 
-Za běhu se volají `polaris-keyboard`, `wtype`, `polaris-launch`, `nmcli`, `bluetoothctl`, `wpctl`, `systemctl` a `flatpak`
-(jen záložní spuštění Bazaaru). Chybějící nástroj zobrazí srozumitelnou hlášku, shell nespadne.
-Písma se vybírají z nainstalovaných: Outfit a Manrope (podle návrhu), jinak Inter, Adwaita Sans,
-Noto Sans. Do obrazu systému doporučujeme Outfit a Manrope přidat.
+Za běhu se volají `polaris-launch`, `polaris-media`, `polaris-accounts`, `polaris-greet`,
+`polaris-session-ctl`, `polaris-keyboard`, `wtype`, `nmcli`, `bluetoothctl`, `wpctl`,
+`systemctl` a `flatpak` (jen záložní spuštění Bazaaru). Chybějící nástroj zobrazí srozumitelnou
+hlášku nebo svou část skryje, shell nespadne. Hesla a PINy se předávají jen standardním vstupem.
+Písma: Inter Tight (nadpisy) a Inter, jinak Adwaita Sans a Noto Sans.
+
+## Domovská obrazovka
+- Stránka 0 je hrdina přes celou obrazovku, dole vykukují vršky první řady, vpravo ukazatel
+  stránek. Šipka dolů, kolečko nebo tažení nahoru přejde na řady: **Pokračovat ve sledování**
+  (z `polaris-media`, bez obsahu se neukáže) a pod ní **Aplikace**.
+- Řady jdou táhnout myší i prstem a posouvat vodorovným kolečkem (nebo Shift + kolečko);
+  tažení nikdy nic nespustí. Posunutá řada vlevo mizí: s grafikou rozmazaně
+  (`BlurStrip.qml`, MultiEffect nad proužkem 150 × výška řady), softwarový renderer jen
+  přechodem do pozadí.
+- Bez rozkoukaného obsahu ukazuje hrdina naposledy použitou aplikaci.
+- Fokus na tlačítku s logem vysune nabídku Domů, Aplikace, Hry, Store, Spuštěné.
+- Dlaždice: balíček s `"tile": "light"` má bílou dlaždici s logem, jinak ikonu nebo název
+  na barvě aplikace.
+
+## Přihlašovací obrazovka (`--greeter`)
+Výběr účtu, PIN (i z číselných kláves), pauza po chybných pokusech s odpočtem, volba
+prostředí, přidání účtu s potvrzením správce, uspání, restart a vypnutí. Dokud žádný účet
+není, běží průvodce: jazyk, obraz, síť, první účet; zbytek (aplikace, prohlížeč, ovládání,
+media server) nabídne relace nového účtu. Po přihlášení proces skončí. Na této obrazovce
+nejde spustit aplikaci ani otevřít soubor; aktivní roh se vypíná. Rozložení klávesnice a
+časové pásmo se nenastavují (relace i greeter mají `cz`), proto v průvodci nejsou.
+
+## Obraz a jazyk pro celé zařízení
+Ořez a okolí se čtou z `device.json` a mění přes službu účtů (po 500 ms klidu); bez služby
+účtů (vývoj) se ukládají do `config.json`. Dětský účet obraz a síť měnit nemůže.
 
 ## Ovládání
 
@@ -66,51 +95,62 @@ Je jen pro **myš a dotyk**; šipky a dálkový ovladač ji neovládají (jdou d
 | `XDG_CACHE_HOME` | `polaris/surround-*.png` (rozmazané okolí obrazu) |
 | `POLARIS_KEYBOARD` | program klávesnice místo `polaris-keyboard` |
 | `POLARIS_WTYPE` | program místo `wtype` (používá `polaris-keyboard`) |
+| `POLARIS_MEDIA` | program místo `polaris-media` (vývoj: `dev/fake-polaris-media`) |
+| `POLARIS_ACCOUNTS`, `POLARIS_GREET`, `POLARIS_SESSION_CTL` | programy účtů |
+| `POLARIS_ACCOUNTS_SOCKET`, `GREETD_SOCK` | čtou je programy účtů (viz `ACCOUNTS.md`) |
+| `POLARIS_DEVICE_CONFIG` | jiný soubor než `/var/lib/polaris/device.json` |
 
-Přepínače: `--windowed`, `--screenshots DIR [--sizes 1920x1080,1500x800] [--scenes a,b]`.
+Přepínače: `--greeter`, `--windowed`, `--screenshots DIR [--sizes 1920x1080,1500x800] [--scenes a,b]`.
 
 ## Vývoj a testy
 
-Z kořene projektu v Git Bash (sestaví v `/tmp`, spustí testy a vyrobí snímky do `shell/screenshots`):
+Z kořene projektu v Git Bash (projekt jen pro čtení, sestaví a spustí vše v `/tmp`):
 
 ```sh
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(cygpath -w "$PWD"):/src" polaris-dev \
-  sh /src/shell/dev/build-and-test.sh          # all | test | shots
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(cygpath -w "$PWD"):/src:ro" polaris-dev \
+  sh /src/shell/dev/build-and-test.sh test
+# snímky všech obrazovek do vlastní složky
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(cygpath -w "$PWD"):/src:ro" -v "<složka>:/out" \
+  -e SHOTS=/out polaris-dev sh /src/shell/dev/build-and-test.sh shots
 ```
 
-`dev/dtest.sh <test> [funkce]` slouží k rychlému opakování v běžícím
-kontejneru se zdroji v `/src`.
+`dev/uitest.sh [funkce…]` sestaví a spustí vybrané funkce `tst_ui`.
 
 Simulace pro vývoj: `dev/fake-polaris-launch` (vzorový katalog `dev/sample-catalog.json`),
-`dev/fake-compositor.py` (IPC socket, události `home` a `menu` ze vstupu) a `dev/fake-tools/`
-(přidat na začátek `PATH`). `fake-tools/systemctl` nic nevypíná, jen zapisuje do logu.
+`dev/fake-polaris-media`, `dev/fake-accounts.py` (skutečný kód služby účtů nad vymyšlenými
+uživateli a napodobený greetd), `dev/fake-compositor.py` a `dev/fake-tools/` (přidat na
+začátek `PATH`; `systemctl` nic nevypíná, jen zapisuje do logu).
 
 | Test | Co ověřuje |
 |---|---|
-| `tst_config` | výchozí hodnoty, validace, atomický zápis, neznámé klíče |
+| `tst_config` | výchozí hodnoty, validace, atomický zápis, neznámé klíče, starý `ui.layout` |
 | `tst_ipc` | IPC klient proti falešnému compositoru, ořez, rozmazané okolí |
 | `tst_apps` | volání `polaris-launch`, plocha a oblíbené, chyby, URL |
 | `tst_system` | parsery nástrojů, chybějící nástroje, QR kód |
 | `tst_i18n` | každý řetězec má český překlad, název PolarisOS |
-| `tst_ui` | skutečné QML ovládané klávesami: dostupnost všech položek a žádné oříznutí v několika velikostech, jediný poděkovací řádek, průvodce, Store, klávesnice, myš, přehled z aktivního rohu a nastavení rohu |
+| `tst_ui` | skutečné QML ovládané klávesami a myší: domovská obrazovka (stránky, tažení, kolečko), dostupnost všech položek a žádné oříznutí v několika velikostech, poděkování jen v Systému, nastavení, účty, media servery, přihlášení, PIN, průvodce |
 | `tst_keyboard` | `polaris-keyboard`: volání `wtype`, QML ovládané myší a dotykem, rozložení, jediná instance, zavření při odchodu do shellu |
+
+Celý průchod se skutečnou službou účtů, greetd a compositorem: `../tests/integration/run.sh`.
 
 ## Grafika
 
-Tapety, logo, ikona a poděkování jsou z `../branding/out`. Tapety se při sestavení kopírují
-bez vypáleného řádku „Built with <3 by Nieuport Labs“ (`cmake/StripCredit.cmake`). Shell tento
-řádek (`credit.svg`) kreslí sám do vyhrazeného pruhu dole, takže ho nezakryje obsah, je vidět i na
-vlastní tapetě a na obrazovce je právě jednou. Změní-li se v `generate.py` zápis poděkování,
-sestavení skončí chybou, aby se řádek nezdvojil.
+Tapety, logo, znak, ikona a poděkování jsou z `../branding/out` a jsou součástí binárky.
+Poděkování „Built with <3 by Nieuport Labs“ je jen v Nastavení → Systém.
 
 ## Stav konfigurace
 
-Oproti kontraktu přibyl klíč `ui.wallpaperImage` (cesta k vlastnímu obrázku, má přednost před
-`ui.wallpaper`). Prázdné `ui.favorites` znamená výchozí sadu (`default` a nainstalované); poslední
-aplikaci nelze z plochy odebrat.
+`ui.wallpaperImage` je cesta k vlastnímu obrázku, má přednost před `ui.wallpaper`. Tapeta je
+pozadím domovské obrazovky, když není obrázek titulu. Prázdné `ui.favorites` znamená výchozí
+sadu (`default` a nainstalované); poslední aplikaci nelze z plochy odebrat.
 
 ## Známá omezení
 
+- Obrazovka přihlášení nemá tlačítko klávesnice jako v maketě: není kam psát; pole, která
+  text potřebují, si klávesnici otevřou sama.
+- Položka „Klávesnice na obrazovce“ v nabídce účtu píše do aplikace; bez spuštěné aplikace
+  jen řekne, že ji nejdřív otevři.
+- Rozmazání levého okraje je ověřené jen se softwarovým OpenGL (llvmpipe), ne na grafice Intel.
 - Klávesnice nad aplikacemi zakryje spodní část okna (aplikace se nezmenší), takže pole dole není
   při psaní vidět.
 - `wtype` posílá znaky se správnou hodnotou, ale s nesprávným fyzickým kódem klávesy: v Chromiu má

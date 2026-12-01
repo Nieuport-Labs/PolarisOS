@@ -1,6 +1,8 @@
 // Drives the real interface with key events against a fake compositor, a fake
 // polaris-launch and fake system tools.
 #include <QtTest>
+#include <QJsonDocument>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlExpression>
 #include <QQmlContext>
@@ -27,17 +29,21 @@ class TstUi : public QObject {
 
     std::unique_ptr<QTemporaryDir> m_dir;
     std::unique_ptr<FakeCompositor> m_fake;
+    std::unique_ptr<QProcess> m_accounts;
     std::unique_ptr<Context> m_context;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QQuickWindow *m_window = nullptr;
     QQuickItem *m_shell = nullptr;
 
     struct Setup {
-        QString layout = "kino";
         QSize size{1280, 720};
         bool compositor = true;
         bool welcomed = true;
         QString wallpaperImage;
+        bool media = false;             // a signed in server with unfinished titles
+        QString accounts;               // "" = no account service, else the caller: greeter or an id
+        QString seed = "family";
+        bool greeter = false;
     };
 
     void start() { start(Setup{}); }
@@ -47,6 +53,11 @@ class TstUi : public QObject {
         m_dir = std::make_unique<QTemporaryDir>();
         const QString d = m_dir->path();
         qputenv("FAKE_POLARIS_STATE", (d + "/fake").toUtf8());
+        qputenv("FAKE_MEDIA_STATE", (d + "/media").toUtf8());
+        if (s.media)
+            qputenv("FAKE_MEDIA_ITEMS", "1");
+        else
+            qunsetenv("FAKE_MEDIA_ITEMS");
         if (s.welcomed) {
             QDir().mkpath(d + "/state");
             QFile f(d + "/state/shell-welcomed");
@@ -54,7 +65,6 @@ class TstUi : public QObject {
         }
         {
             Config config(d + "/config.json");
-            config.set("ui.layout", s.layout);
             config.set("ui.wallpaperImage", s.wallpaperImage);
         }
         m_fake = std::make_unique<FakeCompositor>();
@@ -69,6 +79,24 @@ class TstUi : public QObject {
         options.cacheDir = d + "/cache";
         options.stateDir = d + "/state";
         options.runtimeDir = d;
+        options.greeter = s.greeter;
+        options.mediaProgram = SOURCE_DIR "/dev/fake-polaris-media";
+        options.accounts = {"/nonexistent/polaris-accounts", "/nonexistent/polaris-greet", "polaris-session-ctl"};
+        options.devicePath = d + "/device.json";
+        if (!s.accounts.isEmpty()) {
+            // the real account service code behind a socket, with made up Linux users
+            m_accounts = std::make_unique<QProcess>();
+            m_accounts->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+            m_accounts->start("python3", {SOURCE_DIR "/dev/fake-accounts.py", d + "/accounts",
+                                          "--seed", s.seed, "--as", s.accounts});
+            QVERIFY(m_accounts->waitForReadyRead(20000));
+            QCOMPARE(m_accounts->readLine().trimmed(), "ready");
+            qputenv("POLARIS_ACCOUNTS_SOCKET", (d + "/accounts/accounts.sock").toUtf8());
+            qputenv("GREETD_SOCK", (d + "/accounts/greetd.sock").toUtf8());
+            options.accounts.accounts = SOURCE_DIR "/../accounts/bin/polaris-accounts";
+            options.accounts.greet = SOURCE_DIR "/../accounts/bin/polaris-greet";
+            options.devicePath = d + "/accounts/state/device.json";
+        }
         m_context = std::make_unique<Context>(options);
         m_engine = std::make_unique<QQmlApplicationEngine>();
         QVERIFY(m_context->load(*m_engine));
@@ -79,22 +107,109 @@ class TstUi : public QObject {
         m_window->show();
         m_window->requestActivate();
         QVERIFY(QTest::qWaitForWindowExposed(m_window));
-        m_shell = m_window->findChild<QQuickItem *>("shell");
-        QVERIFY(m_shell);
-        QTRY_VERIFY(m_context->apps.loaded());
+        m_shell = nullptr;
+        QTRY_VERIFY((m_shell = m_window->findChild<QQuickItem *>(s.greeter ? "greeter" : "shell")));
+        if (!s.accounts.isEmpty())
+            QTRY_VERIFY_WITH_TIMEOUT(m_context->accounts.loaded(), 15000);
+        QTRY_COMPARE(m_shell->size(), QSizeF(s.size));
+        if (s.greeter)
+            return;
+        QTRY_VERIFY_WITH_TIMEOUT(m_context->apps.loaded(), 15000);
         if (s.compositor)
             QTRY_VERIFY(m_context->compositor.windows().size() == 2);
-        QTRY_COMPARE(m_shell->size(), QSizeF(s.size));
+        if (s.media)
+            QTRY_VERIFY(!m_context->media.items().isEmpty());
         if (s.welcomed)
-            QTRY_COMPARE(focus(), s.layout == "kino" ? "hero:open" : "recent:netflix");
+            QTRY_COMPARE(focus(), "hero:open");
     }
     void stop()
     {
         m_engine.reset();
         m_context.reset();
         m_fake.reset();
+        if (m_accounts) {
+            m_accounts->kill();
+            m_accounts->waitForFinished(5000);
+            m_accounts.reset();
+        }
         m_dir.reset();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+    QString fileText(const QString &name)
+    {
+        QFile f(m_dir->path() + "/" + name);
+        return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+    }
+    QJsonObject deviceFile()
+    {
+        return QJsonDocument::fromJson(fileText("accounts/state/device.json").toUtf8()).object();
+    }
+    QVariantMap account(const QString &id) { return m_context->accounts.account(id); }
+    QQuickItem *named(const QString &objectName)
+    {
+        QQuickItem *found = nullptr;
+        std::function<void(QQuickItem *)> search = [&](QQuickItem *root) {
+            if (root->isVisible() && root->objectName() == objectName)
+                found = root;
+            const auto children = root->childItems();
+            for (auto *c : children)
+                search(c);
+        };
+        search(m_window->contentItem());
+        return found;
+    }
+    QString textOf(const QString &objectName)
+    {
+        QQuickItem *item = named(objectName);
+        return item ? item->property("text").toString() : QString("<missing " + objectName + ">");
+    }
+    // type into the on-screen keyboard that is open, then confirm
+    void enterText(const QString &text)
+    {
+        QTRY_COMPARE(screen(), "keyboard");
+        js("topScreen().value = ''");
+        type(text);
+        key(Qt::Key_Return);
+    }
+    // choose an entry of an open list menu by its position
+    void chooseMenu(int index)
+    {
+        QTRY_COMPARE(screen(), "menu");
+        QVERIFY(js(QStringLiteral("topScreen().focusNav('menu:%1')").arg(index)).toBool());
+        key(Qt::Key_Return);
+    }
+    void activate(const QString &navId)
+    {
+        QTRY_VERIFY2(navIds().contains(navId), qPrintable(navId + " not in " + navIds().join(' ')));
+        QVERIFY(js(QStringLiteral("topScreen().focusNav('%1')").arg(navId)).toBool());
+        key(Qt::Key_Return);
+    }
+    void pin(const QString &digits)
+    {
+        QTRY_COMPARE(screen(), "pin");
+        QTRY_VERIFY(!js("topScreen().busy || topScreen().locked").toBool());
+        type(digits);
+    }
+    int page() { return js("home.page").toInt(); }
+    qreal rowX(const char *row) { return js(QStringLiteral("home.rows.filter(function (r) { return r.objectName === '%1' })[0].flick.contentX").arg(row)).toDouble(); }
+    void drag(QPoint from, QPoint to)
+    {
+        QTest::mouseMove(m_window, from);
+        QTest::mousePress(m_window, Qt::LeftButton, Qt::NoModifier, from);
+        for (int i = 1; i <= 10; ++i) {
+            QTest::mouseMove(m_window, from + (to - from) * i / 10);
+            QTest::qWait(30);
+        }
+        QTest::qWait(200); // let it come to rest: no fling
+        QTest::mouseRelease(m_window, Qt::LeftButton, Qt::NoModifier, to);
+        QCoreApplication::processEvents();
+    }
+    void wheel(QPoint at, QPoint delta)
+    {
+        QWheelEvent event(at, m_window->mapToGlobal(at), QPoint(), delta, Qt::NoButton, Qt::NoModifier,
+                          Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(m_window, &event);
+        QCoreApplication::processEvents();
     }
 
     QVariant js(const QString &code)
@@ -168,8 +283,9 @@ class TstUi : public QObject {
         const QRectF box = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
         // the focus ring reaches 6 units out of the (slightly enlarged) item
         const qreal scale = item->property("focusScale").toDouble();
-        const qreal mx = box.width() * (scale - 1) / 2 + 6 * u * scale - 1.0;
-        const qreal my = box.height() * (scale - 1) / 2 + 6 * u * scale - 1.0;
+        const qreal halo = item->property("ring").toBool() ? 6 * u * scale : 0;
+        const qreal mx = box.width() * (scale - 1) / 2 + halo - 1.0;
+        const qreal my = box.height() * (scale - 1) / 2 + halo - 1.0;
         const QRectF ring = box.adjusted(-mx, -my, mx, my);
         auto describe = [&](const char *what, const QRectF &a, const QRectF &b) {
             return QStringLiteral("%1: %2 item [%3,%4 %5x%6] bounds [%7,%8 %9x%10]").arg(what, focus())
@@ -185,12 +301,6 @@ class TstUi : public QObject {
             if (!clip.adjusted(-0.5, -0.5, 0.5, 0.5).contains(ring))
                 return describe("clipped", ring, clip);
         }
-        const auto found = credits(m_window->contentItem());
-        for (auto *c : found) {
-            const QRectF r = c->mapRectToScene(QRectF(0, 0, c->width(), c->height()));
-            if (r.intersects(box))
-                return describe("under the credit", box, r);
-        }
         return {};
     }
 
@@ -198,6 +308,15 @@ class TstUi : public QObject {
     {
         if (scene == "home") {
             js("goHome()");
+        } else if (scene == "mediadetails") {
+            js("open('mediadetails', { item: media[0] })");
+        } else if (scene == "pin") {
+            js("open('pin', { heading: 'PIN' })");
+        } else if (scene == "pin4") {
+            js("open('pin', { account: Accounts.list[0], heading: 'PIN', digits: 4, hint: 'x' })");
+        } else if (scene.startsWith("setup:")) {
+            js(QStringLiteral("open('setup', { greeter: %1 }).show('%2')")
+                   .arg(m_context->platform.greeter() ? "true" : "false", scene.mid(6)));
         } else if (scene.startsWith("settings:")) {
             js(QStringLiteral("open('settings', { page: '%1' })").arg(scene.mid(9)));
         } else if (scene == "details") {
@@ -234,31 +353,187 @@ private slots:
         QVERIFY2(w.isEmpty(), qPrintable("QML warnings:\n" + w.join('\n')));
     }
 
-    void kinoNavigation()
+    void homeNavigationWithArrows()
     {
         start();
+        QCOMPARE(page(), 0);
         key(Qt::Key_Down);
         QCOMPARE(focus(), "home:netflix");
+        QCOMPARE(page(), 1);
         key(Qt::Key_Right);
         QCOMPARE(focus(), "home:youtube");
+        key(Qt::Key_Down); // nothing below the last row
+        QCOMPARE(focus(), "home:youtube");
+        key(Qt::Key_Up);
+        QCOMPARE(focus(), "hero:open");
+        QCOMPARE(page(), 0);
         key(Qt::Key_Down);
-        QCOMPARE(focus(), "recent:youtube");
+        QCOMPARE(focus(), "home:youtube"); // the row remembers
         key(Qt::Key_Up);
-        QCOMPARE(focus(), "home:youtube"); // the opposite arrow returns
-        key(Qt::Key_Left);
+        key(Qt::Key_Right);
+        QCOMPARE(focus(), "hero:more");
         key(Qt::Key_Up);
-        QVERIFY2(focus().startsWith("hero:"), qPrintable(focus()));
-        key(Qt::Key_Up);
-        QVERIFY2(focus().startsWith("nav:"), qPrintable(focus()));
-        QVERIFY(walkTo("nav:store", {Qt::Key_Right, Qt::Key_Right, Qt::Key_Left, Qt::Key_Left, Qt::Key_Left}));
+        QCOMPARE(focus(), "nav:home");
+        key(Qt::Key_Right);
+        QCOMPARE(focus(), "nav:settings");
         key(Qt::Key_Return);
-        QCOMPARE(screen(), "store");
+        QCOMPARE(screen(), "settings");
         key(Qt::Key_Escape);
         QCOMPARE(screen(), "home");
-        QTRY_COMPARE(focus(), "nav:store");
+        QTRY_COMPARE(focus(), "nav:settings");
+        key(Qt::Key_Right);
+        QCOMPARE(focus(), "nav:account");
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "account");
+        key(Qt::Key_Escape);
+        QTRY_COMPARE(focus(), "nav:account");
         key(Qt::Key_Escape); // never leaves home, goes to the default item
         QCOMPARE(screen(), "home");
         QCOMPARE(focus(), "hero:open");
+    }
+    void theMenuButtonSlidesTheSideMenuOut()
+    {
+        start();
+        key(Qt::Key_Up);
+        QCOMPARE(focus(), "nav:home");
+        key(Qt::Key_Left); // focusing the logo opens it
+        QTRY_COMPARE(screen(), "side");
+        QCOMPARE(focus(), "side:home");
+        QCOMPARE(navIds(), (QStringList{"side:home", "side:apps", "side:games", "side:store", "side:running"}));
+        key(Qt::Key_Right);
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(focus(), "nav:home"); // not the logo, or it would open again
+        key(Qt::Key_Left);
+        key(Qt::Key_Down, 2);
+        QCOMPARE(focus(), "side:games");
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "apps");
+        QVERIFY(navIds().contains("grid:moonlight"));
+        QVERIFY(!navIds().contains("grid:netflix"));
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "home");
+        // with the mouse: a click opens it, a click beside it closes it
+        click("nav:menu");
+        QTRY_COMPARE(screen(), "side");
+        QTest::qWait(300);
+        QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, QPoint(900, 400));
+        QTRY_COMPARE(screen(), "home");
+        click("nav:menu");
+        click("side:running");
+        QTRY_COMPARE(screen(), "switcher");
+    }
+    void withoutContinueWatchingTheHeroShowsTheLastApp()
+    {
+        start();
+        QCOMPARE(textOf("heroTitle"), "Netflix");
+        QCOMPARE(js("home.rows.length").toInt(), 1);
+        QVERIFY(!named("continueRow"));
+        QTRY_VERIFY(textOf("heroText").contains("Jellyfin")); // how to fill the row
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "settings");
+        QCOMPARE(js("topScreen().page").toString(), "media");
+    }
+    void continueWatchingComesAboveApps()
+    {
+        start({.media = true});
+        QCOMPARE(textOf("heroTitle"), QStringLiteral("Severní záře"));
+        QCOMPARE(page(), 0);
+        QQuickItem *rows = named("rowsArea");
+        QVERIFY(rows);
+        // only the top of the first row peeks from the bottom edge
+        QTRY_VERIFY(m_window->height() - rows->y() < 60);
+        QVERIFY(named("continueRow")->mapToScene({}).y() < named("appsRow")->mapToScene({}).y());
+        key(Qt::Key_Down);
+        QCOMPARE(focus(), "show:jellyfin-1.t0");
+        QCOMPARE(page(), 1);
+        QTRY_VERIFY(rows->y() < m_window->height() * 0.65);
+        key(Qt::Key_Right);
+        QCOMPARE(textOf("heroTitle"), QStringLiteral("Poslední přívoz"));
+        key(Qt::Key_Down);
+        QCOMPARE(focus(), "home:netflix");
+        QCOMPARE(page(), 2);
+        key(Qt::Key_Up);
+        QCOMPARE(focus(), "show:jellyfin-1.t1");
+        key(Qt::Key_Up);
+        QCOMPARE(focus(), "hero:open");
+        QCOMPARE(page(), 0);
+        key(Qt::Key_Return); // resumes what the hero shows
+        QTRY_VERIFY(fileText("media/calls.log").contains("[\"play\", \"jellyfin-1.t1\", \"--json\"]"));
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "mediadetails");
+        QCOMPARE(focus(), "media:resume");
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "home");
+    }
+    void continueWatchingAppearsAndDisappearsLive()
+    {
+        start();
+        QVERIFY(!named("continueRow"));
+        QDir().mkpath(m_dir->path() + "/media");
+        QFile f(m_dir->path() + "/media/servers.json");
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        const QJsonObject server{{"id", "emby-1"}, {"type", "emby"}, {"name", "Emby"}, {"url", "http://x.y"},
+                                 {"user", "a"}, {"signedIn", true}};
+        f.write(QJsonDocument(QJsonArray{server}).toJson());
+        f.close();
+        m_context->media.poll();
+        QTRY_VERIFY(named("continueRow"));
+        QTRY_VERIFY(!focus().isEmpty());
+        key(Qt::Key_Down);
+        QCOMPARE(focus(), "show:emby-1.t0");
+        QVERIFY(QFile::remove(f.fileName()));
+        m_context->media.poll();
+        QTRY_VERIFY(!named("continueRow"));
+        QTRY_VERIFY(!focus().isEmpty());
+        QTRY_VERIFY(page() <= 1);
+    }
+    void rowsCanBeDraggedWithoutActivating()
+    {
+        start({.media = true});
+        key(Qt::Key_Down);
+        QTest::qWait(500);
+        const QPoint card = pointOf("show:jellyfin-1.t2");
+        QVERIFY(!named("edgeFade") || !named("edgeFade")->isVisible());
+        drag(card, card - QPoint(400, 0));
+        QTRY_VERIFY(rowX("continueRow") > 250);
+        QCOMPARE(page(), 1);
+        QVERIFY(!fileText("media/calls.log").contains("\"play\""));
+        QTRY_VERIFY(named("edgeFade")); // the left edge fades once the row is scrolled
+        const qreal scrolled = rowX("continueRow");
+        drag(card - QPoint(200, 0), card);
+        QTRY_VERIFY(rowX("continueRow") < scrolled);
+        // and applications are not started by dragging them
+        const QPoint tile = pointOf("home:youtube");
+        drag(tile, tile - QPoint(300, 0));
+        QTRY_VERIFY(rowX("appsRow") > 150);
+        QTest::qWait(150);
+        QVERIFY(launchLog().isEmpty());
+    }
+    void verticalDragAndWheelMoveBetweenPages()
+    {
+        start({.media = true});
+        drag({700, 500}, {700, 300});
+        QTRY_COMPARE(page(), 1);
+        drag({700, 200}, {700, 420});
+        QTRY_COMPARE(page(), 0);
+        QVERIFY(launchLog().isEmpty());
+        wheel({600, 300}, {0, -120});
+        QCOMPARE(page(), 1);
+        QTest::qWait(400);
+        wheel({600, 300}, {0, -120});
+        QCOMPARE(page(), 2);
+        QTest::qWait(400);
+        wheel({600, 300}, {0, 120});
+        QCOMPARE(page(), 1);
+        // sideways over a row scrolls that row only
+        QTest::qWait(500);
+        const QPoint card = pointOf("show:jellyfin-1.t1");
+        wheel(card, {-360, 0});
+        QTRY_VERIFY(rowX("continueRow") > 100);
+        QCOMPARE(page(), 1);
+        QCOMPARE(rowX("appsRow"), 0.0);
     }
     void launchingWithOk()
     {
@@ -269,80 +544,93 @@ private slots:
         QTRY_COMPARE(launchLog(), "youtube\n");
         // the launched application becomes the hero
         QTRY_COMPARE_WITH_TIMEOUT(m_context->apps.recent().first().toMap()["id"].toString(), "youtube", 8000);
+        QTRY_COMPARE(textOf("heroTitle"), "YouTube");
         QTRY_COMPARE(focus(), "home:youtube");
     }
-    void panelNavigation()
-    {
-        start({.layout = "panel"});
-        key(Qt::Key_Left);
-        QCOMPARE(focus(), "side:home"); // entering the side menu selects the current section
-        key(Qt::Key_Down);
-        QCOMPARE(focus(), "side:apps");
-        key(Qt::Key_Down);
-        QCOMPARE(focus(), "side:games");
-        key(Qt::Key_Return);
-        key(Qt::Key_Right);
-        QTRY_VERIFY2(focus().startsWith("grid:") || focus() == "add", qPrintable(focus()));
-        QVERIFY(navIds().contains("grid:steam"));
-        QVERIFY(!navIds().contains("grid:netflix"));
-        key(Qt::Key_Left, 8);
-        QCOMPARE(focus(), "side:games");
-        key(Qt::Key_Down, 8);
-        QCOMPARE(focus(), "nav:power");
-    }
-    void layoutSwitchesLive()
+    void logosSitOnWhiteTiles()
     {
         start();
-        m_context->config.set("ui.layout", "panel");
-        QTRY_VERIFY(navIds().contains("side:home"));
-        QTRY_VERIFY(!focus().isEmpty());
-        key(Qt::Key_Down);
-        QVERIFY(!focus().isEmpty());
+        QCOMPARE(m_context->apps.app("netflix")["tile"].toString(), "light");
+        QTRY_VERIFY(js("home.rows[0].focusables()[0].lightTile").toBool());
+        // an application without a logo keeps its name on its own colour
+        js("open('apps')");
+        QTRY_VERIFY(!js("topScreen().find('grid:moonlight').lightTile").toBool());
     }
 
     void everythingReachableAndUnclipped_data()
     {
-        QTest::addColumn<QString>("layout");
+        QTest::addColumn<QString>("who");
         QTest::addColumn<QSize>("size");
         QTest::addColumn<QString>("tiles");
-        QTest::newRow("kino 640x360") << "kino" << QSize(640, 360) << "medium";
-        QTest::newRow("kino 640x360 large") << "kino" << QSize(640, 360) << "large";
-        QTest::newRow("kino 1500x800 large") << "kino" << QSize(1500, 800) << "large";
-        QTest::newRow("kino 3840x2160") << "kino" << QSize(3840, 2160) << "small";
-        QTest::newRow("kino narrow 1000x900") << "kino" << QSize(1000, 900) << "medium";
-        QTest::newRow("kino wide 1900x700") << "kino" << QSize(1900, 700) << "medium";
-        QTest::newRow("panel 640x360 large") << "panel" << QSize(640, 360) << "large";
-        QTest::newRow("panel 1500x800") << "panel" << QSize(1500, 800) << "medium";
-        QTest::newRow("panel 3840x2160") << "panel" << QSize(3840, 2160) << "large";
+        QTest::newRow("640x360") << "jirka" << QSize(640, 360) << "medium";
+        QTest::newRow("640x360 large") << "jirka" << QSize(640, 360) << "large";
+        QTest::newRow("1500x800 large") << "jirka" << QSize(1500, 800) << "large";
+        QTest::newRow("3840x2160") << "jirka" << QSize(3840, 2160) << "small";
+        QTest::newRow("narrow 1000x900") << "jirka" << QSize(1000, 900) << "medium";
+        QTest::newRow("wide 1900x700") << "jirka" << QSize(1900, 700) << "medium";
+        QTest::newRow("greeter 640x360") << "greeter" << QSize(640, 360) << "medium";
+        QTest::newRow("greeter 1500x800") << "greeter" << QSize(1500, 800) << "medium";
+        QTest::newRow("greeter 3840x2160") << "greeter" << QSize(3840, 2160) << "medium";
+        QTest::newRow("greeter 1000x900") << "greeter" << QSize(1000, 900) << "medium";
     }
     void everythingReachableAndUnclipped()
     {
-        QFETCH(QString, layout);
+        QFETCH(QString, who);
         QFETCH(QSize, size);
         QFETCH(QString, tiles);
-        start({.layout = layout, .size = size});
-        m_context->config.set("ui.tileSize", tiles);
-        QStringList scenes{"home", "edit", "menu", "apps", "store", "details", "addapp", "keyboard", "confirm",
-                           "switcher", "quick", "picker", "welcome"};
-        for (const char *page : {"picture", "wifi", "bluetooth", "audio", "browser", "remote", "appearance",
-                                 "language", "experimental", "power", "about"})
-            scenes << QStringLiteral("settings:%1").arg(page);
+        const bool greeter = who == "greeter";
+        start({.size = size, .media = !greeter, .accounts = who, .greeter = greeter});
+        QStringList scenes;
+        if (greeter) {
+            m_context->accounts.refreshSessions();
+            QTRY_VERIFY(!m_context->accounts.sessions().isEmpty());
+            QTRY_VERIFY(navIds().contains("person:jirka"));
+            scenes = {"home", "sessions", "accountform", "adminpick", "pin", "pin4", "confirm", "keyboard",
+                      "setup:language", "setup:picture", "setup:network", "setup:account"};
+        } else {
+            m_context->config.set("ui.tileSize", tiles);
+            scenes = {"home", "edit", "menu", "apps", "store", "details", "addapp", "keyboard", "confirm",
+                      "switcher", "quick", "picker", "side", "account", "mediadetails", "mediaadd", "plexlink",
+                      "pin", "accountform", "setup:apps", "setup:browser", "setup:controls", "setup:media",
+                      "setup:done"};
+            for (const char *page : {"picture", "accounts", "wifi", "bluetooth", "audio", "browser", "media",
+                                     "remote", "appearance", "system"})
+                scenes << QStringLiteral("settings:%1").arg(page);
+        }
         QStringList problems;
         for (const QString &scene : std::as_const(scenes)) {
-            js("goHome()");
+            js("closeAll()");
+            if (!greeter)
+                js("goHome()");
             QTest::qWait(30);
             openScene(scene);
+            if (scene == "settings:accounts")
+                QTRY_VERIFY(navIds().contains("acc:user:anna"));
+            if (scene == "settings:media")
+                QTRY_VERIFY(navIds().contains("media:server:jellyfin-1"));
+            if (scene == "plexlink") {
+                QTRY_VERIFY(named("plexCode"));
+                QTest::qWait(60);
+            }
             const QStringList expected = navIds();
             QVERIFY2(!expected.isEmpty(), qPrintable(scene));
-            QVERIFY2(!focus().isEmpty(), qPrintable(scene + ": nothing focused"));
+            QTRY_VERIFY2(!focus().isEmpty(), qPrintable(scene + ": nothing focused"));
             QSet<QString> unique(expected.begin(), expected.end());
             QVERIFY2(unique.size() == expected.size(), qPrintable(scene + ": duplicate navIds " + expected.join(',')));
             const QString page = scene.startsWith("settings:") ? scene.mid(9) : QString();
+            const int depth = js("stack.length").toInt();
             QStringList queue{focus()};
             QSet<QString> seen{focus()};
             while (!queue.isEmpty()) {
                 const QString from = queue.takeFirst();
                 for (const auto k : {Qt::Key_Up, Qt::Key_Down, Qt::Key_Left, Qt::Key_Right}) {
+                    // the menu button opens the side menu by being selected
+                    while (js("stack.length").toInt() > depth)
+                        js("close(topScreen())");
+                    if (js("stack.length").toInt() < depth) { // an arrow that closes the screen
+                        openScene(scene);
+                        QTRY_VERIFY(!focus().isEmpty());
+                    }
                     if (!page.isEmpty())
                         js(QStringLiteral("topScreen().page = '%1'").arg(page));
                     js(QStringLiteral("(function () { var t = topScreen(); t.trail = null; t.focusNav('%1') })()").arg(from));
@@ -350,7 +638,7 @@ private slots:
                         continue;
                     if (k == Qt::Key_Up) { // check this item once
                         QString problem = "?";
-                        for (int i = 0; i < 20 && !problem.isEmpty(); ++i) {
+                        for (int i = 0; i < 30 && !problem.isEmpty(); ++i) {
                             problem = visibilityProblem();
                             if (!problem.isEmpty())
                                 QTest::qWait(25);
@@ -359,50 +647,59 @@ private slots:
                             problems << scene + " " + problem;
                     }
                     key(k);
+                    if (screen() == "side" && scene != "side")
+                        seen << "nav:menu"; // selecting the menu button opens the menu at once
+                    QTRY_VERIFY2(!focus().isEmpty(), qPrintable(scene + ": focus lost after " + from));
                     const QString to = focus();
-                    QVERIFY2(!to.isEmpty(), qPrintable(scene + ": focus lost after " + from));
                     if (expected.contains(to) && !seen.contains(to)) {
                         seen << to;
                         queue << to;
                     }
                 }
             }
+            while (js("stack.length").toInt() > depth)
+                js("close(topScreen())");
             QStringList missing;
             for (const auto &id : expected)
                 if (!seen.contains(id))
                     missing << id;
             if (!missing.isEmpty())
                 problems << scene + " unreachable: " + missing.join(", ");
-            // exactly one credit on every screen
+            if (!page.isEmpty())
+                js(QStringLiteral("topScreen().page = '%1'").arg(page));
+            // the credit belongs to the system page and nowhere else
             const int count = credits(m_window->contentItem()).size();
-            if (count != 1)
+            if (count != (scene == "settings:system" ? 1 : 0))
                 problems << QStringLiteral("%1: %2 credits visible").arg(scene).arg(count);
         }
         QVERIFY2(problems.isEmpty(), qPrintable('\n' + problems.join('\n')));
     }
 
-    void creditAlsoWithCustomWallpaper()
+    void creditOnlyUnderSystem()
     {
-        QTemporaryDir pictures;
-        QImage image(64, 36, QImage::Format_RGB32);
-        image.fill(Qt::white);
-        QVERIFY(image.save(pictures.filePath("white.png")));
-        start({.wallpaperImage = pictures.filePath("white.png")});
-        for (const char *scene : {"home", "store", "settings:about", "settings:picture", "welcome", "quick"}) {
-            openScene(scene);
-            const auto found = credits(m_window->contentItem());
-            QCOMPARE(found.size(), 1);
-            QCOMPARE(found.first()->property("text").toString(), "Built with <3 by Nieuport Labs");
-            const QRectF r = found.first()->mapRectToScene(found.first()->boundingRect());
-            QVERIFY(r.width() > 150 && r.height() >= 20);
-            QVERIFY(QRectF(0, 0, 1280, 720).contains(r));
-            js("goHome()");
+        start();
+        QCOMPARE(credits(m_window->contentItem()).size(), 0);
+        openScene("settings:system");
+        const auto found = credits(m_window->contentItem());
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.first()->property("text").toString(), "Built with <3 by Nieuport Labs");
+        const QRectF r = found.first()->mapRectToScene(found.first()->boundingRect());
+        QVERIFY(r.width() > 150 && r.height() >= 20);
+        QVERIFY(QRectF(0, 0, 1280, 720).contains(r));
+        // the official wallpapers no longer carry it either
+        for (const char *name : {"midnight", "lagoon", "graphite"}) {
+            QFile f(QStringLiteral(SOURCE_DIR "/../branding/out/wallpaper-%1.svg").arg(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(!f.readAll().contains("fill=\"#f3f5fa\" opacity=\"0.42\""));
         }
+        QFile splash(SOURCE_DIR "/../branding/out/boot-splash.svg");
+        QVERIFY(splash.open(QIODevice::ReadOnly));
+        QVERIFY(!splash.readAll().contains("opacity=\"0.5\""));
     }
 
     void resizingKeepsFocusVisible()
     {
-        start();
+        start({.media = true});
         key(Qt::Key_Down);
         key(Qt::Key_Right, 8);
         const QString before = focus();
@@ -450,8 +747,8 @@ private slots:
     void settingsOverscanByRemoteOnly()
     {
         start();
-        key(Qt::Key_Up, 3);
-        QVERIFY(walkTo("nav:settings", {Qt::Key_Right, Qt::Key_Right, Qt::Key_Right, Qt::Key_Right}));
+        key(Qt::Key_Up);
+        QVERIFY(walkTo("nav:settings", {Qt::Key_Right, Qt::Key_Right}));
         key(Qt::Key_Return);
         QCOMPARE(screen(), "settings");
         QCOMPARE(focus(), "cat:picture");
@@ -708,7 +1005,7 @@ private slots:
         hotCornerFrom(2);
         QTRY_COMPARE(screen(), "switcher");
         m_fake->requests.clear();
-        click("page:back");
+        click("overview:back");
         QCOMPARE(screen(), "home");
         QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
         hotCornerFrom(2);
@@ -752,7 +1049,6 @@ private slots:
         js("goHome()");
         js("open('switcher')");
         QVERIFY(!navIds().contains("overview:keyboard"));
-        QVERIFY(!navIds().contains("overview:back"));
         QTest::qWait(100);
         QCOMPARE(keyboardStarts(), 1);
         QVERIFY(!m_fake->commands().contains("activate"));
@@ -851,15 +1147,24 @@ private slots:
         QCOMPARE(m_context->config.value("overscan.top").toInt(), 10);
         js("goHome()");
         js("open('switcher')");
-        QCOMPARE(focus(), "page:back");
+        QCOMPARE(focus(), "overview:home");
     }
 
-    void firstStartShowsWelcomeOnce()
+    void firstStartRunsTheSetupOnce()
     {
         start({.welcomed = false});
-        QTRY_COMPARE(screen(), "welcome");
-        QCOMPARE(focus(), "welcome:start");
-        key(Qt::Key_Return);
+        QTRY_COMPARE(screen(), "setup");
+        // without an account service the session setup also asks for language and picture
+        QTRY_COMPARE(focus(), "setup:lang:cs");
+        key(Qt::Key_Escape); // leaving it asks first
+        QCOMPARE(screen(), "confirm");
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "setup");
+        const QStringList steps{"language", "picture", "apps", "browser", "controls", "media", "done"};
+        for (int i = 0; i < steps.size(); ++i) {
+            QTRY_COMPARE(js("topScreen().step").toString(), steps.at(i));
+            activate("setup:next");
+        }
         QCOMPARE(screen(), "home");
         QTRY_VERIFY(m_context->platform.welcomed());
         QTRY_COMPARE(focus(), "hero:open");
@@ -869,15 +1174,404 @@ private slots:
     {
         start();
         key(Qt::Key_Down);
-        QQuickItem *tile = m_window->activeFocusItem();
-        key(Qt::Key_Up);
-        QTest::qWait(250);
-        const QPoint centre = tile->mapToScene(QPointF(tile->width() / 2, tile->height() / 2)).toPoint();
+        QTest::qWait(500);
+        const QPoint centre = pointOf("home:youtube");
         QTest::mouseMove(m_window, centre - QPoint(3, 3));
         QTest::mouseMove(m_window, centre);
-        QTRY_COMPARE(focus(), "home:netflix");
+        QTRY_COMPARE(focus(), "home:youtube");
         QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, centre);
-        QTRY_COMPARE(launchLog(), "netflix\n");
+        QTRY_COMPARE(launchLog(), "youtube\n");
+    }
+
+    // ---- accounts in a session ------------------------------------------------------
+    void accountMenuSwitchesAndSignsOut()
+    {
+        start({.accounts = "jirka"});
+        QTRY_VERIFY(m_context->accounts.me()["id"] == "jirka");
+        click("nav:account");
+        QTRY_COMPARE(screen(), "account");
+        QCOMPARE(navIds(), (QStringList{"account:switch", "account:logout", "account:keyboard", "account:suspend",
+                                        "account:reboot", "account:poweroff"}));
+        QCOMPARE(focus(), "account:switch");
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "confirm");
+        QCOMPARE(focus(), "confirm:cancel");
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(fileText("fake.session.log"), "switch\n");
+        click("nav:account");
+        click("account:logout");
+        click("confirm:ok");
+        QTRY_COMPARE(fileText("fake.session.log"), "switch\nlogout\n");
+    }
+    void withoutAccountsOnlyPowerIsOffered()
+    {
+        start();
+        click("nav:account");
+        QTRY_COMPARE(screen(), "account");
+        QCOMPARE(navIds(), (QStringList{"account:keyboard", "account:suspend", "account:reboot", "account:poweroff"}));
+    }
+    void ownAccountIsManagedInSettings()
+    {
+        start({.accounts = "jirka"});
+        openScene("settings:accounts");
+        activate("acc:name");
+        enterText("Jiri");
+        QTRY_COMPARE(account("jirka")["name"].toString(), "Jiri");
+        activate("acc:color:#2c8a63");
+        QTRY_COMPARE(account("jirka")["avatar"].toMap()["color"].toString(), "#2c8a63");
+        activate("acc:autologin");
+        QTRY_COMPARE(m_context->accounts.autologin(), "jirka");
+        // changing the own PIN needs the current one, and the new one twice
+        activate("acc:pin");
+        chooseMenu(0);
+        pin("1234");
+        pin("864213");
+        activate("pin:ok");
+        QTest::qWait(50);
+        pin("864213");
+        QTRY_COMPARE(account("jirka")["pin_length"].toInt(), 6);
+        QCOMPARE(screen(), "settings");
+    }
+    void administratorManagesOtherAccounts()
+    {
+        start({.accounts = "jirka"});
+        openScene("settings:accounts");
+        activate("acc:add");
+        QCOMPARE(screen(), "accountform");
+        activate("form:name");
+        enterText("Eva");
+        activate("form:kind:child");
+        activate("form:create");
+        QTRY_VERIFY(!account("eva").isEmpty());
+        QVERIFY(account("eva")["child"].toBool());
+        QTRY_COMPARE(screen(), "settings");
+        activate("acc:user:eva");
+        QTRY_COMPARE(screen(), "menu");
+        activate("menu:2"); // set a PIN
+        pin("5555");
+        activate("pin:ok");
+        QTest::qWait(50);
+        pin("5555");
+        QTRY_VERIFY(account("eva")["has_pin"].toBool());
+        // delete, keeping the files, after a question
+        activate("acc:user:eva");
+        QTRY_COMPARE(screen(), "menu");
+        const int last = js("topScreen().options.length - 1").toInt();
+        activate(QStringLiteral("menu:%1").arg(last));
+        chooseMenu(0);
+        QTRY_COMPARE(screen(), "confirm");
+        activate("confirm:ok");
+        QTRY_VERIFY(account("eva").isEmpty());
+    }
+    void childAccountsCannotChangeSharedSettings()
+    {
+        start({.accounts = "deti"});
+        QTRY_VERIFY(m_context->accounts.me()["child"].toBool());
+        openScene("settings:picture");
+        for (const QString &id : navIds())
+            QVERIFY2(!id.startsWith("overscan") && !id.startsWith("surround") && !id.startsWith("picture:"), qPrintable(id));
+        js("goHome()");
+        openScene("settings:wifi");
+        QVERIFY(!navIds().contains("wifi:power"));
+        for (const QString &id : navIds())
+            QVERIFY2(!id.startsWith("net:"), qPrintable(id));
+        js("goHome()");
+        openScene("settings:accounts");
+        QVERIFY(navIds().contains("acc:name"));
+        for (const char *id : {"acc:add", "acc:autologin", "acc:user:jirka"})
+            QVERIFY2(!navIds().contains(id), id);
+    }
+    void pictureIsStoredForTheWholeDevice()
+    {
+        start({.accounts = "anna"});
+        QTRY_VERIFY(m_context->accounts.me()["id"] == "anna");
+        openScene("settings:picture");
+        activate("overscan:top:++");
+        activate("overscan:top:++");
+        QTRY_COMPARE(m_fake->overscan["top"].toInt(), 20);
+        QTRY_COMPARE_WITH_TIMEOUT(deviceFile()["overscan"].toObject()["top"].toInt(), 20, 8000);
+        QCOMPARE(m_context->config.value("overscan.top").toInt(), 0); // not in the user's file
+        QCOMPARE(m_context->display.overscan()["top"].toInt(), 20);
+        activate("surround:color");
+        QTRY_COMPARE_WITH_TIMEOUT(deviceFile()["surround"].toObject()["mode"].toString(), "color", 8000);
+        QTRY_COMPARE(lastRequest("set_surround")["mode"].toString(), "color");
+        // the blurred surround is uploaded so that every account can read it
+        activate("surround:blur");
+        QTRY_VERIFY_WITH_TIMEOUT(!deviceFile()["surround"].toObject()["image"].toString().isEmpty(), 15000);
+        QTRY_COMPARE(lastRequest("set_surround")["image"].toString(),
+                     deviceFile()["surround"].toObject()["image"].toString());
+    }
+
+    // somebody else changes the picture (another process, the service as root)
+    void deviceChangesFromOutsideReachTheCompositor()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QVERIFY(deviceFile().isEmpty()); // not even there yet
+        for (const int top : {25, 0, 40}) {
+            bool stored = false;
+            Accounts other(m_context->accounts.programs());
+            other.send({{"op", "set_device"}, {"overscan", QVariantMap{{"top", top}}}}, this,
+                       [&](const QVariantMap &r) { stored = r["ok"].toBool(); });
+            QTRY_VERIFY_WITH_TIMEOUT(stored, 10000);
+            QTRY_COMPARE(m_context->display.overscan()["top"].toInt(), top);
+            QTRY_COMPARE(m_fake->overscan["top"].toInt(), top);
+        }
+    }
+
+    // ---- media servers --------------------------------------------------------------
+    void mediaServerIsAddedWithTheSecretOnStandardInput()
+    {
+        start();
+        openScene("settings:media");
+        activate("media:add");
+        QCOMPARE(screen(), "mediaadd");
+        activate("mediaadd:url");
+        enterText("192.168.1.10:8096");
+        activate("mediaadd:user");
+        enterText("jirka");
+        activate("mediaadd:password");
+        enterText("wrong");
+        activate("mediaadd:connect");
+        QTRY_VERIFY(js("topScreen().problem.indexOf('401') >= 0").toBool());
+        QCOMPARE(screen(), "mediaadd");
+        activate("mediaadd:password");
+        enterText("hunter22");
+        activate("mediaadd:connect");
+        QTRY_COMPARE(screen(), "settings");
+        const QString log = fileText("media/calls.log");
+        QVERIFY(log.contains("[\"add\", \"--type\", \"jellyfin\", \"--url=http://192.168.1.10:8096\"]"));
+        QVERIFY(log.contains("stdin hunter22"));
+        for (const QString &line : log.split('\n'))
+            if (line.startsWith("argv"))
+                QVERIFY2(!line.contains("hunter22"), qPrintable(line));
+        QCOMPARE(log.count("\"add\""), 1); // the second attempt reused the server
+        QTRY_VERIFY(navIds().contains("media:server:jellyfin-1"));
+        QTRY_VERIFY(!m_context->media.items().isEmpty());
+        activate("media:server:jellyfin-1");
+        chooseMenu(2); // remove
+        activate("confirm:ok");
+        QTRY_VERIFY(m_context->media.servers().isEmpty());
+    }
+    void cancellingAFailedSignInForgetsTheServer()
+    {
+        start();
+        openScene("settings:media");
+        activate("media:add");
+        activate("mediaadd:url");
+        enterText("unreachable.example:1");
+        activate("mediaadd:user");
+        enterText("a");
+        activate("mediaadd:connect");
+        QTRY_VERIFY(js("topScreen().problem !== ''").toBool());
+        activate("mediaadd:url");
+        enterText("media.example.org:8096");
+        activate("mediaadd:password");
+        enterText("wrong");
+        activate("mediaadd:connect");
+        QTRY_VERIFY(js("topScreen().added && !topScreen().busy").toBool());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(fileText("media/calls.log").contains("[\"remove\", \"jellyfin-1\"]"));
+    }
+    void plexIsLinkedWithACode()
+    {
+        start();
+        openScene("settings:media");
+        activate("media:add");
+        activate("mediaadd:type:plex");
+        activate("mediaadd:plex");
+        QCOMPARE(screen(), "plexlink");
+        QTRY_COMPARE(textOf("plexCode"), "WXYZ");
+        QDir().mkpath(m_dir->path() + "/media");
+        QFile ok(m_dir->path() + "/media/plex-ok");
+        QVERIFY(ok.open(QIODevice::WriteOnly));
+        ok.close();
+        QTRY_COMPARE_WITH_TIMEOUT(screen(), "settings", 8000);
+        QTRY_VERIFY(navIds().contains("media:server:plex-1"));
+    }
+
+    // ---- login screen ---------------------------------------------------------------
+    void signingInWithAPin()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_COMPARE(focus(), "person:anna");
+        QVERIFY2(walkTo("person:jirka", {Qt::Key_Right, Qt::Key_Right, Qt::Key_Right}), qPrintable(focus() + " of " + navIds().join(" ")));
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "pin");
+        QCOMPARE(focus(), "pin:1");
+        pin("1111");
+        QTRY_VERIFY(textOf("pinMessage").contains(QStringLiteral("Špatný PIN")));
+        QVERIFY(!js("finished").toBool());
+        QCOMPARE(js("topScreen().value").toString(), "");
+        // with the arrows: 1, 2, 3, 4
+        key(Qt::Key_Return);
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        key(Qt::Key_Down);
+        key(Qt::Key_Left, 2);
+        key(Qt::Key_Return);
+        QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 15000);
+        QVERIFY(fileText("accounts/greetd.log").startsWith("start jirka polaris-session-run polaris"));
+    }
+    void signingInWithTheMouse()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(navIds().contains("person:jirka"));
+        click("person:jirka");
+        QTRY_COMPARE(screen(), "pin");
+        for (const char *id : {"pin:1", "pin:2", "pin:2", "pin:erase", "pin:3", "pin:4"})
+            click(id);
+        QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 15000);
+    }
+    void accountsWithoutAPinSignInDirectlyInTheChosenEnvironment()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(!m_context->accounts.sessions().isEmpty());
+        QTRY_VERIFY(navIds().contains("person:host"));
+        click("login:session");
+        QTRY_COMPARE(screen(), "sessions");
+        QVERIFY(navIds().contains("session:plasma"));
+        QVERIFY(!navIds().contains("session:openbox")); // X11 cannot be started
+        activate("session:plasma");
+        QCOMPARE(screen(), "home");
+        activate("person:host");
+        QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 15000);
+        QVERIFY(fileText("accounts/greetd.log").startsWith("start host polaris-session-run plasma"));
+    }
+    void tooManyWrongPinsPause()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(navIds().contains("person:jirka"));
+        activate("person:jirka");
+        for (int i = 0; i < 6 && !js("topScreen().locked").toBool(); ++i) {
+            pin("0000");
+            QTRY_VERIFY_WITH_TIMEOUT(js("!topScreen().busy").toBool(), 15000);
+            QTest::qWait(30);
+        }
+        QTRY_VERIFY(js("topScreen().locked").toBool());
+        QVERIFY(textOf("pinMessage").contains("30 s") || textOf("pinMessage").contains(" s"));
+        QTRY_COMPARE(focus(), "pin:back");
+        QCOMPARE(navIds(), (QStringList{"pin:back"}));
+        type("1234");
+        QCOMPARE(js("topScreen().value").toString(), "");
+        key(Qt::Key_Return);
+        QCOMPARE(screen(), "home");
+        // the account stays locked when chosen again
+        m_context->accounts.refresh();
+        QTRY_VERIFY(account("jirka")["locked_for"].toInt() > 0);
+        activate("person:jirka");
+        QTRY_VERIFY(js("topScreen().locked").toBool());
+        QVERIFY(!js("finished").toBool());
+    }
+    void addingAnAccountNeedsAnAdministrator()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(navIds().contains("login:add"));
+        activate("login:add");
+        QCOMPARE(screen(), "accountform");
+        activate("form:name");
+        enterText("Eva");
+        activate("form:create");
+        QTRY_COMPARE(screen(), "adminpick");
+        QCOMPARE(navIds(), (QStringList{"admin:jirka", "admin:cancel"}));
+        key(Qt::Key_Return);
+        pin("9999");
+        QTRY_VERIFY(textOf("pinMessage").contains(QStringLiteral("Špatný PIN")));
+        QVERIFY(account("eva").isEmpty());
+        pin("1234");
+        QTRY_VERIFY(!account("eva").isEmpty());
+        QTRY_COMPARE(screen(), "home");
+        QTRY_VERIFY(navIds().contains("person:eva"));
+        // cancelling leaves nothing behind
+        activate("login:add");
+        activate("form:name");
+        enterText("Petr");
+        activate("form:create");
+        QTRY_COMPARE(screen(), "adminpick");
+        activate("admin:cancel");
+        QCOMPARE(screen(), "accountform");
+        key(Qt::Key_Escape);
+        QVERIFY(account("petr").isEmpty());
+    }
+    void theLoginScreenOffersNothingElse()
+    {
+        start({.accounts = "greeter", .greeter = true});
+        QTRY_VERIFY(navIds().contains("person:jirka"));
+        QCOMPARE(navIds(), (QStringList{"person:anna", "person:deti", "person:host", "person:jirka", "login:add",
+                                        "login:session", "login:suspend", "login:power"}));
+        for (const auto k : {Qt::Key_Escape, Qt::Key_Menu, Qt::Key_HomePage})
+            key(k);
+        m_fake->event({{"event", "menu"}});
+        m_fake->event({{"event", "overview"}, {"from", QJsonValue()}});
+        QTest::qWait(100);
+        QCOMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("set_hot_corner")["corner"].toString(), "off");
+        click("login:suspend");
+        QTRY_COMPARE(screen(), "confirm");
+        activate("confirm:ok");
+        QTRY_VERIFY(fileText("fake/systemctl.log").contains("suspend"));
+        click("login:power");
+        QTRY_COMPARE(screen(), "menu");
+        QCOMPARE(navIds(), (QStringList{"menu:0", "menu:1"}));
+    }
+    void firstRunWizardCreatesTheAdministratorAndSignsIn()
+    {
+        start({.accounts = "greeter", .seed = "empty", .greeter = true});
+        QTRY_COMPARE(screen(), "setup");
+        QTRY_COMPARE(js("topScreen().step").toString(), "language");
+        activate("setup:lang:en");
+        QTRY_COMPARE(js("qsTr('Settings')").toString(), "Settings");
+        QTRY_COMPARE_WITH_TIMEOUT(deviceFile()["language"].toString(), "en", 8000);
+        key(Qt::Key_Escape); // the first step cannot be left
+        QCOMPARE(screen(), "setup");
+        activate("setup:next");
+        QTRY_COMPARE(js("topScreen().step").toString(), "picture");
+        activate("overscan:left:++");
+        QTRY_COMPARE_WITH_TIMEOUT(deviceFile()["overscan"].toObject()["left"].toInt(), 10, 8000);
+        activate("setup:next");
+        QTRY_COMPARE(js("topScreen().step").toString(), "network");
+        activate("setup:next");
+        QTRY_COMPARE(js("topScreen().step").toString(), "account");
+        activate("setup:next"); // no name yet
+        QCOMPARE(js("topScreen().step").toString(), "account");
+        QVERIFY(!js("topScreen().problem").toString().isEmpty());
+        activate("setup:name");
+        enterText("Eva");
+        activate("setup:pin");
+        pin("246810");
+        activate("pin:ok");
+        QTest::qWait(50);
+        pin("246810");
+        QTRY_COMPARE(screen(), "setup");
+        activate("setup:autologin");
+        activate("setup:next");
+        QTRY_VERIFY_WITH_TIMEOUT(js("finished").toBool(), 20000);
+        QVERIFY(fileText("accounts/greetd.log").startsWith("start eva "));
+        QTRY_VERIFY(account("eva")["admin"].toBool());
+        QCOMPARE(account("eva")["pin_length"].toInt(), 6);
+        QTRY_COMPARE(m_context->accounts.autologin(), "eva");
+    }
+    void wizardLeavesWhenAnAccountAppears()
+    {
+        start({.accounts = "greeter", .seed = "empty", .greeter = true});
+        QTRY_COMPARE(screen(), "setup");
+        bool made = false;
+        m_context->accounts.send({{"op", "create_first_admin"}, {"name", "Root made"}}, this,
+                                 [&](const QVariantMap &r) { made = r["ok"].toBool(); });
+        QTRY_VERIFY_WITH_TIMEOUT(made, 10000);
+        m_context->accounts.refresh();
+        QTRY_COMPARE_WITH_TIMEOUT(screen(), "home", 10000);
+        QTRY_VERIFY(navIds().contains("person:rootmade"));
+    }
+    void loginScreenSaysWhenAccountsAreMissing()
+    {
+        start({.greeter = true});
+        QTRY_VERIFY(m_context->accounts.loaded());
+        QTRY_VERIFY(navIds().contains("login:retry"));
+        QVERIFY(navIds().contains("login:power"));
+        QTRY_COMPARE(focus(), "login:retry");
     }
 };
 

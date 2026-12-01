@@ -6,5 +6,11 @@ Window {
     title: "PolarisOS"
     color: Theme.night
 
-    Shell { anchors.fill: parent }
+    Loader {
+        anchors.fill: parent
+        focus: true
+        sourceComponent: Host.greeter ? greeterC : shellC
+    }
+    Component { id: shellC; Shell {} }
+    Component { id: greeterC; Greeter {} }
 }

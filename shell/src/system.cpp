@@ -41,6 +41,21 @@ void System::patchWifi(const QVariantMap &p) { patch(m_wifi, p); emit wifiChange
 void System::patchBt(const QVariantMap &p) { patch(m_bt, p); emit bluetoothChanged(); }
 void System::patchAudio(const QVariantMap &p) { patch(m_audio, p); emit audioChanged(); }
 
+void System::networkRefresh()
+{
+    if (m_networkBusy)
+        return;
+    m_networkBusy = true;
+    proc::run(this, kNmcli, {"-t", "-f", "TYPE,STATE", "device"}, [this](const proc::Result &r) {
+        m_networkBusy = false;
+        const QString next = r.ok() ? parsers::networkKind(r.out) : QStringLiteral("unknown");
+        if (next != m_network) {
+            m_network = next;
+            emit networkChanged();
+        }
+    }, 8000);
+}
+
 void System::wifiRefresh()
 {
     patchWifi({{"busy", true}});
@@ -90,6 +105,7 @@ void System::wifiConnect(const QString &ssid, const QString &password)
     patchWifi({{"busy", true}, {"connecting", ssid}});
     proc::run(this, kNmcli, args, [this, ssid](const proc::Result &r) {
         patchWifi({{"connecting", QString()}});
+        networkRefresh();
         if (!r.ok())
             emit wifiConnectFailed(ssid, r.message());
         wifiRefresh();

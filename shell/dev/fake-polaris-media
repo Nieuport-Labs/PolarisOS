@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Development stand-in for polaris-media (see docs/MEDIA.md).
+
+State lives in $FAKE_MEDIA_STATE (default /tmp/fake-media). FAKE_MEDIA_ITEMS=1 starts
+with one signed in server. Every call is logged to calls.log: arguments and, separately,
+what came in on standard input, so tests can see that secrets are never arguments.
+The address "unreachable" is refused; the password "wrong" fails.
+plex-link prints a code and waits for the file "plex-ok" in the state folder.
+"""
+import json
+import os
+import sys
+import time
+
+STATE = os.environ.get("FAKE_MEDIA_STATE", "/tmp/fake-media")
+FILE = os.path.join(STATE, "servers.json")
+
+TITLES = [
+    ("Severní záře", 1, 4, "Slepé místo", 24, 0.46, 2025, "Thriller",
+     "Meteoroložka na polární stanici zachytí signál z místa, kde nikdo být nemá."),
+    ("Poslední přívoz", None, None, "", 41, 0.62, 2024, "Drama",
+     "Převozník na horské řece musí před zimou dopravit domů poslední cestující."),
+    ("Hlubina", 2, 1, "Návrat", 52, 0.06, 2026, "Sci-fi",
+     "Posádka výzkumné ponorky se po roce vrací k příkopu, ze kterého se jeden člen nevynořil."),
+    ("Měsíční pole", None, None, "", 12, 0.83, 2023, "Příroda",
+     "Rok na lávových pláních, které slouží jako zkušební terén pro lunární vozítka."),
+    ("Kód Orion", 3, 7, "Svědek", 33, 0.28, 2025, "Krimi",
+     "Analytička najde v archivu zprávu podepsanou vlastním jménem."),
+    ("Dlouhý název dokumentu o cestě kolem celého severního pólu", None, None, "", 77, 0.5, 2022,
+     "Dokument", "Expedice, která trvala déle, než kdo čekal."),
+    ("Tichá linka", 1, 1, "Volání", 47, 0.0, 2026, "Mysteriózní", ""),
+]
+
+
+def load():
+    try:
+        with open(FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        if os.environ.get("FAKE_MEDIA_ITEMS"):
+            return [{"id": "jellyfin-1", "type": "jellyfin", "name": "Jellyfin",
+                     "url": "http://192.168.1.10:8096", "user": "jirka", "signedIn": True,
+                     "secure": False}]
+        return []
+
+
+def save(servers):
+    os.makedirs(STATE, exist_ok=True)
+    with open(FILE + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(servers, f)
+    os.replace(FILE + ".tmp", FILE)
+
+
+def log(line):
+    os.makedirs(STATE, exist_ok=True)
+    with open(os.path.join(STATE, "calls.log"), "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def items(servers):
+    signed = [s for s in servers if s["signedIn"]]
+    if not signed:
+        return []
+    out = []
+    for n, (title, season, episode, name, left, progress, year, genre, text) in enumerate(TITLES):
+        server = signed[n % len(signed)]
+        subtitle = f"S{season}:E{episode} · {name}" if season else ""
+        out.append({"id": f"{server['id']}.t{n}", "server": server["id"], "serverName": server["name"],
+                    "serverType": server["type"], "type": "episode" if season else "movie",
+                    "title": title, "subtitle": subtitle, "season": season, "episode": episode,
+                    "year": year, "genres": [genre], "description": text, "progress": progress,
+                    "minutesLeft": left, "durationMinutes": left * 2, "lastPlayed": 1796000000 - n,
+                    "stale": False, "backdrop": "", "thumbnail": ""})
+    return out
+
+
+def main(argv):
+    log("argv " + json.dumps(argv, ensure_ascii=False))
+    if not argv:
+        fail("Missing command.")
+    command, rest = argv[0], argv[1:]
+    options = dict(a.split("=", 1) for a in rest if a.startswith("--") and "=" in a)
+    servers = load()
+    if command == "continue":
+        print(json.dumps({"items": items(servers), "updated": int(time.time()), "refreshing": False,
+                          "servers": [{"id": s["id"], "name": s["name"], "type": s["type"],
+                                       "state": "ok" if s["signedIn"] else "signedout",
+                                       "updated": 0, "error": ""} for s in servers]}))
+    elif command == "list":
+        print(json.dumps(servers))
+    elif command == "add":
+        kind = rest[rest.index("--type") + 1]
+        url = options.get("--url", "")
+        if "unreachable" in url:
+            fail("Server je nedostupný.")
+        ident = f"{kind}-{1 + sum(s['type'] == kind for s in servers)}"
+        servers.append({"id": ident, "type": kind, "name": kind.capitalize(), "url": url, "user": "",
+                        "signedIn": False, "secure": url.startswith("https")})
+        save(servers)
+        print(ident)
+    elif command == "login":
+        password = sys.stdin.readline().rstrip("\n")
+        log("stdin " + password)
+        if password == "wrong":
+            fail("Přihlášení odmítnuto (HTTP 401).")
+        for s in servers:
+            if s["id"] == rest[0]:
+                s["signedIn"], s["user"] = True, options.get("--user", "")
+        save(servers)
+    elif command == "remove":
+        save([s for s in servers if s["id"] != rest[0]])
+    elif command in ("refresh", "play"):
+        pass
+    elif command == "plex-link":
+        print(json.dumps({"event": "code", "code": "WXYZ", "url": "https://plex.tv/link",
+                          "expiresIn": 900}), flush=True)
+        for _ in range(600):
+            if os.path.exists(os.path.join(STATE, "plex-ok")):
+                servers.append({"id": "plex-1", "type": "plex", "name": "Obývák", "url": "https://plex.example",
+                                "user": "jirka", "signedIn": True, "secure": True})
+                save(servers)
+                print(json.dumps({"event": "linked", "servers": [{"id": "plex-1", "name": "Obývák"}]}),
+                      flush=True)
+                return
+            time.sleep(0.1)
+        fail("Kód vypršel.")
+    else:
+        fail("Unknown command.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

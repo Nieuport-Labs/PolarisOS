@@ -30,6 +30,8 @@ public:
     Q_INVOKABLE QVariant value(const QString &key) const;
     Q_INVOKABLE bool set(const QString &key, const QVariant &value);
     bool setMany(const QVariantMap &values);
+    // used while the user's file does not set the key itself
+    void setFallback(const QString &key, const QVariant &value);
 
 signals:
     void changed();
@@ -43,4 +45,5 @@ private:
     QString m_path;
     QJsonObject m_raw;
     QVariantMap m_effective;
+    QVariantMap m_fallbacks;
 };

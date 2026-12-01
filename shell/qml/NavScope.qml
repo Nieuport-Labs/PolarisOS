@@ -6,7 +6,6 @@ FocusScope {
     id: scope
     readonly property bool isNavScope: true
     property bool opaque: false          // hides everything below
-    property bool ownsCredit: false      // shows the credit itself
     property Item defaultItem: null
     property var arrowHandler: null      // function(dir) -> true when handled
     property var backHandler: null       // function() -> true when handled

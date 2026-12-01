@@ -1,26 +1,15 @@
-// Root of the user interface: home screen, the stack of screens above it and shared actions.
+// Root of the user interface in a signed in session: the home screen and its actions.
 import QtQuick
-import "nav.js" as Nav
 
-Item {
+ScreenStack {
     id: shell
     objectName: "shell"
 
-    property var stack: []                       // screens above the home screen, bottom to top
-    readonly property Item home: homeLoader.item
     property bool hideRecent: false              // screenshot runs only
+    property bool hideMedia: false               // screenshot runs only
     readonly property var recent: hideRecent ? [] : Catalog.recent
+    readonly property var media: hideMedia ? [] : Media.items
     property var knownBeforeAdd: null
-    readonly property Item focused: Window.activeFocusItem
-    readonly property bool creditVisible: {
-        for (var i = stack.length - 1; i >= 0; --i) {
-            if (stack[i].ownsCredit)
-                return false
-            if (stack[i].opaque)
-                break
-        }
-        return true
-    }
     readonly property var runningIds: {
         var all = Catalog.all   // re-evaluate when the catalog changes
         var ids = []
@@ -36,103 +25,11 @@ Item {
     }
     readonly property var openWindows: Comp.windows.filter(function (w) { return !w.home && w.app_id !== "polaris-shell" })
 
-    Binding {
-        target: Theme
-        property: "u"
-        value: Math.max(0.1, Math.min(shell.width / 1280, shell.height / 720))
-    }
+    baseComponent: Component { Home {} }
+    screens: ({ settings: settingsC, store: storeC, apps: appsC, details: detailsC, addapp: addAppC,
+                switcher: switcherC, quick: quickC, picker: pickerC, setup: setupC, side: sideC,
+                account: accountC, mediadetails: mediaDetailsC, mediaadd: mediaAddC, plexlink: plexC })
 
-    // ---- screen stack ---------------------------------------------------------------
-    function componentFor(name) {
-        return ({ settings: settingsC, store: storeC, apps: appsC, details: detailsC, addapp: addAppC,
-                  switcher: switcherC, quick: quickC, menu: menuC, confirm: confirmC, keyboard: keyboardC,
-                  wizard: wizardC, picker: pickerC, welcome: welcomeC })[name]
-    }
-    function topScreen() { return stack.length ? stack[stack.length - 1] : home }
-    function topName() { return stack.length ? stack[stack.length - 1].objectName : "home" }
-    function updateVisibility() {
-        var covered = false
-        for (var i = stack.length - 1; i >= 0; --i) {
-            stack[i].visible = !covered
-            covered = covered || stack[i].opaque
-        }
-        homeLoader.visible = !covered
-    }
-    function open(name, props) {
-        var obj = componentFor(name).createObject(layer, props || {})
-        if (!obj) {
-            console.warn("cannot open screen", name)
-            return null
-        }
-        obj.objectName = name
-        obj.closeRequested.connect(function () { shell.close(obj) })
-        stack = stack.concat([obj])
-        updateVisibility()
-        obj.forceActiveFocus()
-        obj.focusDefault()
-        Qt.callLater(revealFocus)
-        return obj
-    }
-    function close(obj) {
-        var i = stack.indexOf(obj)
-        if (i < 0)
-            return
-        var next = stack.slice()
-        next.splice(i, 1)
-        stack = next
-        obj.visible = false
-        updateVisibility()
-        if (topScreen())
-            topScreen().restore()
-        obj.destroy()
-    }
-    function closeAll() {
-        var old = stack
-        stack = []
-        for (var i = old.length - 1; i >= 0; --i) {
-            old[i].visible = false
-            old[i].destroy()
-        }
-        updateVisibility()
-        if (home)
-            home.restore()
-    }
-    function revealFocus() {
-        if (focused && focused.tvFocusable === true)
-            Nav.reveal(focused)
-    }
-    // a rebuilt list or a closed screen must never leave the remote without a selection
-    function ensureFocus() {
-        var screen = topScreen()
-        if (!screen)
-            return
-        var f = focused
-        var inside = false
-        for (var p = f; p; p = p.parent)
-            if (p === screen)
-                inside = true
-        if (inside && f.tvFocusable === true && f.visible)
-            return
-        if (inside && f === screen && screen.items().length === 0)
-            return
-        screen.restore()
-    }
-    onFocusedChanged: Qt.callLater(ensureFocus)
-    onWidthChanged: Qt.callLater(revealFocus)
-    onHeightChanged: Qt.callLater(revealFocus)
-
-    // ---- shared actions -------------------------------------------------------------
-    function toast(message, isError) { toastItem.show(message, isError === true) }
-    function menu(title, options) { return open("menu", { title: title, options: options }) }
-    function confirm(title, message, okText, onYes) {
-        return open("confirm", { title: title, message: message, okText: okText, accept: onYes })
-    }
-    function input(title, value, extra, onDone) {
-        var props = { title: title, initial: value || "", done: onDone }
-        for (var k in extra)
-            props[k] = extra[k]
-        return open("keyboard", props)
-    }
     function launch(app) {
         if (!app || !app.id)
             return
@@ -142,6 +39,31 @@ Item {
         }
         Catalog.launch(app.id)
         toast(qsTr("Starting %1…").arg(app.name), false)
+    }
+    function play(item) {
+        if (!item || !item.id)
+            return
+        Media.play(item.id)
+        toast(qsTr("Starting %1…").arg(item.title), false)
+    }
+    function mediaFacts(item) {
+        var out = []
+        if (item.year)
+            out.push(String(item.year))
+        if (item.genres && item.genres.length)
+            out.push(item.genres[0])
+        if (item.subtitle)
+            out.push(item.subtitle)
+        if (item.minutesLeft > 0)
+            out.push(qsTr("%1 min left").arg(item.minutesLeft))
+        return out
+    }
+    function mediaHint() {
+        if (!Media.installed)
+            return ""
+        if (Media.states.length === 0)
+            return qsTr("Unfinished films and series appear here once a Jellyfin, Emby or Plex server is connected.")
+        return Media.error !== "" ? Media.error : qsTr("There is nothing to continue watching at the moment.")
     }
     function removeFromHome(id) {
         if (!Catalog.removeFromHome(id))
@@ -172,19 +94,6 @@ Item {
         }
         options.push({ text: qsTr("Details"), icon: "info", action: function () { shell.open("details", { appId: app.id }) } })
         menu(app.name, options)
-    }
-    function powerAction(action) {
-        var title = action === "suspend" ? qsTr("Sleep") : action === "reboot" ? qsTr("Restart") : qsTr("Shut down")
-        var question = action === "suspend" ? qsTr("Put the device to sleep?")
-                     : action === "reboot" ? qsTr("Restart the device now?") : qsTr("Shut down the device now?")
-        confirm(title, question, title, function () { Sys.power(action) })
-    }
-    function powerMenu() {
-        menu(qsTr("Power"), [
-            { text: qsTr("Sleep"), icon: "sleep", action: function () { shell.powerAction("suspend") } },
-            { text: qsTr("Restart"), icon: "restart", action: function () { shell.powerAction("reboot") } },
-            { text: qsTr("Shut down"), icon: "power", action: function () { shell.powerAction("poweroff") } }
-        ])
     }
     function goHome() {
         closeAll()
@@ -260,19 +169,37 @@ Item {
     function showScene(name) {
         closeAll()
         hideRecent = name === "home-empty"
+        hideMedia = name === "home-empty" || name === "home-lastused"
         Picture.setCalibration(false)
         home.reset()
         home.focusDefault()
-        if (name === "home-edit") {
+        if (name === "home-rows") {
+            home.focusSection(0)
+        } else if (name === "home-scrolled") {
+            home.focusSection(0)
+            var list = home.rows[0].focusables()
+            home.focusItem(list[Math.min(5, list.length - 1)])
+        } else if (name === "home-apps") {
+            home.focusSection(home.rows.length - 1)
+        } else if (name === "home-edit") {
             home.startEdit()
+        } else if (name === "side") {
+            open("side")
+        } else if (name === "account") {
+            home.focusNav("nav:account")
+            open("account")
+        } else if (name === "media-details") {
+            open("mediadetails", { item: media[0] })
+        } else if (name === "media-add") {
+            open("settings", { page: "media" })
+            open("mediaadd")
+        } else if (name === "plex-link") {
+            open("plexlink")
         } else if (name === "apps") {
             open("apps")
         } else if (name === "app-menu") {
             appMenu(Catalog.home[0], true)
-        } else if (name === "panel-games") {
-            home.section = "games"
-            home.focusNav("side:games")
-        } else if (name === "settings-appearance" || name.indexOf("settings-") === 0) {
+        } else if (name.indexOf("settings-") === 0) {
             var s = open("settings", { page: name.slice(9) })
             s.focusContent()
         } else if (name === "wizard") {
@@ -290,42 +217,24 @@ Item {
         } else if (name === "keyboard") {
             input(qsTr("Web address"), "https://tv.example.org", {}, function () {})
         } else if (name === "switcher") {
-            open("switcher")
+            open("switcher", { fromApp: true })
         } else if (name === "quick") {
             open("quick")
         } else if (name === "confirm") {
             powerAction("poweroff")
         } else if (name === "picker") {
             open("picker")
-        } else if (name === "welcome") {
-            open("welcome")
+        } else if (name === "pin") {
+            open("pin", { account: Accounts.me, heading: qsTr("Current PIN"), digits: 4 })
+        } else if (name === "account-form") {
+            open("accountform")
+        } else if (name.indexOf("setup-") === 0) {
+            var w = open("setup")
+            w.show(name.slice(6))
         }
-        toastItem.hide()
+        hideToast()
     }
 
-    // ---- layers ---------------------------------------------------------------------
-    Wallpaper { anchors.fill: parent }
-
-    Loader {
-        id: homeLoader
-        anchors.fill: parent
-        focus: true
-        sourceComponent: Cfg.ui.layout === "panel" ? panelC : kinoC
-        onLoaded: if (shell.stack.length === 0) Qt.callLater(function () { if (shell.stack.length === 0 && shell.home) shell.home.focusDefault() })
-    }
-
-    Item { id: layer; anchors.fill: parent }
-
-    Credit {
-        visible: shell.creditVisible
-        strong: Cfg.ui.wallpaperImage !== ""
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: Theme.px(24); bottomMargin: Theme.px(4) }
-    }
-
-    Toast { id: toastItem; anchors.fill: parent }
-
-    Component { id: kinoC; KinoHome {} }
-    Component { id: panelC; PanelHome {} }
     Component { id: settingsC; SettingsScreen {} }
     Component { id: storeC; StoreScreen {} }
     Component { id: appsC; AppsScreen {} }
@@ -333,28 +242,23 @@ Item {
     Component { id: addAppC; AddApp {} }
     Component { id: switcherC; Switcher {} }
     Component { id: quickC; QuickPanel {} }
-    Component { id: menuC; ListMenu {} }
-    Component { id: confirmC; ConfirmDialog {} }
-    Component { id: keyboardC; OnScreenKeyboard {} }
-    Component { id: wizardC; Wizard {} }
     Component { id: pickerC; ImagePicker {} }
-    Component { id: welcomeC; Welcome {} }
+    Component { id: setupC; SetupWizard {} }
+    Component { id: sideC; SideMenu {} }
+    Component { id: accountC; AccountMenu {} }
+    Component { id: mediaDetailsC; MediaDetails {} }
+    Component { id: mediaAddC; MediaAdd {} }
+    Component { id: plexC; PlexLink {} }
 
     Connections {
         target: Comp
         function onHomeRequested() { shell.goHome() }
         function onOverviewRequested(from) { shell.showOverview(from > 0) }
         function onMenuRequested() { shell.toggleQuick() }
-        function onCommandFailed(message) { shell.toast(message, true) }
     }
     Connections {
-        target: Sys
+        target: Media
         function onFailed(message) { shell.toast(message, true) }
-        function onWifiConnectFailed(ssid, message) { shell.toast(qsTr("Could not connect to %1. %2").arg(ssid).arg(message), true) }
-    }
-    Connections {
-        target: Cfg
-        function onSaveFailed(message) { shell.toast(message, true) }
     }
     Connections {
         target: Catalog
@@ -394,12 +298,18 @@ Item {
     // coming back from an application: pick up the new "recently used" order
     Connections {
         target: shell.Window.window
-        function onActiveChanged() { if (shell.Window.window.active) Catalog.refresh() }
+        function onActiveChanged() {
+            if (shell.Window.window.active) {
+                Catalog.refresh()
+                Accounts.refresh()
+                Media.poll()
+            }
+        }
     }
 
     Component.onCompleted: {
         Ui.shell = shell
         if (!Host.welcomed)
-            Qt.callLater(function () { shell.open("welcome") })
+            Qt.callLater(function () { shell.open("setup") })
     }
 }

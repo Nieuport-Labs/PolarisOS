@@ -30,27 +30,13 @@ Dialog {
 
     Row {
         spacing: Theme.px(16)
-        Rectangle {
-            width: Theme.px(130)
+        AppTile {
+            width: Theme.px(132)
             height: Theme.px(74)
-            radius: Theme.px(12)
-            color: dialog.app.color || "#2a2f3b"
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.14)
-            Text {
-                anchors { fill: parent; margins: Theme.px(8) }
-                text: dialog.app.name || ""
-                textFormat: Text.PlainText
-                color: dialog.app.textColor || "#ffffff"
-                font.family: Theme.displayFont
-                font.weight: Font.Bold
-                font.pixelSize: Theme.px(18)
-                minimumPixelSize: Theme.px(9)
-                fontSizeMode: Text.Fit
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
+            radius: Theme.px(16)
+            navEnabled: false
+            opacity: 1
+            app: dialog.app.id ? Object.assign({}, dialog.app, { installed: true }) : ({})
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
@@ -93,7 +79,7 @@ Dialog {
         navId: "detail:open"
         visible: dialog.app.installed === true && !dialog.needsUrl
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         primary: true
         text: qsTr("Open")
         onActivated: {
@@ -108,7 +94,7 @@ Dialog {
         visible: dialog.app.web !== undefined && dialog.app.web.configurableUrl === true
         navEnabled: !dialog.busy
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         primary: dialog.needsUrl
         text: dialog.needsUrl ? qsTr("Set server address") : qsTr("Change server address")
         onActivated: {
@@ -123,7 +109,7 @@ Dialog {
         visible: dialog.app.kind === "flatpak" && dialog.app.installed === false
         navEnabled: !dialog.busy
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         primary: true
         text: dialog.busy ? qsTr("Installing…") : qsTr("Install")
         onActivated: {
@@ -135,7 +121,7 @@ Dialog {
         id: homeButton
         navId: "detail:home"
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         icon: dialog.onHome ? "mute" : "plus"
         text: dialog.onHome ? qsTr("Remove from home screen") : qsTr("Add to home screen")
         onActivated: {
@@ -150,7 +136,7 @@ Dialog {
         visible: dialog.app.kind === "flatpak" && dialog.app.installed === true
         navEnabled: !dialog.busy
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         text: qsTr("Uninstall")
         onActivated: {
             var id = dialog.appId
@@ -162,7 +148,7 @@ Dialog {
         navId: "detail:remove"
         visible: dialog.app.custom === true
         width: parent.width
-        radius: Theme.px(12)
+        radius: Theme.px(16)
         text: qsTr("Delete this application")
         onActivated: {
             var id = dialog.appId
@@ -170,5 +156,5 @@ Dialog {
                              function () { Catalog.remove(id) })
         }
     }
-    Pill { navId: "detail:close"; width: parent.width; radius: Theme.px(12); flat: true; text: qsTr("Close"); onActivated: dialog.closeRequested() }
+    Pill { navId: "detail:close"; width: parent.width; radius: Theme.px(16); flat: true; text: qsTr("Close"); onActivated: dialog.closeRequested() }
 }

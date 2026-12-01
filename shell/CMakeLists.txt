@@ -14,14 +14,10 @@ set(POLARIS_BRANDING_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../branding/out" CACHE PAT
     "Directory with the official PolarisOS artwork")
 
 # --- branding resources -------------------------------------------------------
-include(cmake/StripCredit.cmake)
+include(cmake/CopySvg.cmake)
 set(branding_gen "${CMAKE_CURRENT_BINARY_DIR}/branding")
 set(branding_files)
-foreach(name midnight lagoon graphite)
-    polaris_strip_credit("${POLARIS_BRANDING_DIR}/wallpaper-${name}.svg" "${branding_gen}/wallpaper-${name}.svg")
-    list(APPEND branding_files "${branding_gen}/wallpaper-${name}.svg")
-endforeach()
-foreach(name logo-dark icon credit)
+foreach(name wallpaper-midnight wallpaper-lagoon wallpaper-graphite logo-dark icon mark credit)
     polaris_copy_svg("${POLARIS_BRANDING_DIR}/${name}.svg" "${branding_gen}/${name}.svg")
     list(APPEND branding_files "${branding_gen}/${name}.svg")
 endforeach()
@@ -30,7 +26,7 @@ endforeach()
 qt_add_library(polaris_core STATIC
     src/config.cpp src/compositor.cpp src/display.cpp src/process.cpp src/apps.cpp
     src/parsers.cpp src/system.cpp src/qr.cpp src/art.cpp src/translator.cpp
-    src/platform.cpp src/context.cpp)
+    src/platform.cpp src/context.cpp src/accounts.cpp src/media.cpp)
 target_include_directories(polaris_core PUBLIC src)
 target_link_libraries(polaris_core PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network Qt6::Svg)
 target_compile_definitions(polaris_core PUBLIC POLARIS_VERSION="${PROJECT_VERSION}")

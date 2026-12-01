@@ -7,7 +7,8 @@
   "category": "music",
   "color": "#103b22",
   "textColor": "#3ee07a",
-  "icon": "",
+  "icon": "logo.svg",
+  "tile": "light",
   "default": true,
   "order": 90,
   "web": {

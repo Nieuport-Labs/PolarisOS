@@ -43,6 +43,16 @@ def manifests(state):
     with open(os.path.join(HERE, "sample-catalog.json"), encoding="utf-8") as f:
         apps = json.load(f)
     for app in apps:
+        # logos come from the real packages in webapps/apps
+        package = os.path.join(HERE, "..", "..", "webapps", "apps", app["id"])
+        try:
+            with open(os.path.join(package, "polaris-app.json"), encoding="utf-8") as f:
+                real = json.load(f)
+        except (OSError, ValueError):
+            real = {}
+        if real.get("icon"):
+            app["icon"] = os.path.realpath(os.path.join(package, real["icon"]))
+            app["tile"] = real.get("tile", "color")
         app["installed"] = app["kind"] == "web" or app["id"] in state["installed"]
         app["custom"] = False
         web = app.get("web", {})

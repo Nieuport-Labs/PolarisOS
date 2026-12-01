@@ -229,9 +229,10 @@ try:
          lambda: window("polaris-shell")["active"], 10)
     time.sleep(2)
     shot("overview")
-    # the middle button of the bar at the bottom of the overview
+    # the middle button of the bar under the running application (shell/qml/Switcher.qml,
+    # one card: the group of title, card and bar is centred on the screen)
     u = screen.u
-    screen.click(screen.width / 2 - 30 * u, screen.height - (30 + 14 + 26) * u)
+    screen.click(screen.width / 2 - 25 * u, screen.height / 2 + 144 * u)
     wait("Keyboard in the overview returns to the application and opens the keyboard",
          lambda: window("polaris-type-tv")["active"] and keyboard_running(), 15)
     time.sleep(3)

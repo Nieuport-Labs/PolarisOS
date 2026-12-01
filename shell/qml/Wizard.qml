@@ -41,7 +41,7 @@ NavScope {
     }
 
     Component.onCompleted: {
-        original = JSON.parse(JSON.stringify(Cfg.overscan))
+        original = JSON.parse(JSON.stringify(Picture.overscan))
         Picture.setCalibration(step < 5)
     }
     Component.onDestruction: {
@@ -60,7 +60,7 @@ NavScope {
         }
     }
 
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0.02, 0.025, 0.045, 0.82) }
+    Rectangle { anchors.fill: parent; color: Qt.rgba(0.043, 0.047, 0.055, 0.9) }
     MouseArea { anchors.fill: parent }
 
     Column {
@@ -101,7 +101,7 @@ NavScope {
             display: true
             size: 60
             font.weight: Font.Light
-            text: wizard.side !== "" ? Cfg.overscan[wizard.side] + " px" : ""
+            text: wizard.side !== "" ? Picture.overscan[wizard.side] + " px" : ""
         }
         Label {
             visible: !Comp.connected && wizard.step < 5

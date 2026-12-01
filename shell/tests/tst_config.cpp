@@ -40,7 +40,7 @@ private slots:
     void missingFileGivesDefaults()
     {
         Config c(path());
-        QCOMPARE(c.value("ui.layout").toString(), "kino");
+        QCOMPARE(c.value("ui.wallpaper").toString(), "graphite");
         QCOMPARE(c.value("ui.language").toString(), "cs");
         QCOMPARE(c.value("ui.accent").toString(), "#4f8cff");
         QCOMPARE(c.value("overscan.top").toInt(), 0);
@@ -55,18 +55,17 @@ private slots:
         const auto p = path();
         write(p, "{ not json");
         Config c(p);
-        QCOMPARE(c.value("ui.layout").toString(), "kino");
-        QVERIFY(c.set("ui.layout", "panel"));
-        QCOMPARE(read(p)["ui"].toObject()["layout"].toString(), "panel");
+        QCOMPARE(c.value("ui.tileSize").toString(), "medium");
+        QVERIFY(c.set("ui.tileSize", "large"));
+        QCOMPARE(read(p)["ui"].toObject()["tileSize"].toString(), "large");
         QVERIFY(QFile::exists(p + ".bad"));
     }
     void wrongTypesAndValuesFallBack()
     {
         const auto p = path();
-        write(p, R"({"ui":{"layout":"vitrina","accent":"red;","favorites":"x","tileSize":5},
+        write(p, R"({"ui":{"wallpaper":"vitrina","accent":"red;","favorites":"x","tileSize":5},
                     "overscan":{"top":-4,"left":"9","right":900},"experimental":{"cec":"yes"},"browser":7})");
         Config c(p);
-        QCOMPARE(c.value("ui.layout").toString(), "kino");
         QCOMPARE(c.value("ui.accent").toString(), "#4f8cff");
         QCOMPARE(c.value("ui.favorites").toList().size(), 0);
         QCOMPARE(c.value("ui.tileSize").toString(), "medium");
@@ -79,13 +78,13 @@ private slots:
     void preservesUnknownKeys()
     {
         const auto p = path();
-        write(p, R"({"future":{"a":1},"ui":{"mystery":true,"layout":"panel"}})");
+        write(p, R"({"future":{"a":1},"ui":{"mystery":true,"tileSize":"large"}})");
         Config c(p);
         QVERIFY(c.set("ui.accent", "#ff5d7a"));
         const auto o = read(p);
         QCOMPARE(o["future"].toObject()["a"].toInt(), 1);
         QCOMPARE(o["ui"].toObject()["mystery"].toBool(), true);
-        QCOMPARE(o["ui"].toObject()["layout"].toString(), "panel");
+        QCOMPARE(o["ui"].toObject()["tileSize"].toString(), "large");
         QCOMPARE(o["ui"].toObject()["accent"].toString(), "#ff5d7a");
     }
     void keepsExternalChangesMadeAfterLoad()
@@ -94,7 +93,7 @@ private slots:
         write(p, "{}");
         Config c(p);
         write(p, R"({"other":5,"remote":{"port":9000}})");
-        QVERIFY(c.set("ui.layout", "panel"));
+        QVERIFY(c.set("ui.tileSize", "small"));
         QCOMPARE(read(p)["other"].toInt(), 5);
         QCOMPARE(c.value("remote.port").toInt(), 9000);
     }
@@ -102,7 +101,7 @@ private slots:
     {
         const auto p = path();
         Config c(p);
-        QVERIFY(!c.set("ui.layout", "vitrina"));
+        QVERIFY(!c.set("ui.tileSize", "huge"));
         QVERIFY(!c.set("overscan.top", -1));
         QVERIFY(!c.set("nonsense.key", 1));
         QVERIFY(!QFile::exists(p));
@@ -123,8 +122,40 @@ private slots:
         write(file, "x");
         Config c(file + "/sub/config.json");
         QSignalSpy spy(&c, &Config::saveFailed);
-        QVERIFY(!c.set("ui.layout", "panel"));
+        QVERIFY(!c.set("ui.tileSize", "large"));
         QCOMPARE(spy.count(), 1);
+    }
+    // the old choice between two home layouts is gone: files that still have it keep working
+    void oldLayoutKeyIsHarmless()
+    {
+        for (const char *value : {"kino", "panel", "vitrina"}) {
+            const auto p = path();
+            const QJsonObject ui{{"layout", QString::fromLatin1(value)}, {"language", "en"}};
+            write(p, QJsonDocument(QJsonObject{{"ui", ui}}).toJson());
+            Config c(p);
+            QCOMPARE(c.value("ui.language").toString(), "en");
+            QVERIFY(!c.value("ui.layout").isValid());
+            QVERIFY(!c.set("ui.layout", "kino"));
+            QVERIFY(c.set("ui.tileSize", "large"));
+            QCOMPARE(read(p)["ui"].toObject()["layout"].toString(), value);
+        }
+    }
+    void deviceLanguageStandsInUntilTheUserChooses()
+    {
+        const auto p = path();
+        Config c(p);
+        QSignalSpy spy(&c, &Config::changed);
+        c.setFallback("ui.language", "en");
+        QCOMPARE(c.value("ui.language").toString(), "en");
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!QFile::exists(p));            // nothing is written for the user
+        c.setFallback("ui.language", "de");    // not a language we have
+        QCOMPARE(c.value("ui.language").toString(), "cs");
+        c.setFallback("ui.language", "en");
+        QVERIFY(c.set("ui.language", "cs"));
+        QCOMPARE(c.value("ui.language").toString(), "cs");
+        c.setFallback("ui.language", QVariant());
+        QCOMPARE(c.value("ui.language").toString(), "cs");
     }
     void defaultPathUsesXdg()
     {

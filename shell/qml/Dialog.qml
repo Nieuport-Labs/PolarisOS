@@ -6,6 +6,7 @@ NavScope {
     anchors.fill: parent
     property string title
     property real cardWidth: 520
+    property bool atBottom: false        // a panel above the bottom edge instead of a centred card
     default property alias content: column.data
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.66) }
@@ -16,13 +17,14 @@ NavScope {
     }
     Rectangle {
         id: card
-        anchors.centerIn: parent
+        x: Math.round((parent.width - width) / 2)
+        y: Math.round(dialog.atBottom ? parent.height - height - Theme.px(20) : (parent.height - height) / 2)
         width: Math.min(Theme.px(dialog.cardWidth), parent.width - Theme.px(40))
-        height: Math.min(column.height + Theme.px(48), parent.height - Theme.footer * 2)
-        radius: Theme.px(22)
-        color: Theme.panel
+        height: Math.min(column.height + Theme.px(48), parent.height - Theme.px(40))
+        radius: Theme.px(28)
+        color: Theme.popup
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.10)
+        border.color: Theme.line
         MouseArea { anchors.fill: parent }
         TvFlick {
             id: flick

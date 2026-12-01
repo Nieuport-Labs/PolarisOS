@@ -2,9 +2,14 @@ import QtQuick
 
 SettingsPage {
     id: page
-    heading: "Wi-Fi"
+    heading: qsTr("Network")
     readonly property var wifi: Sys.wifi
-    Component.onCompleted: Sys.wifiRefresh()
+    // network settings are shared by everybody: a child account may only look
+    readonly property bool locked: Accounts.me.child === true
+    Component.onCompleted: {
+        Sys.wifiRefresh()
+        Sys.networkRefresh()
+    }
 
     function askPassword(ssid) {
         Ui.shell.input(qsTr("Password for %1").arg(ssid), "", { password: true }, function (v) {
@@ -30,9 +35,20 @@ SettingsPage {
         }
     }
 
+    Notice {
+        visible: Sys.network !== "unknown"
+        text: Sys.network === "wired" ? qsTr("Connected by cable.")
+            : Sys.network === "wifi" ? qsTr("Connected over Wi-Fi.") : qsTr("Not connected to a network.")
+    }
+    Notice {
+        visible: page.locked
+        warning: true
+        text: qsTr("The network belongs to the whole device. An adult account can change it.")
+    }
     Notice { visible: page.wifi.error !== ""; warning: true; text: page.wifi.error }
     ActionRow {
         navId: "wifi:power"
+        navEnabled: !page.locked
         visible: page.wifi.available
         label: "Wi-Fi"
         toggle: true
@@ -54,6 +70,7 @@ SettingsPage {
         ActionRow {
             required property var modelData
             navId: "net:" + modelData.ssid
+            navEnabled: !page.locked
             icon: modelData.secured ? "lock" : "wifi"
             label: modelData.ssid
             description: page.wifi.connecting === modelData.ssid ? qsTr("Connecting…")

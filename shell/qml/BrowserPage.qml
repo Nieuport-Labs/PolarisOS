@@ -1,7 +1,25 @@
 import QtQuick
 
 SettingsPage {
-    heading: qsTr("Browser and ads")
+    id: page
+    heading: qsTr("Apps and browser")
+    property bool homeActions: true      // the setup wizard leaves these out
+
+    ActionRow {
+        navId: "apps:arrange"
+        visible: page.homeActions
+        icon: "apps"
+        label: qsTr("Arrange the home screen")
+        description: qsTr("Tip: holding OK on a tile offers the same actions.")
+        onActivated: Ui.shell.editHome()
+    }
+    ActionRow {
+        navId: "apps:store"
+        visible: page.homeActions
+        icon: "store"
+        label: qsTr("Browse the Store")
+        onActivated: Ui.shell.open("store")
+    }
 
     ActionRow {
         navId: "browser:adblock"

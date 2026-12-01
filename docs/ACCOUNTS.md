@@ -253,6 +253,9 @@ násilím. `"warning": "home_not_removed"` = účet je pryč, ale adresář se s
 {"op": "set_surround_image", "image": "iVBORw0KGgo…"}
 {"op": "set_surround_image", "image": null}
 ```
+`set_device` přijímá i `"language": "cs" | "en"` (jazyk přihlašovací obrazovky a výchozí jazyk
+účtu, který si vlastní nezvolil); v `device.json` je to nepovinný klíč `language`.
+
 Částečná změna se sloučí. Okraje jsou celá čísla 0–32767 (skutečný limit podle rozlišení
 ořízne compositor, viz INTERFACES.md). `surround.image` nastaví jen `set_surround_image`
 (PNG v base64, nejvýš 4 MiB a 8192×8192). Odpověď vrací celé `device`.
@@ -281,7 +284,7 @@ Najednou smí běžet jen jedno `polaris-greet`. Je-li účet zablokovaný, prá
 greetd se vůbec neosloví a pokus se nepočítá. `polaris-greet` také odmítne (`protocol`), když
 greetd pustí účet s PINem, aniž se zeptal, nebo když se ptá na něco nečekaného.
 
-### Režim greeteru v shellu (`polaris-shell --greeter`, zatím neexistuje)
+### Režim greeteru v shellu (`polaris-shell --greeter`)
 1. `list`; je-li `first_run`, spustit průvodce, jinak obrazovku výběru účtu.
 2. Účet s `has_pin` → klávesnice na PIN; jinak rovnou `polaris-greet login <id>`.
 3. Tlačítko „Prostředí“: `sessions` → vybrané id poslat v `--session`.
@@ -375,9 +378,9 @@ Navržené znění pro `INTERFACES.md`:
 
 ## 10. Potřebné změny ISO
 
-**Nenasazovat, dokud shell neumí `--greeter`** – jinak nebude jak se přihlásit.
+Body 1–6 jsou provedené v `iso/` (ISO zatím nesestavené).
 
-Balíčky: žádné nové (`greetd`, `python`, `polkit`, `shadow`, `util-linux` už jsou).
+Balíčky: pro účty žádné nové (`greetd`, `python`, `polkit`, `shadow`, `util-linux` už jsou).
 
 1. `build-in-container.sh`: `quiet make -C accounts install DESTDIR=$dest`.
 2. Smazat `airootfs/etc/greetd/polaris.toml`,
@@ -434,4 +437,5 @@ Soubory balíčku greetd se nepřepisují. Konfigurace greetd vzniká v `/run/po
   greeteru a relace PolarisOS. Poslední běh (1. 12. 2026) prošel všemi kontrolami.
 - **Neověřeno:** běh pod systemd (jednotky a jejich sandbox, pořadí startu), logind a
   `polaris-session-ctl` naostro, polkit pravidla ve skutečném polkitu, greetd na skutečném
-  terminálu, greeter s compositorem a shellem (neexistuje), skutečný hardware a ISO.
+  terminálu, skutečný hardware a ISO. Greeter s compositorem, shellem, greetd a skutečnou
+  službou účtů zkouší `tests/integration/run.sh` (bez systemd a logind).

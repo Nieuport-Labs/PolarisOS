@@ -510,6 +510,23 @@ def test_sessions_open_to_everyone(env):
     assert env.ok(STRANGER_UID, op="device_get")["device"]["overscan"]["top"] == 0
 
 
+def test_device_language(family):
+    assert "language" not in family.ok(0, op="device_get")["device"]
+    answer = family.ok(GREETER_UID, op="set_device", language="en")
+    assert answer["device"]["language"] == "en"
+    assert json.load(open(family.paths.device))["language"] == "en"
+    family.ok(family.uid("anna"), op="set_device", language="cs")
+    for wrong in ("de", "", None, 1, ["cs"]):
+        family.err(GREETER_UID, "bad_request", op="set_device", language=wrong)
+    family.err(family.uid("deti"), "forbidden", op="set_device", language="en")
+    # other changes keep it, and a damaged value is dropped rather than passed on
+    family.ok(GREETER_UID, op="set_device", overscan={"top": 3})
+    assert family.ok(0, op="device_get")["device"]["language"] == "cs"
+    with open(family.paths.device, "w") as f:
+        json.dump({"version": 1, "language": ["x"]}, f)
+    assert "language" not in family.ok(0, op="device_get")["device"]
+
+
 def test_device_settings(family):
     default = {"version": 1, "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0},
                "surround": {"mode": "black", "color": "#2a1d14", "image": ""}}

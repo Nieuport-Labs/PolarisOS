@@ -168,4 +168,20 @@ QVariantList sinks(const QString &status)
     return r;
 }
 
+QString networkKind(const QString &terse)
+{
+    bool wifi = false;
+    const auto lines = terse.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const auto &line : lines) {
+        const QStringList f = splitTerse(line);
+        // "connected (externally)" and "connected (local only)" count as well
+        if (f.size() < 2 || !f.at(1).startsWith(QLatin1String("connected")))
+            continue;
+        if (f.at(0) == QLatin1String("ethernet"))
+            return QStringLiteral("wired");
+        wifi |= f.at(0) == QLatin1String("wifi");
+    }
+    return wifi ? QStringLiteral("wifi") : QStringLiteral("offline");
+}
+
 } // namespace parsers

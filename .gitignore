@@ -6,7 +6,7 @@ node_modules/
 *.iso
 design/preview.html
 shell/screenshots/*
-!shell/screenshots/home-kino-1920x1080.png
-!shell/screenshots/home-panel-1920x1080.png
-!shell/screenshots/integration-compositor-overscan.png
 iso/out/
+!shell/screenshots/home-1920x1080.png
+!shell/screenshots/home-scrolled-1920x1080.png
+!shell/screenshots/login-1920x1080.png

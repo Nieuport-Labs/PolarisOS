@@ -17,6 +17,8 @@ INPUT_MODES = ("dpad", "pointer", "native")
 RESERVED = {"list", "recent", "add", "remove", "install", "uninstall", "set-url", "help",
             "plugin", "shell"}
 FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+# "light": the icon is a wide logo shown on a white tile
+TILES = ("light", "color")
 ICON_TYPES = (".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico")
 ICON_LIMIT = 1024 * 1024
 CODE_LIMIT = 256 * 1024
@@ -79,6 +81,9 @@ def check(directory):
                  "barva ve tvaru #rrggbb", "a colour like #rrggbb")
     if raw.get("icon", "") != "":
         _file(directory, raw["icon"], ICON_TYPES, ICON_LIMIT, "icon", errors)
+    if "tile" in raw:
+        need(raw["tile"] in TILES, "tile", f"jeden z: {', '.join(TILES)}",
+             f"one of: {', '.join(TILES)}")
 
     kind = raw.get("kind")
     need(kind in KINDS, "kind", f"jeden z: {', '.join(KINDS)}", f"one of: {', '.join(KINDS)}")

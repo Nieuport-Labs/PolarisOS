@@ -26,7 +26,7 @@ Item {
         width: Math.min(measure.implicitWidth + Theme.px(48), parent.width - Theme.px(80))
         height: label.height + Theme.px(24)
         radius: Theme.px(24)
-        color: toast.error ? "#ffe1e4" : "#ffffff"
+        color: toast.error ? "#ffe1e4" : Theme.light
         Label { id: measure; visible: false; text: toast.message; size: 15; font.weight: Font.Bold }
         Label {
             id: label

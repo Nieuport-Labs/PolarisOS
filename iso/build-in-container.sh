@@ -35,6 +35,8 @@ quiet cmake --build /tmp/b-shell
 quiet env DESTDIR=$dest cmake --install /tmp/b-shell
 quiet make -C webapps install DESTDIR=$dest UBOL=/tmp/ubol
 quiet make -C inputd install DESTDIR=$dest
+quiet make -C accounts install DESTDIR=$dest
+quiet make -C media install DESTDIR=$dest
 
 step "profil archiso"
 releng=/usr/share/archiso/configs/releng
@@ -65,7 +67,8 @@ link $units/greetd.service            etc/systemd/system/display-manager.service
 link $units/NetworkManager.service    etc/systemd/system/multi-user.target.wants/NetworkManager.service
 link $units/bluetooth.service         etc/systemd/system/bluetooth.target.wants/bluetooth.service
 link $units/bluetooth.service         etc/systemd/system/dbus-org.bluez.service
-link /etc/systemd/system/polaris-live-user.service etc/systemd/system/multi-user.target.wants/polaris-live-user.service
+# účty: soket služby; konfiguraci greetd a zbytek si vyžádá drop-in greetd
+link $units/polaris-accounts.socket  etc/systemd/system/sockets.target.wants/polaris-accounts.socket
 link $units/graphical.target          etc/systemd/system/default.target
 user=/usr/lib/systemd/user
 link $user/pipewire.socket            etc/systemd/user/sockets.target.wants/pipewire.socket
@@ -94,6 +97,35 @@ done
 arch-chroot $root python -c 'import evdev, aiohttp'
 arch-chroot $root env HOME=/tmp polaris-launch list --json | python -c 'import json,sys; print(len(json.load(sys.stdin)), "aplikací")'
 test -x $root/usr/local/bin/polaris-session
+# účty a přihlášení (docs/ACCOUNTS.md, kapitola 10)
+test -f $root/etc/pam.d/polaris-login
+test -f $root/usr/lib/systemd/system/polaris-accounts.socket
+test -f $root/usr/lib/systemd/system/greetd.service.d/50-polaris-accounts.conf
+test -L $root/etc/systemd/system/sockets.target.wants/polaris-accounts.socket
+test -f $root/usr/share/wayland-sessions/polaris.desktop
+test -f $root/usr/share/polkit-1/rules.d/51-polaris-accounts.rules
+for program in usr/bin/polaris-accounts usr/bin/polaris-greet usr/bin/polaris-session-run \
+    usr/bin/polaris-session-ctl usr/bin/polaris-greeter-session usr/bin/polaris-media \
+    usr/lib/polaris/accounts/polaris-accountsd usr/lib/polaris/accounts/polaris-pam \
+    usr/lib/polaris/accounts/polaris-greetd-config; do
+    test -x $root/$program || { echo "chybí nebo není spustitelný: $program"; exit 1; }
+done
+# nic ze starého živého uživatele nesmí zůstat
+for old in etc/greetd/polaris.toml etc/systemd/system/greetd.service.d/polaris.conf \
+    etc/systemd/system/polaris-live-user.service usr/share/polkit-1/rules.d/50-polaris.rules; do
+    test ! -e $root/$old || { echo "zůstal starý soubor: $old"; exit 1; }
+done
+# uživatel greeter a skupiny účtů vzniknou ze sysusers.d (hák pacmanu, jinak při startu);
+# kontrola jen v pracovním stromu ověří, že definice jsou platné
+arch-chroot $root systemd-sysusers
+arch-chroot $root getent passwd greeter >/dev/null
+for group in polaris-users polaris-admin polaris-child; do
+    arch-chroot $root getent group $group >/dev/null
+done
+arch-chroot $root env HOME=/tmp polaris-media continue --json --no-refresh \
+    | python -c 'import json,sys; assert json.load(sys.stdin)["items"] == []'
+arch-chroot $root python -I -c 'import sys; sys.path.insert(0, "/usr/lib/polaris/accounts"); import polaris_accounts.daemon'
+test -f $root/usr/lib/qt6/qml/QtQuick/Effects/qmldir
 test -x $root/usr/bin/wtype
 test -f $root/usr/share/polaris/webapps/ubol/manifest.json
 

@@ -70,11 +70,16 @@ vznikne tím stejný balíček.
 | `category` | | `video music games tools custom` (výchozí `custom`) |
 | `color`, `textColor` | | barvy dlaždice `#rrggbb` |
 | `icon` | | soubor v balíčku (`svg png jpg webp ico`, do 1 MB) |
+| `tile` | | `light` = `icon` je logo (obvykle na šířku) a dlaždice je bílá; `color` nebo bez pole = dlaždice v barvě `color` s ikonou uprostřed. Bez ikony se vždy vypíše název na barevné dlaždici |
 | `default` | | `true` = po instalaci na domovské obrazovce |
 | `order` | | číslo pro řazení (menší dřív) |
 | `description`, `author`, `homepage` | | informační text |
 
 Neznámá pole se ignorují.
+
+SVG kreslí QtSvg, který umí jen část formátu (SVG Tiny): logo si prohlédněte v rozhraní, nebo
+ho dodejte jako PNG. Loga dodávaná se systémem (`webapps/apps/*/logo.svg`) pocházejí z
+Wikimedia Commons a jsou to ochranné známky svých vlastníků, viz `design/logos/README.md`.
 
 ### `web`
 | Pole | Význam |

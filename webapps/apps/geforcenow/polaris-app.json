@@ -7,7 +7,8 @@
   "category": "games",
   "color": "#16210c",
   "textColor": "#a4e23a",
-  "icon": "",
+  "icon": "logo.svg",
+  "tile": "light",
   "default": false,
   "order": 170,
   "web": {

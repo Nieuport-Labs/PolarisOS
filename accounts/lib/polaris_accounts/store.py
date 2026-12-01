@@ -151,6 +151,8 @@ class Store:
         """device.json merged over the defaults; unknown keys are kept."""
         stored = read_json(self.paths.device) or {}
         device = {**stored, "version": 1}
+        if device.get("language") not in validate.LANGUAGES:
+            device.pop("language", None)  # optional: absent until somebody chooses
         for section, defaults in DEFAULT_DEVICE.items():
             if section == "version":
                 continue

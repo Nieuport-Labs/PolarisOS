@@ -1,8 +1,0 @@
-// Uživatel u televize smí bez hesla spravovat síť a uspat, restartovat či vypnout zařízení.
-polkit.addRule(function(action, subject) {
-    if (subject.user == "polaris" && subject.local && subject.active &&
-        (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
-         /^org\.freedesktop\.login1\.(suspend|reboot|power-off)/.test(action.id))) {
-        return polkit.Result.YES;
-    }
-});

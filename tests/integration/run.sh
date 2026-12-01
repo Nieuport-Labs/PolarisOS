@@ -6,6 +6,7 @@
 #     sh /src/tests/integration/run.sh
 set -eu
 [ "$(id -u)" = 0 ] && [ -f /.dockerenv ] || { echo "Spouštět jen v dočasném kontejneru."; exit 2; }
+pacman -Sy --noconfirm --needed greetd >/tmp/pacman.log 2>&1 || { tail -20 /tmp/pacman.log; exit 1; }
 cp -r /src /tmp/tree
 cd /tmp/tree
 
@@ -20,8 +21,14 @@ build meson setup /tmp/b-vptr compositor -Dtests=enabled
 build ninja -C /tmp/b-vptr tests/vptr
 build make -C webapps install
 build make -C inputd install
+build make -C accounts install DESTDIR= PREFIX=/usr
+build make -C media install
+systemd-sysusers greetd.conf polaris-accounts.conf
+systemd-tmpfiles --create polaris-accounts.conf
 echo "nainstalováno"
 
 mkdir -p /out
 chown dev /out || true
-exec su dev -s /bin/sh -c 'python /tmp/tree/tests/integration/check.py /out'
+su dev -s /bin/sh -c 'python /tmp/tree/tests/integration/check.py /out'
+# login screen, first account, session and media server (needs root for greetd and useradd)
+timeout 600 python -u /tmp/tree/tests/integration/greeter.py /out

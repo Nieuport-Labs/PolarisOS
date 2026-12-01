@@ -1,7 +1,16 @@
 # Live ISO PolarisOS
 
-Systém běží z média, **na disky nic nezapisuje** a po vypnutí zapomene všechna nastavení.
-Instalátor zatím není.
+Systém běží z média, **na disky nic nezapisuje** a po vypnutí zapomene všechna nastavení,
+**včetně účtů**. Instalátor zatím není.
+
+## První spuštění
+greetd spustí přihlašovací obrazovku (`polaris-greeter-session`, uživatel `greeter`). Žádný
+účet ještě není, proto se otevře průvodce: jazyk, obraz, síť a první účet (správce). Po jeho
+vytvoření se účet přihlásí a průvodce pokračuje v jeho relaci (aplikace, prohlížeč, ovládání,
+media server). Odhlášení a přepnutí účtu vedou zpět na výběr účtu.
+
+Zapomene-li jediný správce PIN, pomůže jen root (místní konzole):
+`echo '{"op":"set_pin","id":"JMÉNO","pin":null}' | polaris-accounts request`.
 
 ## Sestavení (Windows s Docker Desktopem)
 ```powershell
@@ -27,7 +36,10 @@ Ve virtuálním počítači se obraz kreslí v procesoru (`polaris-session`), ta
 hlavně video. Parametr jádra `polaris.gl` zapne grafickou akceleraci virtuálu.
 
 ## Automatická zkouška
-`test-vm.py <iso> <složka>` nabootuje ISO v QEMU, zkontroluje služby a uloží snímky.
+`test-vm.py <iso> <složka>` nabootuje ISO v QEMU, zkontroluje služby, projde začátek
+průvodce, vytvoří účet přes službu účtů (jako root), přihlásí se PINem, přeskočí zbytek
+průvodce, projde domovskou obrazovku, spustí aplikaci, vyvolá přehled z aktivního rohu a
+odhlásí se; průběžně ukládá snímky.
 
 ## Ovládání v okně QEMU
 Šipky, Enter, Esc; myš funguje. Domů je klávesa **Menu** (kontextová nabídka); klávesu Windows

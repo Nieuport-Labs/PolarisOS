@@ -1,0 +1,3 @@
+#!/bin/sh
+# development stand-in: nothing is signed out, the call is only noted
+echo "$*" >> "${FAKE_POLARIS_STATE:-/tmp/fake-polaris}.session.log"

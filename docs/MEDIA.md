@@ -236,6 +236,9 @@ výměně certifikátu server odeberte a přidejte znovu.
 
 ## Potřebné změny jinde
 
+Provedeno: `INTERFACES.md` (komponenta), instalace v `iso/`, shell. Zbývá volba `--url` v
+`polaris-launch`. Původní seznam:
+
 - `INTERFACES.md`: komponenta `media/`, binárka `polaris-media`, tento kontrakt a soubory výše.
 - `webapps`: `polaris-launch <id> --url U` (jen pro tento start), aby `play` nemusel importovat
   vnitřní knihovnu spouštěče.

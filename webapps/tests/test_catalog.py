@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from conftest import ROOT
 
@@ -101,4 +102,22 @@ def test_shipped_catalog_is_valid(env):
     yt = apps["youtube"]["web"]
     assert yt["url"] == "https://www.youtube.com/tv" and "SMART-TV" in yt["userAgent"]
     assert yt["spatialNav"] is False
-    assert all(a["icon"] == "" for a in apps.values())
+    logos = {"appletv", "disneyplus", "geforcenow", "jellyfin", "max", "netflix", "plex",
+             "primevideo", "skyshowtime", "spotify", "steam", "twitch", "youtube"}
+    for ident, app in apps.items():
+        if ident in logos:
+            assert app["tile"] == "light" and app["icon"] == str(ROOT / "apps" / ident / "logo.svg")
+            assert Path(app["icon"]).is_file()
+        else:
+            assert app["icon"] == "" and "tile" not in app
+
+
+def test_tile_style_is_validated(env, tmp_path):
+    folder = tmp_path / "demo"
+    folder.mkdir()
+    manifest = {"schema": 1, "id": "demo", "version": "1", "name": "Demo", "kind": "web",
+                "web": {"url": "https://example.org"}}
+    for value, valid in ((None, True), ("light", True), ("color", True), ("white", False), (1, False)):
+        data = dict(manifest) if value is None else dict(manifest, tile=value)
+        (folder / "polaris-app.json").write_text(json.dumps(data))
+        assert (env.run("plugin", "validate", str(folder)).returncode == 0) == valid, value

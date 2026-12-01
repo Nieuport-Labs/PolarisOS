@@ -5,10 +5,13 @@ Od pozastavení přibylo: balíčky aplikací (`PLUGINS.md`), pevná `app_id` ok
 ## Hotovo a ověřeno v kontejneru `polaris-dev` (bez skutečného hardwaru)
 | Část | Testy |
 |---|---|
-| compositor | 79/79 (headless, kontrola ořezu na snímcích) |
-| shell | 6/6 testovacích programů včetně UI testu |
-| webapps | pytest 68 prošlo, 3 přeskočeny; node 17/17; `make install` |
+| compositor | 113/113 (headless, kontrola ořezu na snímcích) |
+| shell | 7/7 testovacích programů včetně UI testu |
+| webapps | pytest 83 prošlo, 3 přeskočeny; node 17/17 |
 | inputd | 162/162 |
+| accounts | pytest 324; integrace se skutečným `useradd`, PAM a greetd 90 kontrol |
+| media | pytest 104 (napodobené servery) |
+| integrace | `tests/integration/run.sh`: aplikace, ořez, klávesnice; průvodce, první účet, přihlášení, media server |
 
 Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 
@@ -16,14 +19,32 @@ Podrobnosti a omezení jsou v `README.md` jednotlivých částí.
 1. **Integrace**
    - Sladit `app_id` oken webových aplikací mezi `webapps`, `inputd` a `shell` (teď se odhaduje); webapps přešel na `--kiosk`, takže je to potřeba ověřit.
    - Virtuální kurzor v rozšíření se přepíná podržením Enteru 0,7 s nebo F2: `inputd` musí posílat skutečný stisk a puštění.
-   - `shell` nemá obrazovku pro adresu serveru (`polaris-launch set-url`, např. web Jellyfin).
-   - Hlášky `polaris-launch` jsou jen česky, v anglickém rozhraní se zobrazí česky.
+      - Hlášky `polaris-launch` jsou jen česky, v anglickém rozhraní se zobrazí česky.
    - `shell` má znovu načítat `polaris-remote.json` (PIN se mění).
 2. **Doplnit `INTERFACES.md`**: `ui.wallpaperImage`; prázdné `ui.favorites` = výchozí aplikace; `set-url`, `needsSetup`, nová pole manifestů, `webapps.json`; politiky v `/etc/{chromium,brave}`; `inner` a pole události `state`; okna jsou „maximized“; pravidlo pozastavení gamepadu.
 3. **ISO** (nezačato): archiso, instalátor, autologin, služba `polaris-inputd`, Brave, Widevine, stažení uBlock Origin Lite s kontrolou součtu (`UBOL=`), písma Outfit a Manrope, otevření portu ovladače ve firewallu.
 4. **Test na hardwaru**: Intel/AMD/NVIDIA (DRM), VA-API video, DRM služby, uBlock Origin Lite a Brave (neověřeno vůbec), Wi-Fi/Bluetooth/zvuk se skutečnými nástroji, gamepad, mobil, CEC.
 
-## Redesign rozhraní a účty (maketa `design/polarisos-redesign.html`, čeká na schválení)
+## Redesign podle makety (hotovo ve zdrojích)
+Ověřeno jen v kontejneru `polaris-dev`; **ISO se nesestavovalo a ve virtuálním počítači
+nezkoušelo** (`iso/test-vm.py` je upravený na nový postup, ale nespuštěný).
+
+- Domovská obrazovka s hrdinou a řadami, postranní nabídka, tlačítko účtu a napájení,
+  nastavení s účty, media servery a systémem, bílé dlaždice s logy, poděkování jen v Systému.
+- Přihlašovací obrazovka (`polaris-shell --greeter`) a průvodce prvním nastavením.
+- `device.json` (ořez, okolí, jazyk) v compositoru, shellu i službě účtů.
+- ISO: instalace `accounts` a `media`, odstraněný uživatel `polaris` a jeho automatické
+  přihlášení, `qt6-imageformats`.
+
+Rozhodnutí: rozložení klávesnice a časové pásmo se nenastavují (řádky vynechány); řádek
+„Aktualizace“ z makety vynechán (aktualizace nejsou); jazyk zařízení je nový klíč
+`language` v `device.json`; kategorie Napájení, Jazyk a Experimentální se sloučily do
+Systému a Ovladačů; logo na bílé dlaždici zapíná pole `tile` v manifestu.
+
+Neověřeno: běh pod systemd a logind, `polaris-session-ctl` naostro, polkit, greetd na
+skutečném terminálu, skutečná grafika (Skylake), dotyk, skutečné media servery.
+
+## Původní zadání redesignu
 - Jedno rozložení (Kino), Panel jako výsuvné menu po přechodu na ikonu vlevo nahoře; vedle ní jen „Domů“.
 - Vpravo nahoře nastavení (samostatná obrazovka, ikona ozubeného kola), účet (avatar a jméno) a napájení.
 - Zaoblené tvary, bílé dlaždice aplikací s logy (`design/logos/`), rozplývání a rozmazání řad u levého okraje.

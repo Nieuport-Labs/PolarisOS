@@ -34,10 +34,13 @@ int main(int argc, char **argv)
     const QCommandLineOption sizes("sizes", "Screenshot sizes, e.g. 1920x1080,1500x800.", "list",
                                    "1920x1080,1500x800");
     const QCommandLineOption scenes("scenes", "Only these screenshot scenes.", "list");
-    args.addOptions({windowed, shots, sizes, scenes});
+    const QCommandLineOption greeter("greeter", "Show the login screen (run by greetd as the greeter).");
+    args.addOptions({windowed, shots, sizes, scenes, greeter});
     args.process(app);
 
-    Context context{Options{}};
+    Options options;
+    options.greeter = args.isSet(greeter);
+    Context context{options};
     if (const QScreen *screen = app.primaryScreen())
         context.display.setFallbackOutput(screen->geometry().size());
 

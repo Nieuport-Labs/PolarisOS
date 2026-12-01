@@ -13,6 +13,7 @@ PIN_RE = re.compile(r"[0-9]{4,8}")
 ID_RE = re.compile(r"[a-z][a-z0-9]{0,31}")
 COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 SURROUND_MODES = ("black", "color", "blur")
+LANGUAGES = ("cs", "en")
 SIDES = ("top", "right", "bottom", "left")
 MARGIN_MAX = 32767
 

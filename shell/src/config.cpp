@@ -18,7 +18,7 @@ const QJsonObject &defaults()
     static const QJsonObject d = QJsonDocument::fromJson(R"({
       "overscan": {"top": 0, "right": 0, "bottom": 0, "left": 0},
       "surround": {"mode": "black", "color": "#2a1d14", "image": ""},
-      "ui": {"layout": "kino", "accent": "#4f8cff", "wallpaper": "midnight", "language": "cs",
+      "ui": {"accent": "#4f8cff", "wallpaper": "graphite", "language": "cs",
              "favorites": [], "tileSize": "medium", "wallpaperImage": "", "hotCorner": "top-left"},
       "browser": {"engine": "auto", "adblock": true, "adblockProvider": "builtin"},
       "remote": {"phone": false, "port": 8787},
@@ -38,7 +38,6 @@ QJsonValue checked(const QString &section, const QString &name, const QJsonValue
 
     static const QHash<QString, QStringList> choices{
         {"surround.mode", {"black", "color", "blur"}},
-        {"ui.layout", {"kino", "panel"}},
         {"ui.wallpaper", {"midnight", "lagoon", "graphite"}},
         {"ui.language", {"cs", "en"}},
         {"ui.tileSize", {"small", "medium", "large"}},
@@ -120,12 +119,28 @@ void Config::rebuild()
         const QJsonObject user = m_raw.value(s.key()).toObject();
         QVariantMap sec;
         for (auto k = def.begin(); k != def.end(); ++k) {
-            const QJsonValue ok = checked(s.key(), k.key(), user.value(k.key()));
+            QJsonValue ok = checked(s.key(), k.key(), user.value(k.key()));
+            const QString key = s.key() + QLatin1Char('.') + k.key();
+            // a device wide value (the language) stands in for what the user has not set
+            if (ok.isUndefined() && m_fallbacks.contains(key))
+                ok = checked(s.key(), k.key(), QJsonValue::fromVariant(m_fallbacks.value(key)));
             sec.insert(k.key(), (ok.isUndefined() ? QJsonValue(k.value()) : ok).toVariant());
         }
         eff.insert(s.key(), sec);
     }
     m_effective = eff;
+}
+
+void Config::setFallback(const QString &key, const QVariant &value)
+{
+    if (m_fallbacks.value(key) == value)
+        return;
+    if (value.isValid())
+        m_fallbacks.insert(key, value);
+    else
+        m_fallbacks.remove(key);
+    rebuild();
+    emit changed();
 }
 
 QVariant Config::value(const QString &key) const

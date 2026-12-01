@@ -40,7 +40,7 @@ OPERATIONS = {
     "delete": (("id", "delete_home"), ("auth",)),
     "unlock": (("id",), ("auth",)),
     "set_session": (("id", "session"), ()),
-    "set_device": ((), ("overscan", "surround")),
+    "set_device": ((), ("overscan", "surround", "language")),
     "set_surround_image": (("image",), ()),
     "set_autologin": (("id",), ("auth",)),
 }
@@ -467,9 +467,14 @@ class Service:
 
     def op_set_device(self, caller, request):
         self._may_set_device(caller)
-        if not ({"overscan", "surround"} & set(request)):
+        if not ({"overscan", "surround", "language"} & set(request)):
             raise Failure("bad_request")
         device = self.store.read_device()
+        if "language" in request:
+            # shown by the login screen; a user's own setting wins in their session
+            if request["language"] not in validate.LANGUAGES:
+                raise Failure("bad_request")
+            device["language"] = request["language"]
         if "overscan" in request:
             given = request["overscan"]
             if not isinstance(given, dict) or not given or not set(given) <= set(validate.SIDES):

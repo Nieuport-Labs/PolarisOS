@@ -6,14 +6,15 @@ Column {
     property string heading
     property Item preferred: null        // row selected when the page is entered
     width: parent ? parent.width : 0
-    spacing: Theme.px(8)
+    spacing: Theme.px(6)
 
     Label {
+        visible: page.heading !== ""
         width: parent.width
         text: page.heading
         display: true
-        size: 22
+        size: 19
         font.weight: Font.DemiBold
-        height: Theme.px(34)
+        height: Theme.px(38)
     }
 }

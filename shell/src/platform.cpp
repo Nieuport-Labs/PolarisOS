@@ -21,11 +21,11 @@ static QString firstFont(const QStringList &preferred)
     return QStringLiteral("sans-serif");
 }
 
-Platform::Platform(const QString &runtimeDir, const QString &stateDir, QObject *parent)
-    : QObject(parent), m_runtimeDir(runtimeDir), m_stateDir(stateDir)
+Platform::Platform(const QString &runtimeDir, const QString &stateDir, bool greeter, QObject *parent)
+    : QObject(parent), m_runtimeDir(runtimeDir), m_stateDir(stateDir), m_greeter(greeter)
 {
-    m_displayFont = firstFont({"Outfit", "Inter", "Adwaita Sans", "Noto Sans", "DejaVu Sans"});
-    m_bodyFont = firstFont({"Manrope", "Inter", "Adwaita Sans", "Noto Sans", "DejaVu Sans"});
+    m_displayFont = firstFont({"Inter Tight", "Inter Display", "Inter", "Adwaita Sans", "Noto Sans", "DejaVu Sans"});
+    m_bodyFont = firstFont({"Inter", "Adwaita Sans", "Noto Sans", "DejaVu Sans"});
     refreshRemote();
 }
 
@@ -52,10 +52,15 @@ void Platform::refreshRemote()
 
 QString Platform::remoteQr() const
 {
-    if (m_url.isEmpty() || qr::encode(m_url.toUtf8()).isEmpty())
+    return qrUrl(m_url);
+}
+
+QString Platform::qrUrl(const QString &text) const
+{
+    if (text.isEmpty() || qr::encode(text.toUtf8()).isEmpty())
         return {};
     return QStringLiteral("image://polaris/qr/")
-        + QString::fromLatin1(m_url.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+        + QString::fromLatin1(text.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
 QString Platform::keyboardProgram()
@@ -134,6 +139,16 @@ QString Platform::parentDir(const QString &dir) const
 QString Platform::fileUrl(const QString &path) const
 {
     return path.isEmpty() ? QString() : QUrl::fromLocalFile(path).toString();
+}
+
+QString Platform::pictureUrl(const QString &path, int radius, double progress, const QString &accent) const
+{
+    return QStringLiteral("image://polaris/pic/%1/%2/%3/%4")
+        .arg(radius)
+        .arg(progress < 0 ? -1 : qRound(qMin(progress, 1.0) * 1000))
+        .arg(QString(accent).remove(QLatin1Char('#')),
+             QString::fromLatin1(path.toUtf8().toBase64(QByteArray::Base64UrlEncoding
+                                                        | QByteArray::OmitTrailingEquals)));
 }
 
 bool Platform::isReadableImage(const QString &path) const
