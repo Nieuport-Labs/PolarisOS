@@ -2,35 +2,53 @@
 
 # PolarisOS
 
-Lehký TV systém postavený na Linuxu (Arch/CachyOS): po zapnutí naběhne rovnou televizní rozhraní se streamovacími službami.
+A lightweight, TV-first Linux system based on Arch Linux: it boots straight into a living-room interface with your streaming services.
 
-**Stav: ve vývoji. Existuje live ISO na vyzkoušení ([iso/README.md](iso/README.md)), instalátor zatím ne.** Přehled v [docs/STATUS.md](docs/STATUS.md).
+> [!WARNING]
+> **Very early, pre-alpha.** Try it **from a USB stick or in a virtual machine**. There is no installer, and the
+> system has had very little testing outside virtual machines. Use it at your own risk.
 
-<p align="center"><img src="shell/screenshots/home-1920x1080.png" alt="Domovská obrazovka" width="720"></p>
+<p align="center"><img src="shell/screenshots/home-scrolled-1920x1080.png" alt="Home screen (sample data)" width="720"></p>
 
-## Co má umět
-- **Ořez okrajů**: celý obraz včetně prohlížeče a videa se zmenší dovnitř o libovolný počet pixelů z každé strany; okolí černé, barevné nebo rozmazané.
-- Domovská obrazovka s rozkoukaným obsahem z Jellyfin, Emby a Plexu a řadou aplikací.
-- Účty: přihlašovací obrazovka s PINem, průvodce prvním nastavením, dětské účty.
-- Streamovací služby jako lehké webové aplikace s vypínatelným blokováním reklam, vlastní TV Store a Bazaar.
-- Z každé aplikace se dá odejít jen myší (aktivní roh) a nad každou otevřít klávesnici na obrazovce.
-- Ovládání klávesnicí, air mouse, gamepadem a mobilem; TV ovladač přes CEC jako experimentální funkce (výchozí vypnuto).
+## What it does
+- **Overscan crop:** the whole picture, including the browser and video, shrinks inwards by any number of pixels on each side, for TVs that cut off the edges. The surround can be black, a colour or blurred.
+- Full-screen home with "continue watching" from Jellyfin, Emby and Plex (not yet tested against real servers).
+- Accounts with a PIN, a first-run wizard and a session picker.
+- Streaming services open as web apps in Chromium with an ad blocker you can turn off. Whether protected video plays, and in what resolution, is **not verified**.
+- Leave any app with just a mouse (hot corner) and type into it with an on-screen keyboard.
+- Keyboard, air mouse, gamepad and phone remote; TV remote over HDMI-CEC as an experimental option.
+- Your own apps as packages, see [docs/PLUGINS.md](docs/PLUGINS.md) (Czech).
 
-## Vlastní aplikace
-Vestavěné i vlastní aplikace jsou balíčky ve stejném formátu, viz [docs/PLUGINS.md](docs/PLUGINS.md).
+## Try it
+1. Download the ISO from [Releases](../../releases) and compare its SHA-256 checksum.
+2. **Virtual machine:** 4 GB RAM, 4 CPUs, boot the ISO as a CD. Video is slow, because the screen is drawn by the CPU.
+3. **USB stick** (at least 4 GB, it will be erased): write it with Rufus (DD mode) or balenaEtcher, disable Secure Boot and boot from the stick.
 
-## Struktura
-| Adresář | Obsah |
+Nothing is saved: after a restart the accounts and settings are gone.
+
+### Known limitations
+- No installer and no updates yet.
+- The keyboard layout is fixed to **Czech** (switch the interface language to English in the first-run wizard).
+- Steam, Brave and the Flathub repository are not included.
+- NVIDIA runs on the open-source driver only.
+- The live image has a `root` account without a password on the local console (no SSH).
+
+Feedback and bug reports are welcome in [Issues](../../issues): please include your hardware, how you booted it and what you saw.
+
+## Repository layout
+| Directory | Contents |
 |---|---|
-| `compositor/` | Wayland compositor s ořezem okrajů |
-| `shell/` | TV rozhraní (Qt6/QML) |
-| `webapps/` | spouštění aplikací a katalog služeb |
-| `inputd/` | gamepad, mobilní ovladač, CEC |
-| `accounts/` | účty a přihlášení |
-| `media/` | rozkoukaný obsah z media serverů |
-| `iso/` | instalační obraz |
-| `branding/` | logo a grafika |
-| `design/` | klikatelný návrh rozhraní |
-| `docs/` | rozhraní mezi komponentami, [balíčky aplikací](docs/PLUGINS.md), [co dál](docs/ROADMAP.md) |
+| `compositor/` | Wayland compositor with the overscan crop (C, wlroots) |
+| `shell/` | TV interface (Qt6/QML) |
+| `webapps/` | app launcher and service catalog |
+| `inputd/` | gamepad, phone remote, CEC |
+| `accounts/` | accounts and login |
+| `media/` | continue watching from media servers |
+| `iso/` | live image ([build instructions](iso/README.md), Czech) |
+| `branding/` | logo and artwork |
+| `design/` | clickable interface mockups |
+| `docs/` | [roadmap](docs/ROADMAP.md), [status](docs/STATUS.md), interfaces (Czech) |
 
-<sub>Built with &lt;3 by Nieuport Labs</sub>
+Service names and logos are trademarks of their owners. PolarisOS is not affiliated with or endorsed by any of them.
+
+<sub>Built with &lt;3 by Nieuport Labs, with a lot of help from Claude (AI).</sub>

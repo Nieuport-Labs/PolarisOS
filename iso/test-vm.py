@@ -177,6 +177,8 @@ try:
     print("OK  systém nabootoval")
     greeter, user = as_user("greeter"), as_user("test")
     check("greetd běží", "systemctl is-active greetd", r"^active", 90)
+    check("oddíly se samy nepřipojují", "readlink /etc/systemd/system-generators/systemd-gpt-auto-generator"
+          " && swapon --noheadings | wc -l", r"/dev/null\s+0", 30)
     check("soket služby účtů", "systemctl is-active polaris-accounts.socket", r"^active", 30)
     check("přihlašovací obrazovka běží", f"{greeter} polarisctl list_windows", "polaris-shell", 180)
     check("zatím žádný účet", "polaris-accounts list", '"first_run": ?true', 60)

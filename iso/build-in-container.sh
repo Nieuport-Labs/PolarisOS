@@ -63,6 +63,8 @@ units=/usr/lib/systemd/system
 # Bez časového pásma se systemd-firstboot při startu ptá na klávesnici.
 link /usr/share/zoneinfo/Europe/Prague  etc/localtime
 link /dev/null                          etc/systemd/system/systemd-firstboot.service
+# Live systém nesmí sám připojovat oddíly ani zapínat swap na discích počítače.
+link /dev/null                          etc/systemd/system-generators/systemd-gpt-auto-generator
 link $units/greetd.service            etc/systemd/system/display-manager.service
 link $units/NetworkManager.service    etc/systemd/system/multi-user.target.wants/NetworkManager.service
 link $units/bluetooth.service         etc/systemd/system/bluetooth.target.wants/bluetooth.service
