@@ -23,6 +23,11 @@ ICON_TYPES = (".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico")
 ICON_LIMIT = 1024 * 1024
 CODE_LIMIT = 256 * 1024
 COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
+# Flatpak repositories a package may name; no package can bring one of its own.
+FLATPAK_REMOTES = {
+    "flathub": "https://dl.flathub.org/repo/flathub.flatpakrepo",
+    "GeForceNOW": "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo",
+}
 
 
 def _file(directory, name, suffixes, limit, field, errors):
@@ -114,6 +119,8 @@ def check(directory):
         need(isinstance(flatpak, str) and FLATPAK_RE.fullmatch(flatpak), "flatpak.appId",
              "ID z Flathubu, například org.videolan.VLC",
              "a Flathub id, for example org.videolan.VLC")
+        need(section.get("remote", "flathub") in FLATPAK_REMOTES, "flatpak.remote",
+             f"jeden z: {', '.join(FLATPAK_REMOTES)}", f"one of: {', '.join(FLATPAK_REMOTES)}")
     elif section is not None:
         need(_command(section.get("command")), "native.command",
              "seznam: program a jeho parametry", "a list: program and its arguments")

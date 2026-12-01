@@ -7,8 +7,6 @@ import unicodedata
 from . import browser, catalog, icons, launcher, package, process
 from .util import LaunchError, locked, tr, valid_url, write_atomic, write_json
 
-FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
-
 
 def slug(name):
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
@@ -96,8 +94,11 @@ def _flatpak_app(app):
 
 def install(app):
     app_id = _flatpak_app(app)
-    _flatpak("remote-add", "--user", "--if-not-exists", "flathub", FLATHUB)
-    _flatpak("install", "--user", "--noninteractive", "-y", "flathub", app_id)
+    remote = app.manifest["flatpak"].get("remote", "flathub")
+    # Flathub always: it also holds the runtimes of applications from elsewhere.
+    for name in dict.fromkeys(("flathub", remote)):
+        _flatpak("remote-add", "--user", "--if-not-exists", name, package.FLATPAK_REMOTES[name])
+    _flatpak("install", "--user", "--noninteractive", "-y", remote, app_id)
 
 
 def uninstall(app):

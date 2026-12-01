@@ -10,7 +10,7 @@ Item {
     function show(text, isError) {
         message = text
         error = isError
-        timer.interval = isError ? 6000 : 2500
+        timer.interval = isError ? 6000 : Math.max(2500, text.length * 80)
         timer.restart()
     }
     function hide() {

@@ -64,7 +64,7 @@ Ořez a okolí se čtou z `device.json` a mění přes službu účtů (po 500 m
 | Enter / mezerník | vybrat |
 | podržení Enter (0,6 s), pravé tlačítko | nabídka dlaždice (přesunout, odebrat, …) |
 | Esc | zpět; na domovské obrazovce na výchozí položku |
-| Menu, událost `menu` | rychlé nastavení |
+| Windows, Menu, událost `overview` | přehled spuštěných aplikací (z něj rychlé nastavení) |
 | Domů, událost `home` | zavře všechny obrazovky |
 
 Přeskládání plochy: dlaždice „Upravit“ na konci aplikací, nebo podržení OK.

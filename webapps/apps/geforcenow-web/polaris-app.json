@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "geforcenow-web",
+  "version": "1.0.0",
+  "name": "GeForce NOW (web)",
+  "kind": "web",
+  "category": "games",
+  "color": "#16210c",
+  "textColor": "#a4e23a",
+  "icon": "logo.svg",
+  "tile": "light",
+  "default": false,
+  "order": 172,
+  "web": {
+    "url": "https://play.geforcenow.com",
+    "userAgent": "",
+    "inputMode": "pointer",
+    "spatialNav": false,
+    "codecs": "all"
+  }
+}

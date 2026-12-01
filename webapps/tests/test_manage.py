@@ -186,6 +186,20 @@ def test_flatpak_install_uninstall(env):
         "uninstall --user --noninteractive -y com.example.Link"
 
 
+def test_flatpak_from_a_known_further_repository(env):
+    env.fake("flatpak", "#!/bin/sh\necho \"$@\" >> \"$FAKE_LOG.fp\"\n")
+    env.manifest("gfn", kind="flatpak",
+                 flatpak={"appId": "com.nvidia.geforcenow", "remote": "GeForceNOW"})
+    env.ok("install", "gfn")
+    calls = (env.tmp / "spawn.log.fp").read_text().splitlines()
+    assert [c.split()[3] for c in calls[:2]] == ["flathub", "GeForceNOW"]
+    assert calls[2] == "install --user --noninteractive -y GeForceNOW com.nvidia.geforcenow"
+    # a package cannot name a repository of its own
+    env.manifest("bad", kind="flatpak",
+                 flatpak={"appId": "com.example.Link", "remote": "evil"})
+    assert env.run("install", "bad").returncode != 0
+
+
 def test_flatpak_failure_is_reported(env):
     env.fake("flatpak", "#!/bin/sh\necho 'error: no network' >&2\nexit 1\n")
     env.manifest("sl", kind="flatpak", flatpak={"appId": "com.example.Link"})

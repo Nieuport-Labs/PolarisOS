@@ -1,5 +1,6 @@
 // Overview of the running applications: switch to one or close it, go home, open
-// the keyboard. Reached from the hot corner, so it works with the mouse alone.
+// the keyboard. Reached from the hot corner (so it works with the mouse alone) and
+// with the Windows or Menu key.
 import QtQuick
 
 NavScope {
@@ -135,6 +136,11 @@ NavScope {
             height: Theme.px(48); radius: Theme.px(16); pad: 28
             visible: Comp.lastApp > 0
             onActivated: Ui.shell.openKeyboard()
+        }
+        Pill {
+            navId: "overview:quick"; icon: "settings"; text: qsTr("Quick settings")
+            height: Theme.px(48); radius: Theme.px(16); pad: 28
+            onActivated: Ui.shell.open("quick")
         }
         Pill {
             navId: "overview:back"; text: page.returns ? qsTr("Back to app") : qsTr("Back")

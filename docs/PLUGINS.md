@@ -98,7 +98,9 @@ Skripty a styly se vloží jen na server z `url` a jeho subdomény, po načtení
 v odděleném prostředí rozšíření (vidí DOM, nevidí proměnné stránky).
 
 ### `flatpak`
-`{"appId": "org.videolan.VLC"}` – ID z Flathubu. Uživatel ji nainstaluje z rozhraní.
+`{"appId": "org.videolan.VLC"}` – ID z Flathubu. Uživatel ji nainstaluje z rozhraní. Pole
+`remote` volí jiný známý repozitář (`GeForceNOW`; vlastní adresu balíček zadat nemůže),
+`appIds` doplňuje třídy oken, které se od ID liší.
 
 ### `native`
 `{"command": ["steam", "steam://open/bigpicture"], "package": "steam", "appIds": ["steam"]}`

@@ -4,6 +4,7 @@ export XDG_CURRENT_DESKTOP=Polaris XDG_SESSION_TYPE=wayland
 export XCURSOR_THEME=Adwaita
 export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-cz}"
 export QT_QPA_PLATFORM=wayland
+export GTK_THEME=Adwaita:dark
 
 # Virtuální stroje obvykle nemají použitelnou 3D grafiku: kreslí se v procesoru.
 # Vynutit grafiku i tam lze parametrem jádra polaris.gl.
@@ -16,4 +17,7 @@ fi
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/polaris"
 mkdir -p "$state"
-exec polaris-compositor -- polaris-shell >"$state/session.log" 2>&1
+# služby na sběrnici (portál pro tmavý režim) musí znát obrazovku
+exec polaris-compositor -- sh -c '
+    dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP
+    exec polaris-shell' >"$state/session.log" 2>&1

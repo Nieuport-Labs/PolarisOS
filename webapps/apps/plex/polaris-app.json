@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "plex",
   "version": "1.0.0",
-  "name": "Plex",
+  "name": "Plex (web)",
   "kind": "web",
   "category": "video",
   "color": "#23211c",
@@ -10,7 +10,7 @@
   "icon": "logo.svg",
   "tile": "light",
   "default": false,
-  "order": 140,
+  "order": 150,
   "web": {
     "url": "https://app.plex.tv/desktop",
     "userAgent": "",

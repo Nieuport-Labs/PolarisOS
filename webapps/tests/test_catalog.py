@@ -102,14 +102,18 @@ def test_shipped_catalog_is_valid(env):
     yt = apps["youtube"]["web"]
     assert yt["url"] == "https://www.youtube.com/tv" and "SMART-TV" in yt["userAgent"]
     assert yt["spatialNav"] is False
-    logos = {"appletv", "disneyplus", "geforcenow", "jellyfin", "max", "netflix", "plex",
-             "primevideo", "skyshowtime", "spotify", "steam", "twitch", "youtube"}
+    squares = {"bazaar": "png", "browser": "svg", "emby": "png", "emby-theater": "png",
+               "moonlight": "png", "steamlink": "png"}
     for ident, app in apps.items():
-        if ident in logos:
-            assert app["tile"] == "light" and app["icon"] == str(ROOT / "apps" / ident / "logo.svg")
-            assert Path(app["icon"]).is_file()
-        else:
-            assert app["icon"] == "" and "tile" not in app
+        icon = ROOT / "apps" / ident / f"logo.{squares.get(ident, 'svg')}"
+        assert app["icon"] == str(icon) and icon.is_file(), ident
+        assert app.get("tile") == (None if ident in squares else "light"), ident
+    # applications of the services themselves come first, their websites stay available
+    for ident in ("geforcenow", "spotify", "plex-htpc"):
+        assert apps[ident]["kind"] == "flatpak", ident
+    assert apps["geforcenow"]["flatpak"]["remote"] == "GeForceNOW"
+    assert apps["geforcenow-web"]["kind"] == apps["spotify-web"]["kind"] == "web"
+    assert "-gamepadui" in apps["steam"]["native"]["command"]
 
 
 def test_tile_style_is_validated(env, tmp_path):

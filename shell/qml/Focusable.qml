@@ -102,8 +102,9 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        // only real pointer movement selects, so scrolling under a resting pointer does not
-        onPositionChanged: if (!root.activeFocus && !Ui.dragging) root.forceActiveFocus()
+        // only real pointer movement selects: Qt also reports a position when the item
+        // slides or appears under a pointer that lies still
+        onPositionChanged: if (PointerState.moving && !root.activeFocus && !Ui.dragging) root.forceActiveFocus()
         onClicked: function (mouse) {
             root.forceActiveFocus()
             if (mouse.button === Qt.RightButton)

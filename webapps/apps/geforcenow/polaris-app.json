@@ -3,7 +3,7 @@
   "id": "geforcenow",
   "version": "1.0.0",
   "name": "GeForce NOW",
-  "kind": "web",
+  "kind": "flatpak",
   "category": "games",
   "color": "#16210c",
   "textColor": "#a4e23a",
@@ -11,11 +11,11 @@
   "tile": "light",
   "default": false,
   "order": 170,
-  "web": {
-    "url": "https://play.geforcenow.com",
-    "userAgent": "",
-    "inputMode": "pointer",
-    "spatialNav": false,
-    "codecs": "all"
+  "flatpak": {
+    "appId": "com.nvidia.geforcenow",
+    "remote": "GeForceNOW",
+    "appIds": [
+      "GeForceNOW"
+    ]
   }
 }

@@ -2,14 +2,15 @@
   "schema": 1,
   "id": "plex-htpc",
   "version": "1.0.0",
-  "name": "Plex HTPC",
+  "name": "Plex",
   "kind": "flatpak",
   "category": "video",
   "color": "#23211c",
   "textColor": "#ffc233",
-  "icon": "",
+  "icon": "logo.svg",
+  "tile": "light",
   "default": false,
-  "order": 150,
+  "order": 140,
   "flatpak": {
     "appId": "tv.plex.PlexHTPC"
   }

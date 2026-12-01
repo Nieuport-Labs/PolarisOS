@@ -7,7 +7,7 @@
   "category": "games",
   "color": "#132235",
   "textColor": "#bcdcff",
-  "icon": "",
+  "icon": "logo.png",
   "default": false,
   "order": 190,
   "flatpak": {

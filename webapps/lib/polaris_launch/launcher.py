@@ -39,7 +39,7 @@ def _app_ids(app):
     if app.kind == "web":
         return {f"polaris-{app.id}"}  # set by browser.command through --class
     ids = [app.manifest["flatpak"]["appId"]] if app.kind == "flatpak" else []
-    extra = app.manifest[app.kind].get("appIds")
+    extra = app.manifest[app.kind].get("appIds")  # window classes which differ from the id
     if isinstance(extra, list):
         ids += [i for i in extra if isinstance(i, str)]
     return {i.casefold() for i in ids}

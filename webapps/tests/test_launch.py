@@ -55,6 +55,13 @@ def test_web_launch_flags_and_returns_immediately(env):
     assert not arg(argv, "--ozone-platform") and not arg(argv, "--user-agent")
 
 
+def test_pages_are_asked_for_their_dark_theme(env):
+    env.fake("chromium")
+    env.manifest("netflix")
+    env.ok("netflix")
+    assert "--force-dark-mode" in env.spawns()[0]["argv"]
+
+
 def test_wayland_and_user_agent(env):
     env.fake("chromium")
     env.manifest("yt", web={"url": "https://yt.example/tv", "userAgent": "TV agent", "inputMode": "dpad"})
@@ -373,3 +380,41 @@ def test_recent(env):
     assert all(isinstance(r["lastUsed"], int) for r in rec)
     (env.state / "polaris/recent.json").write_text("garbage")
     assert json.loads(env.ok("recent", "--json")) == []
+
+
+def media_config(env, id):
+    folder = env.data / "polaris/extensions" / id
+    file = folder / "media-config.js"
+    if not file.exists():
+        return None, folder
+    return json.loads(file.read_text().split("=", 1)[1].strip().rstrip(";")), folder
+
+
+def test_media_server_web_client_is_signed_in(env):
+    env.fake("chromium")
+    env.manifest("emby", web={"url": "http://tv.example:8096/web/", "userAgent": "",
+                              "inputMode": "pointer"})
+    server = {"id": "emby-1", "type": "emby", "name": "Home", "url": "http://tv.example:8096/emby",
+              "serverId": "s1", "userId": "u1", "generation": "g1", "token": "secret",
+              "tokenSource": "password"}
+    folder = env.config / "polaris"
+    folder.mkdir(exist_ok=True)
+    (folder / "media.json").write_text(json.dumps({"servers": [server]}))
+    env.ok("emby")
+    config, ext = media_config(env, "emby")
+    assert config == {"servers": [{
+        "type": "emby", "url": "http://tv.example:8096", "name": "Home", "token": "secret",
+        "userId": "u1", "serverId": "s1", "generation": "g1"}]}
+    assert (ext / "media-config.js").stat().st_mode & 0o077 == 0
+    entry = json.loads((ext / "manifest.json").read_text())["content_scripts"][-1]
+    assert entry["matches"] == ["http://tv.example/*"]
+    assert entry["js"] == ["media-config.js", "media.js"]
+    assert not any("secret" in a for a in env.spawns()[0]["argv"])
+
+    # a typed-in token may be an API key: it stays out of the browser; an old file goes
+    stop(env)
+    (folder / "media.json").write_text(json.dumps({"servers": [{**server, "tokenSource": "token"}]}))
+    env.ok("emby")
+    config, ext = media_config(env, "emby")
+    assert config is None
+    assert "media.js" not in (ext / "manifest.json").read_text()

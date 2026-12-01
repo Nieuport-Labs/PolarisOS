@@ -387,8 +387,7 @@ static bool handle_global_key(struct polaris_server *server, xkb_keysym_t sym,
 		return true;
 	case XKB_KEY_XF86MenuKB: /* what evdev KEY_MENU produces */
 	case XKB_KEY_Menu:
-		server_go_home(server);
-		ipc_event_simple(server, "menu");
+		server_show_overview(server);
 		return true;
 	case XKB_KEY_XF86AudioRaiseVolume:
 		run_wpctl("set-volume", VOLUME_STEP "+");
@@ -445,7 +444,7 @@ static void handle_key(struct wl_listener *listener, void *data) {
 
 	if (pressed) {
 		if (is_super) {
-			/* only a lone tap means "home" */
+			/* only a lone tap opens the overview */
 			server->super_alone = true;
 			consumed = true;
 		} else {
@@ -474,9 +473,7 @@ static void handle_key(struct wl_listener *listener, void *data) {
 		}
 		if (is_super && server->super_alone) {
 			server->super_alone = false;
-			if (server_go_home(server)) {
-				ipc_event_simple(server, "home");
-			}
+			server_show_overview(server);
 		}
 	}
 

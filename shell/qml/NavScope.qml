@@ -89,7 +89,7 @@ FocusScope {
                 closeRequested()
             event.accepted = true
         } else if (event.key === Qt.Key_Menu) {
-            Ui.shell.toggleQuick()
+            Ui.shell.showOverview(false)
             event.accepted = true
         } else if (event.key === Qt.Key_HomePage) {
             Ui.shell.goHome()

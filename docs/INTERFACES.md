@@ -81,7 +81,7 @@ Události: `windows` (s polem `windows`), `home`, `menu`, `overview` (s polem `f
 
 Spuštění: `polaris-compositor [--config PATH] -- <příkaz shellu...>`. Compositor ukládání konfigurace neřeší (jen čte při startu). Domovské okno = `app_id` `polaris-shell`.
 
-Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (jako maximalizované; „fullscreen“ jen když si o něj řekne). `get_state` vrací `output` (fyzický) i `inner`. Událost `state` nese `output`, `inner`, `overscan`, `surround`, `calibration`, `hot_corner`. Globální klávesy: `XF86HomePage` a samostatný stisk `Super` → domů; `Super+Q` → zavřít aktivní; `XF86Menu`/`Menu` → aktivuje domů a pošle `menu`; `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
+Klienti vidí výstup jen o velikosti vnitřní plochy, každé okno ji vyplní celou (jako maximalizované; „fullscreen“ jen když si o něj řekne). `get_state` vrací `output` (fyzický) i `inner`. Událost `state` nese `output`, `inner`, `overscan`, `surround`, `calibration`, `hot_corner`. Globální klávesy: `XF86HomePage` → domů; `Super+Q` → zavřít aktivní; samostatný stisk `Super` a `XF86Menu`/`Menu` → totéž co aktivní roh (aktivuje domů a pošle `overview`); `XF86AudioRaiseVolume/LowerVolume/Mute` → `wpctl` na `@DEFAULT_AUDIO_SINK@`. Escape se předává aplikaci.
 
 `polarisctl <cmd> [klíč=hodnota ...]` vypíše JSON odpověď.
 

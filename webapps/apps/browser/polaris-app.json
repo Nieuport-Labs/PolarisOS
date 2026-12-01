@@ -7,7 +7,7 @@
   "category": "tools",
   "color": "#16324a",
   "textColor": "#ffffff",
-  "icon": "",
+  "icon": "logo.svg",
   "default": true,
   "order": 210,
   "web": {

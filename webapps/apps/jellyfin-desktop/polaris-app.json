@@ -7,7 +7,8 @@
   "category": "video",
   "color": "#241a45",
   "textColor": "#b79bff",
-  "icon": "",
+  "icon": "logo.svg",
+  "tile": "light",
   "default": false,
   "order": 130,
   "flatpak": {

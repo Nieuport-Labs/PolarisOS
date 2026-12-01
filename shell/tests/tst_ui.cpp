@@ -856,13 +856,16 @@ private slots:
         QTRY_COMPARE(screen(), "home");
         QTRY_VERIFY(!m_fake->calibration);
         QTRY_COMPARE(focus(), "hero:open");
-        m_fake->event({{"event", "menu"}});
-        QTRY_COMPARE(screen(), "quick");
-        QCOMPARE(focus(), "quick:home");
-        m_fake->event({{"event", "menu"}});
-        QTRY_COMPARE(screen(), "home");
         key(Qt::Key_Menu);
+        QCOMPARE(screen(), "switcher");
+        key(Qt::Key_Menu);
+        QCOMPARE(js("stack.length").toInt(), 1);
+        // the quick settings are one step from the overview
+        activate("overview:quick");
         QCOMPARE(screen(), "quick");
+        QCOMPARE(focus(), "quick:home");
+        key(Qt::Key_Escape);
+        QCOMPARE(screen(), "switcher");
         key(Qt::Key_Escape);
         QCOMPARE(screen(), "home");
     }
@@ -1026,7 +1029,7 @@ private slots:
     {
         start();
         fakeKeyboard();
-        m_fake->event({{"event", "menu"}});
+        js("open('quick')");
         QTRY_COMPARE(screen(), "quick");
         QVERIFY(walkTo("quick:keyboard", {Qt::Key_Down, Qt::Key_Down, Qt::Key_Down}));
         m_fake->requests.clear();
@@ -1195,6 +1198,50 @@ private slots:
         QTRY_COMPARE(focus(), "home:youtube");
         QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, centre);
         QTRY_COMPARE(launchLog(), "youtube\n");
+    }
+
+    // a pointer left lying on the screen must not take over when things move under it
+    void restingPointerDoesNotStealTheHomeSelection()
+    {
+        start();
+        key(Qt::Key_Down);
+        QTest::qWait(500);
+        const QString first = focus();
+        const QPoint second = pointOf("home:youtube");
+        QVERIFY(first != "home:youtube");
+        key(Qt::Key_Up);
+        QTest::qWait(500);
+        QTest::mouseMove(m_window, second - QPoint(3, 3));
+        QTest::mouseMove(m_window, second);
+        QTest::qWait(300);
+        QVERIFY(walkTo("hero:open", {Qt::Key_Left, Qt::Key_Up, Qt::Key_Down, Qt::Key_Left}));
+        key(Qt::Key_Down);
+        QTest::qWait(700); // the rows slide up under the pointer
+        QCOMPARE(focus(), first);
+        // really moving the mouse selects again
+        QTest::mouseMove(m_window, second + QPoint(4, 4));
+        QTRY_COMPARE(focus(), "home:youtube");
+    }
+
+    void restingPointerDoesNotLeaveTheSettingsMenu()
+    {
+        start();
+        js("open('settings', { page: 'wifi' })");
+        QTest::qWait(400);
+        const QPoint row = pointOf("wifi:refresh");
+        QVERIFY(row.x() >= 0);
+        js("closeAll()");
+        QTest::qWait(100);
+        QTest::mouseMove(m_window, row - QPoint(3, 3));
+        QTest::mouseMove(m_window, row);
+        js("open('settings', { page: 'picture' })");
+        QTest::qWait(400);
+        QVERIFY(js("topScreen().focusNav('cat:picture')").toBool());
+        for (const char *category : {"cat:accounts", "cat:wifi", "cat:bluetooth", "cat:audio"}) {
+            key(Qt::Key_Down);
+            QTest::qWait(500);
+            QCOMPARE(focus(), category);
+        }
     }
 
     // ---- accounts in a session ------------------------------------------------------

@@ -42,6 +42,23 @@ static int64_t now_ms(void) {
 	return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
+/* also what the Windows and Menu keys do */
+void server_show_overview(struct polaris_server *server) {
+	struct polaris_window *from = server->active;
+	if (from && window_is_home(from)) {
+		from = NULL;
+	}
+	uint32_t from_id = from ? from->id : 0;
+	if (!server_go_home(server)) {
+		return;
+	}
+	json_object *event = json_object_new_object();
+	json_object_object_add(event, "event", json_object_new_string("overview"));
+	json_object_object_add(event, "from",
+		from_id ? json_object_new_int64(from_id) : NULL);
+	ipc_event(server, event);
+}
+
 static bool pointer_in_zone(struct polaris_server *server) {
 	if (server->config.hot_corner == HOT_CORNER_OFF) {
 		return false;
@@ -117,22 +134,6 @@ static void draw(struct polaris_server *server, double progress) {
 	wlr_scene_node_set_enabled(&server->hotcorner_tree->node, true);
 }
 
-static void trigger(struct polaris_server *server) {
-	struct polaris_window *from = server->active;
-	if (from && window_is_home(from)) {
-		from = NULL;
-	}
-	uint32_t from_id = from ? from->id : 0;
-	if (!server_go_home(server)) {
-		return;
-	}
-	json_object *event = json_object_new_object();
-	json_object_object_add(event, "event", json_object_new_string("overview"));
-	json_object_object_add(event, "from",
-		from_id ? json_object_new_int64(from_id) : NULL);
-	ipc_event(server, event);
-}
-
 static int handle_tick(void *data) {
 	struct polaris_server *server = data;
 	struct hotcorner *corner = server->hotcorner;
@@ -143,7 +144,7 @@ static int handle_tick(void *data) {
 	if (elapsed >= corner->dwell_ms) {
 		corner->state = HOTCORNER_SPENT;
 		hide(server);
-		trigger(server);
+		server_show_overview(server);
 		return 0;
 	}
 	draw(server, (double)elapsed / corner->dwell_ms);

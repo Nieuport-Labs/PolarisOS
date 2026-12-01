@@ -170,9 +170,9 @@ upozornit.
 
 `--json` vrací `{"app": "jellyfin", "opened": "details", "resumes": false}`.
 
-**Omezení, poctivě:** webový klient se otevře na **stránce titulu**; přehrávání ani pozici sám
-nespustí, uživatel stiskne „Pokračovat“ / „Přehrát“ (pozici si pamatuje server). Žádný
-zdokumentovaný parametr odkazu pro okamžité přehrání jsme nenašli.
+U Emby a Jellyfinu s přihlášením heslem vrací `resumes: true`: rozšíření spouštěče na stránce
+titulu samo jednou stiskne „Pokračovat“. U Plexu (a po přihlášení tokenem) se otevře jen
+**stránka titulu**.
 
 | Typ | Otevřená adresa | Aplikace z katalogu |
 |---|---|---|
@@ -180,8 +180,13 @@ zdokumentovaný parametr odkazu pro okamžité přehrání jsme nenašli.
 | Emby | `<server>/web/index.html#!/item?id=…&serverId=…` | `emby` |
 | Plex | `https://app.plex.tv/desktop/#!/server/<stroj>/details?key=%2Flibrary%2Fmetadata%2F…` (respektuje `set-url plex`) | `plex` |
 
-- Webový klient má **vlastní přihlášení** v profilu aplikace; token z `polaris-media` se do
-  prohlížeče nepředává. Napoprvé se uživatel přihlásí a titul možná bude muset otevřít znovu.
+- Webový klient Emby a Jellyfinu přihlásí rozšíření spouštěče (`webapps/extension/media.js`):
+  zapíše do úložiště klienta na adrese serveru stejný token, jaký má `polaris-media`. Jen
+  u přihlášení heslem (zadaný token může být API klíč celého serveru), jen jednou za každé
+  přihlášení (kdo se v klientu odhlásí, zůstane odhlášený). Token leží v profilu aplikace
+  v domovském adresáři (`media-config.js`, práva 0600). **Na skutečném serveru nevyzkoušeno**;
+  formát úložiště a tlačítko vycházejí ze zdrojů webových klientů (Emby 4.10, Jellyfin 10.10).
+- Webový klient Plexu má vlastní přihlášení.
 - Běží-li aplikace už, `play` ji nejdřív zavře (přeruší tím, co v ní běželo) a spustí na titulu.
   Když ji zavřít nejde, přepne na ni a skončí chybou.
 - Nativní klienti (Flatpak) se nepoužívají.
@@ -227,8 +232,7 @@ výměně certifikátu server odeberte a přidejte znovu.
 
 ## Co chybí
 
-- Okamžité přehrání od uložené pozice (možná cesta: vzdálené ovládání relace přes API serveru;
-  neimplementováno).
+- Okamžité přehrání v Plexu.
 - Jellyfin Quick Connect (přihlášení kódem) a nové JWT přihlášení Plexu (vyžaduje Ed25519,
   které standardní knihovna Pythonu nemá).
 - Přepínání profilů Plex Home: platí uživatel, který kód potvrdil.

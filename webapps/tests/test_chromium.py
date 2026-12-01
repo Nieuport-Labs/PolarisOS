@@ -349,3 +349,9 @@ def test_widevine_component_is_registered(env, server, browser):
         if "Widevine" in text:
             break
     assert "Widevine Content Decryption Module" in text, " ".join(text.split())
+
+
+def test_pages_see_a_dark_colour_scheme(env, server, browser):
+    app(env, server)
+    p = browser.open("t")
+    assert p.js("matchMedia('(prefers-color-scheme: dark)').matches") is True

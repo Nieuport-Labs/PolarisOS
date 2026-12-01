@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(polaris-shell VERSION 0.1.0 LANGUAGES CXX)
+project(polaris-shell VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,7 +26,7 @@ endforeach()
 qt_add_library(polaris_core STATIC
     src/config.cpp src/compositor.cpp src/display.cpp src/process.cpp src/apps.cpp
     src/parsers.cpp src/system.cpp src/qr.cpp src/art.cpp src/translator.cpp
-    src/platform.cpp src/context.cpp src/accounts.cpp src/media.cpp)
+    src/platform.cpp src/context.cpp src/accounts.cpp src/media.cpp src/pointer.h)
 target_include_directories(polaris_core PUBLIC src)
 target_link_libraries(polaris_core PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network Qt6::Svg)
 target_compile_definitions(polaris_core PUBLIC POLARIS_VERSION="${PROJECT_VERSION}")

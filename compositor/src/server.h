@@ -267,6 +267,8 @@ void hotcorner_init(struct polaris_server *server);
 void hotcorner_finish(struct polaris_server *server);
 void hotcorner_motion(struct polaris_server *server);
 void hotcorner_cancel(struct polaris_server *server);
+/* the shell comes to the front and shows the running applications */
+void server_show_overview(struct polaris_server *server);
 
 /* window.c */
 void window_init(struct polaris_server *server);

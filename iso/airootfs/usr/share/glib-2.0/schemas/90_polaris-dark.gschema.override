@@ -1,0 +1,4 @@
+# PolarisOS is dark; applications ask for this preference (also through the portal).
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+gtk-theme='Adwaita-dark'

@@ -31,14 +31,14 @@ def test_homepage_key(compositor):
     assert "XF86HomePage" not in app.text() + shell.text()
 
 
-def test_lone_super_goes_home(compositor):
+def test_lone_super_opens_the_overview(compositor):
     c, shell, app, events = setup(compositor)
     c.key("-k", "Super_L")
-    events.event("home")
+    assert events.event("overview")["from"] == c.window("app")["id"]
     assert active(c) == "polaris-shell"
 
 
-def test_super_used_in_a_combination_does_not_go_home(compositor):
+def test_super_used_in_a_combination_does_nothing(compositor):
     c, shell, app, events = setup(compositor)
     c.key("-P", "Super_L", "-k", "x", "-p", "Super_L")
     app.wait("key x 0")
@@ -69,7 +69,7 @@ def test_menu_keys(compositor):
     for key in ("Menu", "XF86MenuKB"):
         c.ipc.request("activate", id=c.window("app")["id"])
         c.key("-k", key)
-        events.event("menu")
+        events.event("overview")
         assert active(c) == "polaris-shell", key
     time.sleep(0.2)
     assert "key Menu" not in app.text() + shell.text()

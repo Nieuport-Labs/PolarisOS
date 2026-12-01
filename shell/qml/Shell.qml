@@ -37,8 +37,11 @@ ScreenStack {
             open("details", { appId: app.id })
             return
         }
+        // Steam fetches its client on the first start, long before it shows a window
+        var first = app.id === "steam" && !recent.some(function (r) { return r.id === app.id })
         Catalog.launch(app.id)
-        toast(qsTr("Starting %1…").arg(app.name), false)
+        toast(first ? qsTr("The first start of Steam downloads an update and can take several minutes.")
+                    : qsTr("Starting %1…").arg(app.name), false)
     }
     function play(item) {
         if (!item || !item.id)
@@ -133,12 +136,6 @@ ScreenStack {
             if (!Host.startKeyboard())
                 toast(qsTr("The on-screen keyboard could not be started."), true)
         }
-    }
-    function toggleQuick() {
-        if (topName() === "quick")
-            close(topScreen())
-        else
-            open("quick")
     }
     function editHome() {
         closeAll()
@@ -254,7 +251,7 @@ ScreenStack {
         target: Comp
         function onHomeRequested() { shell.goHome() }
         function onOverviewRequested(from) { shell.showOverview(from > 0) }
-        function onMenuRequested() { shell.toggleQuick() }
+        function onMenuRequested() { shell.showOverview(false) }
     }
     Connections {
         target: Media

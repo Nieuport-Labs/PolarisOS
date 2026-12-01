@@ -3,6 +3,7 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -10,7 +11,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import settings
-from .util import LaunchError, data_dir, read_json, share_dir, tr, write_atomic, write_json
+from .util import (LaunchError, config_dir, data_dir, read_json, share_dir, tr, valid_url,
+                   write_atomic, write_json)
 
 BINARIES = {"brave": ("brave", "brave-browser"), "chromium": ("chromium", "chromium-browser")}
 
@@ -27,6 +29,8 @@ FLAGS = (
     "--check-for-update-interval=31536000",
     "--autoplay-policy=no-user-gesture-required",
     "--disable-pinch",
+    # the television is dark: pages are told to prefer their dark theme
+    "--force-dark-mode",
     "--overscroll-history-navigation=0",
     # A TV has no keyring dialog to answer.
     "--password-store=basic",
@@ -174,6 +178,7 @@ def prepare_extension(app, blocked):
         if item.is_file():
             write_atomic(target / item.name, item.read_bytes())
     _add_package_code(app, target)
+    _add_media_signin(app, target)
     # One file per JavaScript world: Chromium injects a file which two content
     # script entries list only once.
     # The page's own world learns nothing but the codec list.
@@ -210,6 +215,57 @@ def _add_package_code(app, target):
     manifest = read_json(target / "manifest.json")
     manifest["content_scripts"].append(
         {"matches": _match_patterns(web["url"]), "run_at": "document_idle", **entry})
+    write_json(target / "manifest.json", manifest)
+
+
+def media_servers(app_id):
+    """The servers of this kind which polaris-media signed in to with a password.
+
+    Read from its configuration (media/lib/polaris_media/store.py). A token the user
+    typed in may be an API key of the whole server: that one never reaches a browser.
+    """
+    if app_id not in ("emby", "jellyfin"):
+        return []
+    stored = (read_json(config_dir() / "media.json") or {}).get("servers")
+    found = []
+    for s in stored if isinstance(stored, list) else []:
+        if not isinstance(s, dict) or s.get("type") != app_id \
+                or s.get("tokenSource") != "password" or not valid_url(s.get("url")):
+            continue
+        fields = {k: s.get(k) for k in ("token", "userId", "serverId", "generation")}
+        if not all(isinstance(v, str) and v for v in fields.values()):
+            continue
+        url = s["url"].rstrip("/")
+        if app_id == "emby" and url.lower().endswith("/emby"):
+            url = url[:-len("/emby")]
+        found.append({"type": app_id, "url": url, "name": str(s.get("name") or ""), **fields})
+    return found
+
+
+def _add_media_signin(app, target):
+    """Let media.js sign in the web client of the user's own server, on its host only."""
+    config_file = target / "media-config.js"
+    servers = media_servers(app.id)
+    if not servers:
+        config_file.unlink(missing_ok=True)
+        return
+    config = {"servers": servers}
+    item = app.manifest["web"].get("autoplay")  # set by "polaris-media play"
+    if item:
+        config["play"] = {"item": item, "nonce": secrets.token_hex(8)}
+    # write_atomic creates the file readable by its owner only: it holds the token
+    write_atomic(config_file, f"globalThis.__polarisMedia = {json.dumps(config)};\n".encode())
+    manifest = read_json(target / "manifest.json")
+    matches = []
+    for server in servers:
+        parts = urlsplit(server["url"])
+        host = parts.hostname or ""
+        pattern = f"{parts.scheme}://{f'[{host}]' if ':' in host else host}/*"
+        if pattern not in matches:
+            matches.append(pattern)
+    manifest["content_scripts"].append(
+        {"matches": matches, "run_at": "document_start",
+         "js": ["media-config.js", "media.js"]})
     write_json(target / "manifest.json", manifest)
 
 

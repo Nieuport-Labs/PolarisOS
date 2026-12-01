@@ -2,6 +2,7 @@
 import json
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
@@ -40,12 +41,18 @@ def test_jellyfin_deep_link(run, signed_in, browser):
     run("refresh")
     result = run("play", f"{server_id}.e1", "--json")
     assert result.code == 0, result.err
-    assert result.json() == {"app": "jellyfin", "opened": "details", "resumes": False}
+    assert result.json() == {"app": "jellyfin", "opened": "details", "resumes": True}
     argv = browser()
     assert argv[-2:] == ["--kiosk", f"{jelly.url}/web/index.html#/details?id=e1"
                                     f"&serverId={jelly.server_id}"]
     assert "--class=polaris-jellyfin" in argv
     assert not any(jelly.token in a for a in argv)
+    # the extension signs the web client in and presses "Resume" for this title
+    extension = next(a for a in argv if a.startswith("--load-extension=")).split("=", 1)[1]
+    text = Path(extension.split(",")[0], "media-config.js").read_text()
+    config = json.loads(text.split("=", 1)[1].strip().rstrip(";"))
+    assert config["play"]["item"] == "e1"
+    assert config["servers"][0]["token"] == jelly.token
 
 
 def test_old_jellyfin_deep_link(run, signed_in, browser):

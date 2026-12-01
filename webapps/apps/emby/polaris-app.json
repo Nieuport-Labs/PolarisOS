@@ -7,7 +7,7 @@
   "category": "video",
   "color": "#1f4d2b",
   "textColor": "#9fe08a",
-  "icon": "",
+  "icon": "logo.png",
   "default": false,
   "order": 100,
   "web": {

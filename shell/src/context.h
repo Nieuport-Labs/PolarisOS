@@ -7,6 +7,7 @@
 #include "display.h"
 #include "media.h"
 #include "platform.h"
+#include "pointer.h"
 #include "system.h"
 #include "translator.h"
 
@@ -40,6 +41,7 @@ public:
     Apps apps;
     System system;
     Platform platform;
+    PointerWatch pointer;
 
 private:
     void applyLanguage();

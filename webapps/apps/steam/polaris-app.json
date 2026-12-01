@@ -14,6 +14,7 @@
   "native": {
     "command": [
       "steam",
+      "-gamepadui",
       "steam://open/bigpicture"
     ],
     "package": "steam",

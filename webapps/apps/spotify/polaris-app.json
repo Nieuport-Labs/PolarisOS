@@ -3,7 +3,7 @@
   "id": "spotify",
   "version": "1.0.0",
   "name": "Spotify",
-  "kind": "web",
+  "kind": "flatpak",
   "category": "music",
   "color": "#103b22",
   "textColor": "#3ee07a",
@@ -11,9 +11,7 @@
   "tile": "light",
   "default": true,
   "order": 90,
-  "web": {
-    "url": "https://open.spotify.com",
-    "userAgent": "",
-    "inputMode": "pointer"
+  "flatpak": {
+    "appId": "com.spotify.Client"
   }
 }

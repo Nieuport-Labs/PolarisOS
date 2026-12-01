@@ -38,7 +38,8 @@ Politiky platí pro všechny profily v systému. `make check` spustí testy.
 | Arch `multilib` | `steam` | Steam Big Picture |
 | CachyOS repo `cachyos` (na čistém Archu AUR) | `brave-bin` | preferovaný prohlížeč |
 | není v repozitářích | uBlock Origin Lite | viz níže |
-| Flathub, až za běhu | Steam Link, Jellyfin, Emby Theater, Plex HTPC | `polaris-launch install <id>` |
+| Flathub, až za běhu | Steam Link, Jellyfin, Emby Theater, Plex, Spotify | `polaris-launch install <id>` |
+| repozitář NVIDIE, až za běhu | GeForce NOW | `polaris-launch install geforcenow` |
 
 **uBlock Origin Lite (GPL-3.0):** sestavení ISO má stáhnout konkrétní vydání pro Chromium z
 `github.com/uBlockOrigin/uBOL-home`, ověřit kontrolní součet, rozbalit a předat jako `UBOL=`.
@@ -66,7 +67,7 @@ polaris-launch recent --json
 polaris-launch add --name N --url U [--color '#rrggbb']     vypíše nové id
 polaris-launch remove <id>               vlastní aplikace i s profilem; jen když neběží
 polaris-launch set-url <id> --url U      adresa vlastního serveru (--url '' vrátí výchozí)
-polaris-launch install|uninstall <id>    jen Flatpak (Flathub, --user)
+polaris-launch install|uninstall <id>    jen Flatpak (--user)
 polaris-launch engine status --json      stav staženého prohlížeče
 polaris-launch engine install brave      stáhne nebo aktualizuje Brave do domovské složky
 polaris-launch engine uninstall brave    odebere ho, profily zůstanou

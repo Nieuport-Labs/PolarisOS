@@ -33,6 +33,7 @@ Context::Context(const Options &o, QObject *parent)
     connect(&compositor, &CompositorClient::connectedChanged, this, &Context::applyHotCorner);
     connect(&display, &PictureControl::deviceLanguageChanged, this, &Context::applyDeviceLanguage);
     display.setDevice(&accounts, o.devicePath);
+    QCoreApplication::instance()->installEventFilter(&pointer);
 }
 
 // The user's own choice wins in a session; the login screen follows the device.
@@ -85,6 +86,7 @@ bool Context::load(QQmlApplicationEngine &engine)
     root->setContextProperty(QStringLiteral("Host"), &platform);
     root->setContextProperty(QStringLiteral("Accounts"), &accounts);
     root->setContextProperty(QStringLiteral("Media"), &media);
+    root->setContextProperty(QStringLiteral("PointerState"), &pointer);
     engine.loadFromModule("Polaris", "Main");
     if (engine.rootObjects().isEmpty())
         return false;

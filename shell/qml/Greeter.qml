@@ -15,7 +15,7 @@ ScreenStack {
 
     // Home and Menu have nothing to lead to here
     function goHome() {}
-    function toggleQuick() {}
+    function showOverview() {}
 
     function roleName(account) {
         return account.admin ? qsTr("Administrator") : account.child ? qsTr("Child account") : qsTr("User")

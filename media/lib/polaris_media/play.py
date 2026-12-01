@@ -2,7 +2,7 @@
 
 polaris-launch has no way to pass an address yet, so its library is used: the
 catalog's application gets another start address for this one launch. A web
-client opens the details page; the user presses "Resume" there.
+client opens the details page; for Emby and Jellyfin it then resumes by itself.
 """
 import importlib
 import os
@@ -84,9 +84,15 @@ def play(item):
             url = handler.deep_link(server, own)
         if not util.valid_url(url):
             raise MediaError.of("invalid")
-        app.manifest = {**app.manifest, "web": {**app.manifest["web"], "url": url}}
+        # The launcher's extension presses "Resume" in the web client of Emby and
+        # Jellyfin, signed in with the same account. Plex only opens the details.
+        resumes = server["type"] != "plex" and server.get("tokenSource") == "password"
+        web = {**app.manifest["web"], "url": url}
+        if resumes:
+            web["autoplay"] = own
+        app.manifest = {**app.manifest, "web": web}
         _stop(ipc, process, app)
         launcher.launch(app)
     except util.LaunchError as e:
         raise MediaError(str(e), str(e)) from None
-    return {"app": app.id, "opened": "details", "resumes": False}
+    return {"app": app.id, "opened": "details", "resumes": resumes}

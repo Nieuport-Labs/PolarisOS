@@ -175,6 +175,9 @@ test -f $root/usr/share/polaris/webapps/ubol/manifest.json
 test -f $root/etc/systemd/zram-generator.conf
 test -x $root/usr/lib/systemd/system-generators/zram-generator
 test -x $root/usr/bin/steam
+# tmavý režim: výchozí hodnota se přeložila a portál ji aplikacím předá
+arch-chroot $root gsettings get org.gnome.desktop.interface color-scheme | grep -q prefer-dark
+test -x $root/usr/lib/xdg-desktop-portal-gtk
 lsinitcpio /tmp/work/iso/arch/boot/x86_64/initramfs-linux.img >/tmp/initramfs.txt
 grep -q 'plymouth/themes/polaris/polaris.script' /tmp/initramfs.txt \
     || { echo "startovní obrazovka není v initramfs" >&2; exit 1; }
