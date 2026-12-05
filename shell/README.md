@@ -27,7 +27,7 @@ Instaluje `/usr/bin/polaris-shell`, `/usr/bin/polaris-keyboard`, `.desktop` soub
 
 Za běhu se volají `polaris-launch`, `polaris-media`, `polaris-accounts`, `polaris-greet`,
 `polaris-session-ctl`, `polaris-keyboard`, `wtype`, `nmcli`, `bluetoothctl`, `wpctl`,
-`systemctl` a `flatpak` (jen záložní spuštění Bazaaru). Chybějící nástroj zobrazí srozumitelnou
+`systemctl` a `flatpak` (instalace aplikací). Chybějící nástroj zobrazí srozumitelnou
 hlášku nebo svou část skryje, shell nespadne. Hesla a PINy se předávají jen standardním vstupem.
 Písma: Inter Tight (nadpisy) a Inter, jinak Adwaita Sans a Noto Sans.
 

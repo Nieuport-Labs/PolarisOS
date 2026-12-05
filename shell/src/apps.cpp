@@ -389,14 +389,6 @@ void Apps::launch(const QString &id)
     spawn(id, m_launcher, {id});
 }
 
-void Apps::openBazaar()
-{
-    if (!app(QStringLiteral("bazaar")).isEmpty())
-        launch(QStringLiteral("bazaar"));
-    else
-        spawn(QStringLiteral("bazaar"), QStringLiteral("flatpak"), {"run", "io.github.kolunmi.Bazaar"});
-}
-
 void Apps::act(const QString &action, const QString &id, const QStringList &args, int timeoutMs)
 {
     if (!id.isEmpty()) {

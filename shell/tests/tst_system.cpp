@@ -102,6 +102,32 @@ private slots:
         QVERIFY(!profiles[1].toMap()["available"].toBool());
         QVERIFY(parsers::cardProfiles("not json").isEmpty());
     }
+    void hdmiOutputIsSwitchedOnOnce()
+    {
+        const auto cards = [](bool plugged, const QString &active) {
+            return parsers::cardProfiles(QStringLiteral(R"([{"name":"alsa_card.pci","active_profile":"%1",
+              "profiles":{"off":{"description":"Off","available":true},
+                          "output:analog-stereo":{"description":"Analog","available":true},
+                          "output:hdmi-stereo":{"description":"HDMI","available":%2},
+                          "output:analog-stereo+output:hdmi-stereo":{"description":"Both","available":%2}}}])")
+                                         .arg(active, plugged ? "true" : "false").toUtf8());
+        };
+        QSet<QString> applied;
+        // nothing is plugged in: nothing to do
+        QVERIFY(parsers::hdmiProfileToApply(cards(false, "output:analog-stereo"), applied).isEmpty());
+        // plugged in: the profile that keeps the speakers wins, and only once
+        auto pick = parsers::hdmiProfileToApply(cards(true, "output:analog-stereo"), applied);
+        QCOMPARE(pick["card"].toString(), "alsa_card.pci");
+        QCOMPARE(pick["profile"].toString(), "output:analog-stereo+output:hdmi-stereo");
+        QVERIFY(parsers::hdmiProfileToApply(cards(true, "output:analog-stereo"), applied).isEmpty());
+        // already on HDMI
+        QSet<QString> fresh;
+        QVERIFY(parsers::hdmiProfileToApply(cards(true, "output:hdmi-stereo"), fresh).isEmpty());
+        // unplugged and plugged in again: switched again
+        QVERIFY(parsers::hdmiProfileToApply(cards(false, "output:analog-stereo"), applied).isEmpty());
+        QVERIFY(applied.isEmpty());
+        QVERIFY(!parsers::hdmiProfileToApply(cards(true, "output:analog-stereo"), applied).isEmpty());
+    }
     void missingToolsDegrade()
     {
         const auto old = qgetenv("PATH");

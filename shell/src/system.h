@@ -1,7 +1,11 @@
 // Wi-Fi, Bluetooth, audio and power through the usual system tools.
 #pragma once
 #include <QObject>
+#include <QSet>
 #include <QVariantMap>
+
+class QProcess;
+class QTimer;
 
 class System : public QObject {
     Q_OBJECT
@@ -55,6 +59,13 @@ private:
     void patchWifi(const QVariantMap &p);
     void patchBt(const QVariantMap &p);
     void patchAudio(const QVariantMap &p);
+    // switches a sound card to its HDMI output when a screen is plugged in (see parsers::hdmiProfileToApply)
+    void watchHdmi();
+    void applyHdmi();
+
+    QSet<QString> m_autoHdmi;
+    QTimer *m_hdmiDelay = nullptr;
+    QProcess *m_audioEvents = nullptr;
 
     QVariantMap m_wifi, m_bt, m_audio;
     QString m_network = QStringLiteral("unknown");

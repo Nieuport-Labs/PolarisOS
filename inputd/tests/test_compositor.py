@@ -22,7 +22,7 @@ def rule(tmp_path, manifests=()):
 def test_builtin_game_app_ids(tmp_path):
     r = rule(tmp_path)
     for app_id in ["steam", "Steam", "steam_app_440", "com.moonlight_stream.Moonlight", "moonlight",
-                   "gamescope", "org.libretro.RetroArch"]:
+                   "gamescope", "org.libretro.RetroArch", "steamlink", "com.valvesoftware.SteamLink"]:
         assert r.active_game([win(app_id)]), app_id
     for app_id in ["polaris-shell", "chromium", "polaris-netflix", "mpv", "", "steamer"]:
         assert not r.active_game([win(app_id)]), app_id

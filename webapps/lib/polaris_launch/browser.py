@@ -84,14 +84,32 @@ def hardware_codecs(environment):
     vainfo = shutil.which("vainfo")
     if not vainfo:
         return set()
+    # vainfo takes up to seconds, and the answer only changes with the GPU or the driver:
+    # remember it between starts.
+    try:
+        stamp = int(Path(vainfo).stat().st_mtime)
+    except OSError:
+        stamp = 0
+    key = json.dumps([stamp, sorted(gpu_vendors()),
+                      sorted((k, v) for k, v in environment.items() if k.startswith("LIBVA"))])
+    cache = data_dir() / "vainfo-cache.json"
+    cached = read_json(cache, None)
+    if isinstance(cached, dict) and cached.get("key") == key and isinstance(cached.get("codecs"), list):
+        return {c for c in cached["codecs"] if c in ("av1", "vp9")}
     try:
         # vainfo must load the same VA driver as the browser will.
         out = subprocess.run([vainfo], capture_output=True, text=True, errors="replace",
                              timeout=3, env={**os.environ, **environment}).stdout
     except (OSError, subprocess.SubprocessError):
         return set()
-    return {codec for codec, profile in (("av1", "VAProfileAV1"), ("vp9", "VAProfileVP9"))
-            if re.search(profile + r"\S*\s*:\s*VAEntrypointVLD", out)}
+    found = {codec for codec, profile in (("av1", "VAProfileAV1"), ("vp9", "VAProfileVP9"))
+             if re.search(profile + r"\S*\s*:\s*VAEntrypointVLD", out)}
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"key": key, "codecs": sorted(found)}))
+    except OSError:
+        pass
+    return found
 
 
 def blocked_codecs(mode, environment):

@@ -14,6 +14,11 @@ QtObject {
     readonly property bool bright: Cfg.ui.theme === "light" && !wall
     readonly property real interfaceScale: Cfg.ui.scale === "small" ? 0.88 : Cfg.ui.scale === "large" ? 1.15
                                          : Cfg.ui.scale === "huge" ? 1.3 : 1
+    // performance profile: full | balanced (shorter animations, no blur) | lite (no animations, no blur)
+    readonly property bool effects: Cfg.ui.performance === "full"
+    function motion(ms) {
+        return Cfg.ui.performance === "lite" ? 0 : Cfg.ui.performance === "balanced" ? Math.round(ms * 0.6) : ms
+    }
     readonly property color text: bright ? "#15171b" : "#f2f3f5"
     readonly property color soft: bright ? "#4a4e57" : "#bfc2c9"
     readonly property color dim: bright ? "#6b707a" : "#9a9ea7"

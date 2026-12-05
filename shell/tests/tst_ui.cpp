@@ -866,7 +866,11 @@ private slots:
         QTRY_COMPARE(focus(), "hero:open");
         key(Qt::Key_Menu);
         QCOMPARE(screen(), "switcher");
+        // pressing it again leaves the overview for the screen below
         key(Qt::Key_Menu);
+        QCOMPARE(screen(), "home");
+        key(Qt::Key_Menu);
+        QCOMPARE(screen(), "switcher");
         QCOMPARE(js("stack.length").toInt(), 1);
         // the quick settings are one step from the overview
         activate("overview:quick");
@@ -964,11 +968,14 @@ private slots:
         const QStringList ids = navIds();
         for (const char *id : {"close:2", "overview:home", "overview:keyboard", "overview:back"})
             QVERIFY2(ids.contains(id), id);
-        // a second trigger changes nothing
+        // a second trigger goes back to the application it came from
+        m_fake->requests.clear();
         hotCornerFrom(0);
-        QTest::qWait(80);
-        QCOMPARE(js("stack.length").toInt(), 1);
-        // Escape goes back to the application
+        QTRY_COMPARE(screen(), "home");
+        QTRY_COMPARE(lastRequest("activate").value("id").toInt(), 2);
+        hotCornerFrom(2);
+        QTRY_COMPARE(screen(), "switcher");
+        // Escape goes back to the application too
         m_fake->requests.clear();
         key(Qt::Key_Escape);
         QCOMPARE(screen(), "home");

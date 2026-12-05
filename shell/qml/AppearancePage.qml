@@ -28,6 +28,14 @@ SettingsPage {
         onChosen: function (v) { Cfg.set("ui.scale", v) }
     }
     ChoiceRow {
+        navId: "performance"
+        label: qsTr("Performance")
+        options: [{ value: "full", label: qsTr("Full") }, { value: "balanced", label: qsTr("Balanced") },
+                  { value: "lite", label: qsTr("Lite") }]
+        current: Cfg.ui.performance
+        onChosen: function (v) { Cfg.set("ui.performance", v) }
+    }
+    ChoiceRow {
         navId: "tiles"
         label: qsTr("Tile size")
         options: [{ value: "small", label: qsTr("Small") }, { value: "medium", label: qsTr("Medium") }, { value: "large", label: qsTr("Large") }]

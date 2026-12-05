@@ -19,7 +19,7 @@ Focusable {
         width: parent.width
         height: Theme.px(98 * Theme.tileScale)
         scale: card.activeFocus ? 1.05 : 1
-        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion(130); easing.type: Easing.OutCubic } }
         Image {
             anchors.fill: parent
             asynchronous: true

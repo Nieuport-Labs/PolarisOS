@@ -35,7 +35,7 @@ Rectangle {
                 height: parent.height
                 radius: height / 2
                 color: card.share > 0.9 ? "#e5534b" : Theme.accent
-                Behavior on width { NumberAnimation { duration: 200 } }
+                Behavior on width { NumberAnimation { duration: Theme.motion(200) } }
             }
         }
         Label {

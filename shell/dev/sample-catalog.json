@@ -195,18 +195,6 @@
     }
   },
   {
-    "id": "bazaar",
-    "name": "Bazaar",
-    "kind": "flatpak",
-    "category": "tools",
-    "color": "#573018",
-    "textColor": "#ffd7b0",
-    "default": false,
-    "flatpak": {
-      "appId": "io.github.kolunmi.Bazaar"
-    }
-  },
-  {
     "id": "owncloud-tv",
     "name": "Moje média",
     "kind": "web",

@@ -16,7 +16,7 @@ Column {
             height: Theme.px(index === dots.current ? 26 : 6)
             radius: width / 2
             color: index === dots.current ? "#ffffff" : Qt.rgba(1, 1, 1, 0.32)
-            Behavior on height { NumberAnimation { duration: 200 } }
+            Behavior on height { NumberAnimation { duration: Theme.motion(200) } }
             MouseArea {
                 anchors.fill: parent
                 anchors.margins: -Theme.px(5)

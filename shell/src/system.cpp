@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QStorageInfo>
 #include <QSysInfo>
@@ -40,6 +41,43 @@ System::System(QObject *parent) : QObject(parent)
             {"error", QString()}, {"devices", QVariantList()}};
     m_audio = {{"available", true}, {"busy", false}, {"error", QString()}, {"volume", 0},
                {"muted", false}, {"sinks", QVariantList()}, {"cards", QVariantList()}};
+    watchHdmi();
+}
+
+void System::watchHdmi()
+{
+    // Event-driven: `pactl subscribe` reports card changes (an HDMI cable plugged in, the TV woken up).
+    // They come in bursts, so the check waits a moment after the last one.
+    m_hdmiDelay = new QTimer(this);
+    m_hdmiDelay->setSingleShot(true);
+    m_hdmiDelay->setInterval(1000);
+    connect(m_hdmiDelay, &QTimer::timeout, this, &System::applyHdmi);
+    if (qEnvironmentVariableIsSet("POLARIS_NO_AUDIO_WATCH"))
+        return;
+    m_audioEvents = new QProcess(this);
+    m_audioEvents->setProgram(QStringLiteral("pactl"));
+    m_audioEvents->setArguments({QStringLiteral("subscribe")});
+    connect(m_audioEvents, &QProcess::readyReadStandardOutput, this, [this] {
+        const QByteArray out = m_audioEvents->readAllStandardOutput();
+        if (out.contains(" on card ") || out.contains(" on server"))
+            m_hdmiDelay->start();
+    });
+    m_audioEvents->start();
+    QTimer::singleShot(4000, this, &System::applyHdmi); // what was plugged in before the shell started
+}
+
+void System::applyHdmi()
+{
+    proc::run(this, QStringLiteral("pactl"), {"-f", "json", "list", "cards"}, [this](const proc::Result &c) {
+        if (!c.ok())
+            return;
+        const QVariantMap pick = parsers::hdmiProfileToApply(parsers::cardProfiles(c.out.toUtf8()), m_autoHdmi);
+        if (pick.isEmpty())
+            return;
+        proc::run(this, QStringLiteral("pactl"),
+                  {"set-card-profile", pick.value("card").toString(), pick.value("profile").toString()},
+                  [this](const proc::Result &) { QTimer::singleShot(600, this, [this] { audioRefresh(); }); }, 8000);
+    }, 8000);
 }
 
 void System::patchWifi(const QVariantMap &p) { patch(m_wifi, p); emit wifiChanged(); }

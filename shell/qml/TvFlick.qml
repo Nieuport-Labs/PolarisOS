@@ -33,6 +33,6 @@ Flickable {
     onWidthChanged: settle()
     onHeightChanged: settle()
 
-    NumberAnimation { id: xa; target: flick; property: "contentX"; duration: 180; easing.type: Easing.OutCubic }
-    NumberAnimation { id: ya; target: flick; property: "contentY"; duration: 180; easing.type: Easing.OutCubic }
+    NumberAnimation { id: xa; target: flick; property: "contentX"; duration: Theme.motion(180); easing.type: Easing.OutCubic }
+    NumberAnimation { id: ya; target: flick; property: "contentY"; duration: Theme.motion(180); easing.type: Easing.OutCubic }
 }

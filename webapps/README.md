@@ -34,7 +34,7 @@ Politiky platí pro všechny profily v systému. `make check` spustí testy.
 | Arch `extra` | `intel-media-driver` | VA-API Intel (Skylake) |
 | Arch `extra` | `mesa` | VA-API AMD |
 | Arch `extra` | `libva-nvidia-driver` | VA-API NVIDIA (jen obraz pro NVIDII) |
-| Arch `extra` | `flatpak`, `moonlight-qt`, `bazaar`, `noto-fonts` | aplikace |
+| Arch `extra` | `flatpak`, `moonlight-qt`, `noto-fonts` | aplikace |
 | Arch `multilib` | `steam` | Steam Big Picture |
 | CachyOS repo `cachyos` (na čistém Archu AUR) | `brave-bin` | preferovaný prohlížeč |
 | není v repozitářích | uBlock Origin Lite | viz níže |

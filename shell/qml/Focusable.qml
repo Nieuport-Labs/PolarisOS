@@ -37,7 +37,7 @@ Item {
     Item {
         anchors.fill: parent
         scale: root.activeFocus ? root.focusScale : 1
-        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion(130); easing.type: Easing.OutCubic } }
 
         Item { id: body; anchors.fill: parent }
         Rectangle { // dark gap, then the white ring of the design

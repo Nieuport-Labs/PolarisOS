@@ -76,7 +76,7 @@ Focusable {
                 y: Theme.px(3)
                 x: row.on ? parent.width - width - Theme.px(3) : Theme.px(3)
                 color: "#ffffff"
-                Behavior on x { NumberAnimation { duration: 120 } }
+                Behavior on x { NumberAnimation { duration: Theme.motion(120) } }
             }
         }
         Label { visible: row.chevron; text: "›"; size: 24; color: row.faint; anchors.verticalCenter: parent.verticalCenter }

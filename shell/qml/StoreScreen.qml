@@ -18,8 +18,7 @@ Page {
     }
 
     actions: [
-        Pill { navId: "store:add"; icon: "plus"; text: qsTr("Add your own"); primary: true; onActivated: Ui.shell.open("addapp") },
-        Pill { navId: "store:bazaar"; icon: "store"; text: qsTr("Open Bazaar"); onActivated: Catalog.openBazaar() }
+        Pill { navId: "store:add"; icon: "plus"; text: qsTr("Add your own"); primary: true; onActivated: Ui.shell.open("addapp") }
     ]
 
     Row {

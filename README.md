@@ -18,7 +18,7 @@ A lightweight, TV-first Linux system based on Arch Linux: it boots straight into
 - Steam is included. Brave can be downloaded from the settings (recommended for Netflix and similar).
 - An installer and system updates which keep your files, accounts and settings.
 - A terminal.
-- Bazaar with Flathub; compressed swap in RAM (zram) for weaker devices.
+- Flatpak with Flathub; compressed swap in RAM (zram) for weaker devices.
 - A settings page with processor load, memory, swap and disk space.
 - Leave any app with just a mouse (hot corner) and type into it with an on-screen keyboard.
 - Keyboard, air mouse, gamepad and phone remote; TV remote over HDMI-CEC as an experimental option.

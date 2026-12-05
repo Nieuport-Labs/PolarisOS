@@ -20,7 +20,7 @@ const QJsonObject &defaults()
       "surround": {"mode": "black", "color": "#2a1d14", "image": ""},
       "ui": {"accent": "#4f8cff", "wallpaper": "graphite", "language": "cs",
              "favorites": [], "tileSize": "medium", "wallpaperImage": "", "hotCorner": "top-left",
-             "scale": "medium", "theme": "dark"},
+             "scale": "medium", "theme": "dark", "performance": "full"},
       "browser": {"engine": "auto", "adblock": true, "adblockProvider": "builtin"},
       "remote": {"phone": false, "port": 8787},
       "experimental": {"cec": false, "cecPowerSync": false}
@@ -45,6 +45,7 @@ QJsonValue checked(const QString &section, const QString &name, const QJsonValue
         {"ui.hotCorner", {"top-left", "top-right", "off"}},
         {"ui.scale", {"small", "medium", "large", "huge"}},
         {"ui.theme", {"dark", "light"}},
+        {"ui.performance", {"full", "balanced", "lite"}},
         {"browser.engine", {"auto", "brave", "chromium"}},
         {"browser.adblockProvider", {"builtin", "ublock"}},
     };

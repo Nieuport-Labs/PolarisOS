@@ -213,7 +213,7 @@ NavScope {
         id: back
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
                   bottomMargin: home.page === 0 ? 0 : Theme.px(110) }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 320; easing.type: Easing.InOutQuad } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion(320); easing.type: Easing.InOutQuad } }
         clip: true
         // the plain graphite theme is the background itself; other choices show their picture
         Loader {
@@ -474,7 +474,7 @@ NavScope {
         width: parent.width
         y: home.page === 0 ? home.height - home.peek : home.rowsTop
         height: home.height - home.rowsTop
-        Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.InOutQuad } }
+        Behavior on y { NumberAnimation { duration: Theme.motion(320); easing.type: Easing.InOutQuad } }
 
         Column {
             id: track
@@ -482,7 +482,7 @@ NavScope {
             // on screens too low for all rows the focused one moves up into view
             y: home.page < 1 ? 0 : -Math.max(0, Math.min(home.rowBottom(home.page - 1) - rowsArea.height,
                                                          home.rowTop(home.page - 1)))
-            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutCubic } }
 
             HomeRow {
                 id: continueRow

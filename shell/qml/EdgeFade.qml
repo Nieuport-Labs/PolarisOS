@@ -10,11 +10,11 @@ Item {
     readonly property bool gpu: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
     opacity: shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 200 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motion(200) } }
 
     Loader {
         anchors.fill: parent
-        active: fade.gpu && fade.visible
+        active: fade.gpu && Theme.effects && fade.visible
         source: active ? "BlurStrip.qml" : ""
         onLoaded: item.source = Qt.binding(function () { return fade.source })
     }

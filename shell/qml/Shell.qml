@@ -115,8 +115,15 @@ ScreenStack {
     // running applications; fromApp = opened from an application, so "back" returns to it
     function showOverview(fromApp) {
         if (topName() === "switcher") {
+            // a second press leaves the overview: back to the application it came from,
+            // otherwise to the screen below it (home, settings, ...)
+            var overview = topScreen()
             if (fromApp)
-                topScreen().fromApp = true
+                overview.fromApp = true
+            if (overview.returns)
+                backToApp()
+            else
+                overview.closeRequested()
             return
         }
         if (fromApp)

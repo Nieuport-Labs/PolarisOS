@@ -88,5 +88,5 @@ Item {
         source: flick
         shown: flick.contentX > 1
     }
-    NumberAnimation { id: anim; target: flick; property: "contentX"; duration: 220; easing.type: Easing.OutCubic }
+    NumberAnimation { id: anim; target: flick; property: "contentX"; duration: Theme.motion(220); easing.type: Easing.OutCubic }
 }

@@ -48,7 +48,6 @@ flatpak
 # tmavý režim pro aplikace (i z Flatpaku)
 xdg-desktop-portal
 xdg-desktop-portal-gtk
-bazaar
 moonlight-qt
 # Steam (multilib) a 32bitové grafické ovladače pro hry
 steam

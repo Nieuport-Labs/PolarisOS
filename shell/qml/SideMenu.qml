@@ -39,7 +39,7 @@ NavScope {
         border.width: 1
         border.color: Theme.line
         x: -width
-        NumberAnimation on x { to: Theme.px(14); duration: 200; easing.type: Easing.OutCubic; running: true }
+        NumberAnimation on x { to: Theme.px(14); duration: Theme.motion(200); easing.type: Easing.OutCubic; running: true }
         onHeightChanged: flick.settle()
         MouseArea { anchors.fill: parent }
 

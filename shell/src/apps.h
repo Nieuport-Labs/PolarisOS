@@ -59,7 +59,6 @@ public:
     Q_INVOKABLE void remove(const QString &id);
     Q_INVOKABLE void setServerUrl(const QString &id, const QString &url); // self-hosted web apps
     Q_INVOKABLE void addCustom(const QString &name, const QString &url, const QString &color);
-    Q_INVOKABLE void openBazaar();
     Q_INVOKABLE QString checkUrl(const QString &input) const { return normaliseUrl(input); }
 
 signals:

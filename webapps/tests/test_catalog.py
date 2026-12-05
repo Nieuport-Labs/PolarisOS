@@ -97,12 +97,12 @@ def test_shipped_catalog_is_valid(env):
         assert json.loads((f / "polaris-app.json").read_text())["id"] == f.name
     wanted = {"netflix", "youtube", "disneyplus", "max", "primevideo", "appletv", "skyshowtime",
               "twitch", "spotify", "geforcenow", "emby", "jellyfin", "plex", "steam",
-              "moonlight", "steamlink", "bazaar", "browser"}
+              "moonlight", "steamlink", "browser"}
     assert wanted <= set(apps)
     yt = apps["youtube"]["web"]
     assert yt["url"] == "https://www.youtube.com/tv" and "SMART-TV" in yt["userAgent"]
     assert yt["spatialNav"] is False
-    squares = {"bazaar": "png", "browser": "svg", "emby": "png", "emby-theater": "png",
+    squares = {"browser": "svg", "emby": "png", "emby-theater": "png",
                "moonlight": "png", "steamlink": "png", "terminal": "svg"}
     for ident, app in apps.items():
         icon = ROOT / "apps" / ident / f"logo.{squares.get(ident, 'svg')}"

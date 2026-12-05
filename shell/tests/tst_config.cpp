@@ -96,6 +96,7 @@ private slots:
         QVERIFY(c.set("ui.tileSize", "small"));
         QVERIFY(c.set("ui.scale", "huge"));
         QVERIFY(c.set("ui.theme", "light"));
+        QVERIFY(c.set("ui.performance", "lite"));
         QCOMPARE(read(p)["ui"].toObject()["theme"].toString(), "light");
         QCOMPARE(read(p)["other"].toInt(), 5);
         QCOMPARE(c.value("remote.port").toInt(), 9000);
@@ -107,6 +108,7 @@ private slots:
         QVERIFY(!c.set("ui.tileSize", "huge"));
         QVERIFY(!c.set("ui.scale", "gigantic"));
         QVERIFY(!c.set("ui.theme", "sepia"));
+        QVERIFY(!c.set("ui.performance", "turbo"));
         QVERIFY(!c.set("overscan.top", -1));
         QVERIFY(!c.set("nonsense.key", 1));
         QVERIFY(!QFile::exists(p));

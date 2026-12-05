@@ -17,8 +17,8 @@
 #include "server.h"
 
 #define SHOW_MS 1800
-#define WIDTH 380   /* at 720 rows, scaled with the visible height */
-#define HEIGHT 64
+#define WIDTH 320   /* at 720 rows, scaled with the visible height */
+#define HEIGHT 52
 
 struct osd {
 	struct wlr_scene_buffer *node;
@@ -55,15 +55,16 @@ static void show(struct polaris_server *server, double level, bool muted) {
 	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
 	cairo_t *cr = cairo_create(surface);
 
+	/* a calm dark capsule with a hairline edge, no heavy outline */
 	rounded(cr, 0.5, 0.5, w - 1, h - 1, h / 2.0);
-	cairo_set_source_rgba(cr, 0.06, 0.06, 0.07, 0.86);
+	cairo_set_source_rgba(cr, 0.09, 0.10, 0.12, 0.94);
 	cairo_fill_preserve(cr);
-	cairo_set_source_rgba(cr, 1, 1, 1, 0.22);
+	cairo_set_source_rgba(cr, 1, 1, 1, 0.08);
 	cairo_set_line_width(cr, 1);
 	cairo_stroke(cr);
 
 	/* the loudspeaker */
-	double ix = h * 0.36, iy = h / 2.0, k = h * 0.13;
+	double ix = h * 0.40, iy = h / 2.0, k = h * 0.11;
 	cairo_set_source_rgba(cr, 1, 1, 1, muted ? 0.55 : 1);
 	cairo_move_to(cr, ix - k * 1.5, iy - k);
 	cairo_line_to(cr, ix - k * 0.4, iy - k);
@@ -91,7 +92,7 @@ static void show(struct polaris_server *server, double level, bool muted) {
 	}
 
 	/* the bar */
-	double left = h * 0.95, right = w - h * 1.55, bar = h * 0.14;
+	double left = h * 1.0, right = w - h * 1.3, bar = h * 0.12;
 	double top = (h - bar) / 2;
 	if (level < 0) {
 		level = 0;
@@ -111,12 +112,12 @@ static void show(struct polaris_server *server, double level, bool muted) {
 	/* the number */
 	char number[16];
 	snprintf(number, sizeof(number), "%d", (int)floor(level * 100 + 0.5));
-	cairo_select_font_face(cr, "sans-serif", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-	cairo_set_font_size(cr, h * 0.34);
+	cairo_select_font_face(cr, "sans-serif", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+	cairo_set_font_size(cr, h * 0.32);
 	cairo_text_extents_t extents;
 	cairo_text_extents(cr, number, &extents);
 	cairo_set_source_rgba(cr, 1, 1, 1, muted ? 0.55 : 1);
-	cairo_move_to(cr, w - h * 0.42 - extents.width - extents.x_bearing, h / 2.0 + extents.height / 2);
+	cairo_move_to(cr, w - h * 0.5 - extents.width - extents.x_bearing, h / 2.0 + extents.height / 2);
 	cairo_show_text(cr, number);
 
 	cairo_destroy(cr);

@@ -205,6 +205,49 @@ QVariantList cardProfiles(const QByteArray &json)
     return cards;
 }
 
+QVariantMap hdmiProfileToApply(const QVariantList &cards, QSet<QString> &applied)
+{
+    QVariantMap result;
+    QSet<QString> present;
+    for (const auto &c : cards) {
+        const QVariantMap card = c.toMap();
+        const QString cardName = card.value(QStringLiteral("name")).toString();
+        QString best;
+        bool bestKeepsAnalog = false, hdmiActive = false;
+        for (const auto &p : card.value(QStringLiteral("profiles")).toList()) {
+            const QVariantMap profile = p.toMap();
+            const QString name = profile.value(QStringLiteral("name")).toString();
+            if (!name.contains(QLatin1String("hdmi"), Qt::CaseInsensitive))
+                continue;
+            if (profile.value(QStringLiteral("active")).toBool())
+                hdmiActive = true;
+            if (!profile.value(QStringLiteral("available")).toBool())
+                continue;
+            present.insert(cardName + QLatin1Char('/') + name);
+            const bool keepsAnalog = name.contains(QLatin1String("analog"), Qt::CaseInsensitive);
+            if (best.isEmpty() || (keepsAnalog && !bestKeepsAnalog)) {
+                best = name;
+                bestKeepsAnalog = keepsAnalog;
+            }
+        }
+        if (best.isEmpty() || hdmiActive || !result.isEmpty())
+            continue;
+        const QString key = cardName + QLatin1Char('/') + best;
+        if (applied.contains(key))
+            continue;
+        applied.insert(key);
+        result = QVariantMap{{"card", cardName}, {"profile", best}};
+    }
+    // forget what is not plugged in any more
+    for (auto it = applied.begin(); it != applied.end();) {
+        if (present.contains(*it))
+            ++it;
+        else
+            it = applied.erase(it);
+    }
+    return result;
+}
+
 QString networkKind(const QString &terse)
 {
     bool wifi = false;

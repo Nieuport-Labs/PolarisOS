@@ -15,6 +15,7 @@ from pathlib import Path
 
 APP_ID_PATTERNS = (
     "steam", "steam_app_*", "com.valvesoftware.steam", "steamwebhelper",
+    "steamlink*", "com.valvesoftware.steamlink",
     "moonlight", "moonlight-qt", "com.moonlight_stream.moonlight",
     "gamescope", "retroarch", "org.libretro.retroarch",
     "heroic", "com.heroicgameslauncher.hgl",
@@ -22,7 +23,7 @@ APP_ID_PATTERNS = (
     "ppsspp*", "org.ppsspp.ppsspp",
     "chiaki*", "io.github.streetpea.chiaki4deck", "re.chiaki.chiaki",
 )
-ANCESTORS = frozenset({"steam", "gamescope", "gamescope-wl", "moonlight", "retroarch"})
+ANCESTORS = frozenset({"steam", "steamlink", "gamescope", "gamescope-wl", "moonlight", "retroarch"})
 _RELOAD = 10.0
 
 

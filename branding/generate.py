@@ -40,13 +40,12 @@ def text(s, size, x, y, fill, anchor="start", opacity=1.0, tracking=0.0):
             f'transform="translate({x:.2f} {y:.2f}) scale({k:.5f} {-k:.5f})">{"".join(parts)}</g>')
 
 
-DEFS = (f'<linearGradient id="star" x1="0" y1="0" x2="0.6" y2="1">'
-        f'<stop stop-color="{ACCENT_LIGHT}"/><stop offset="1" stop-color="{ACCENT}"/></linearGradient>'
-        '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">'
-        '<stop stop-color="#1c2b52"/><stop offset="1" stop-color="#0a0d16"/></linearGradient>')
+# Flat colours only: no gradients in the mark (the tile and the star are single colours).
+DEFS = ""
+TILE = "#10141d"
 
 
-def star(cx, cy, up, side, pinch=0.13, fill="url(#star)"):
+def star(cx, cy, up, side, pinch=0.13, fill=INK):
     """Čtyřcípá hvězda (Polárka) s prohnutými hranami."""
     a, b = up * pinch, side * pinch
     pts = [(cx, cy - up), (cx + side, cy), (cx, cy + up), (cx - side, cy)]
@@ -62,7 +61,7 @@ def mark(background=True):
     """Znak 512×512: rohy obrazu stažené dovnitř (ořez okrajů) a Polárka."""
     s = ""
     if background:
-        s += '<rect width="512" height="512" rx="116" fill="url(#tile)"/>'
+        s += '<rect width="512" height="512" rx="116" fill="' + TILE + '"/>'
     corners = ("M96 188V152Q96 128 120 128H168", "M344 128H392Q416 128 416 152V188",
                "M416 324V360Q416 384 392 384H344", "M168 384H120Q96 384 96 360V324")
     s += (f'<g fill="none" stroke="{ACCENT}" stroke-width="22" stroke-linecap="round">'
@@ -140,7 +139,7 @@ def ridges(w, h, colors):
 
 # název: (podklad, záře vpravo nahoře, záře vlevo dole, hřebeny)
 THEMES = {
-    "midnight": (NIGHT, "#2b4a86", "#3a2160", ("#10172b", "#0c1120", "#080b15")),
+    "midnight": (NIGHT, "#1f3a5f", "#14283a", ("#10172b", "#0c1120", "#080b15")),
     "lagoon": ("#08110f", "#0f6a66", "#7a3b22", ("#0b1d1b", "#081513", "#050e0d")),
     "graphite": ("#0b0c0f", "#2a2e37", "#17191e", ("#101217", "#0c0d11", "#08090b")),
 }
@@ -155,7 +154,7 @@ def wallpaper(name, w=3840, h=2160, accent_star=True):
     body = (f'<rect width="{w}" height="{h}" fill="{base}"/>'
             f'<rect width="{w}" height="{h}" fill="url(#g1)"/><rect width="{w}" height="{h}" fill="url(#g2)"/>'
             + stars(w, h, 150, 1234 + len(name))
-            + (star(w * .78, h * .24, w * .022, w * .014) if accent_star else "") + ridges(w, h, ridge))
+            + (star(w * .78, h * .24, w * .022, w * .014, fill="#9db2d4") if accent_star else "") + ridges(w, h, ridge))
     return svg(w, h, body, defs)
 
 

@@ -41,7 +41,7 @@ Odhady jsou hrubé a nepočítají s laděním na hardwaru.
 | Nastavení rozlišení, obnovovací frekvence, HDR a měřítka; více monitorů | M |
 | Zvuk: výběr HDMI výstupu, prostorový zvuk, passthrough pro AV receiver | M |
 | Úvodní obrazovka při startu (Plymouth) | S |
-| Repozitář Flathub předem v Bazaaru; Steam (multilib), volitelně Brave | S |
+| Repozitář Flathub předem; Steam (multilib), volitelně Brave | S |
 | Firewall; kořenový účet bez prázdného hesla (dnes jen pro live ISO) | S |
 | Hlášení chyb a protokoly dostupné z rozhraní, režim obnovy | M |
 | Párování ovladačů a klávesnic přes Bluetooth s PINem | M |
